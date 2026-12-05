@@ -212,6 +212,8 @@ function initSetup() {
     inp.value = Math.round(v * 100) / 100;
     inp.dispatchEvent(new Event('input', { bubbles: true }));
   });
+  $('setup-form').addEventListener('input', markChanges);
+  $('setup-form').addEventListener('change', markChanges);
   $('dose').addEventListener('input', updateWater);
   $('ratio').addEventListener('input', updateWater);
 
@@ -283,6 +285,46 @@ function diffSetup(before, after) {
     .map(([key, label, unit]) => `${label}: ${show(key, before[key], unit)} → ${show(key, after[key], unit)}`);
 }
 
+// ---------------------------------------------------------------------------
+// Refine: Felder, die sich gegenüber der letzten Brühung geändert haben,
+// werden farbig markiert; darüber steht live, was geändert wurde.
+// ---------------------------------------------------------------------------
+const CHANGE_FIELDS = { recipe: 'recipeId', method: 'method', filter: 'filter', dose: 'dose', ratio: 'ratio',
+  grind: 'grind', temp: 'temp', origin: 'origin', altitude: 'altitude', process: 'process', roast: 'roast' };
+
+function formSetup() {
+  const r = currentRecipe();
+  return {
+    recipeId: r.id, recipeName: r.name, method: $('method').value, filter: $('filter').value.trim(),
+    origin: $('origin').value, altitude: $('altitude').value.trim(), process: $('process').value, roast: $('roast').value,
+    dose: $('dose').value, ratio: $('ratio').value, grind: $('grind').value.trim(), temp: $('temp').value,
+  };
+}
+
+function sameValue(a, b) {
+  const na = parseFloat(a), nb = parseFloat(b);
+  if (!isNaN(na) && !isNaN(nb) && String(na) === String(a).trim() && String(nb) === String(b).trim()) return na === nb;
+  return String(a ?? '').trim() === String(b ?? '').trim();
+}
+
+function markChanges() {
+  const before = refineParent && refineParent.setup;
+  const now = formSetup();
+  for (const [id, key] of Object.entries(CHANGE_FIELDS)) {
+    const changed = !!before && !sameValue(before[key], now[key]);
+    $(id).classList.toggle('changed', changed);
+    if (id === 'filter') $('filter-pick').classList.toggle('changed', changed);
+  }
+  if (!before) return;
+  const diff = DIFF_FIELDS
+    .filter(([key]) => key !== 'bean' && key !== 'recipeName' || key === 'recipeName' && before.recipeId !== now.recipeId)
+    .filter(([key]) => key === 'recipeName' || !sameValue(before[key], now[key]));
+  const n = diff.length;
+  const msg = $('refine-changes');
+  msg.textContent = n === 0 ? 'Nothing changed yet.'
+    : `${n} ${n === 1 ? 'change' : 'changes'}: ${diffSetup(before, now).join('; ')}` + (n > 1 ? ' – tip: change only one variable.' : '');
+}
+
 function setPicker(field, value) {
   const sel = $(field + '-pick'), inp = $(field);
   const has = !sel.hidden && [...sel.options].some((o) => o.value === value);
@@ -301,6 +343,8 @@ function startNew() {
   $('bean').readOnly = false;
   setBeanInfo(null);
   $('refine-info').hidden = true;
+  $('refine-changes').hidden = true;
+  markChanges();
   showView('setup');
 }
 
@@ -327,6 +371,8 @@ function startRefine(id) {
   updateWater();
   $('refine-info').textContent = `Refining "${parent.name || s.recipeName}" from ${fmtDay(parent.createdAt)}. Change one variable.`;
   $('refine-info').hidden = false;
+  $('refine-changes').hidden = false;
+  markChanges();
   showView('setup');
 }
 
@@ -646,14 +692,27 @@ function setScale(name, value) {
 
 function initScales() {
   for (const name of Object.keys(SCALES)) {
-    $('r-' + name).addEventListener('input', () => { $('o-' + name).textContent = $('r-' + name).value; });
+    $('r-' + name).addEventListener('input', () => { $('o-' + name).textContent = $('r-' + name).value; markScale(name); });
   }
 }
 
 function prepareResult(sec) {
   $('result-form').reset();
   $('drawdown').value = fmtTime(sec);
-  for (const [name, max] of Object.entries(SCALES)) setScale(name, Math.ceil(max / 2));
+  const last = refineParent && refineParent.result;
+  for (const [name, max] of Object.entries(SCALES)) {
+    const v = last && last[name] != null ? last[name] : Math.ceil(max / 2);
+    setScale(name, v);
+    markScale(name);
+  }
+  $('result-last').hidden = !last;
+}
+
+// Beim Refine: Bewertung, die vom letzten Ergebnis abweicht, farbig markieren
+function markScale(name) {
+  const last = refineParent && refineParent.result;
+  const changed = !!last && last[name] != null && Number($('r-' + name).value) !== last[name];
+  $('r-' + name).closest('.srow').classList.toggle('changed', changed);
 }
 
 function scaleValue(name) {

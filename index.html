@@ -41,6 +41,9 @@
     .slider::-webkit-slider-thumb { width: 32px; height: 32px; }
     .entry { border: 1px solid #ccc; padding: 6px 8px; margin: 6px 0; font-size: 14px; }
     .entry button { width: auto; padding: 4px 8px; font-size: 14px; margin: 6px 6px 0 0; }
+    /* Refine: gegenüber der letzten Brühung geändert */
+    .changed { background: #ffe58a !important; }
+    #refine-changes { font-weight: 600; color: #000; }
     [hidden] { display: none !important; }
   </style>
 </head>
@@ -73,6 +76,7 @@
   <section id="view-setup" hidden>
     <div class="bar"><button id="btn-back-home" type="button">← Start</button><h2>Setup</h2></div>
     <p id="refine-info" class="hint" hidden></p>
+    <p id="refine-changes" class="hint" hidden></p>
     <form id="setup-form">
       <label for="bean">Bean</label>
       <input id="bean" type="text" required placeholder="e.g. Guji, Roaster X">
@@ -182,6 +186,7 @@
   <!-- Schritt 3: Ergebnis -->
   <section id="view-result" hidden>
     <h2>Result</h2>
+    <p id="result-last" class="hint" hidden>Ratings start at your last brew. Changed ratings are highlighted.</p>
     <form id="result-form">
       <label for="drawdown">Total brew time (m:ss)</label>
       <input id="drawdown" type="text" inputmode="numeric" pattern="\d{1,2}:[0-5]\d" placeholder="3:30" required>
