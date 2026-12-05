@@ -46,16 +46,16 @@
     <button id="btn-back-home" type="button">← Back to start</button>
     <p id="refine-info" hidden></p>
     <form id="setup-form">
-      <label for="recipe">Recipe</label>
-      <select id="recipe" required></select>
-      <p class="hint" id="recipe-desc"></p>
-
       <label for="method">Brewer</label>
       <select id="method" required>
         <option value="V60">V60</option>
         <option value="Switch">Switch</option>
         <option value="Aeropress">Aeropress</option>
       </select>
+
+      <label for="recipe">Recipe</label>
+      <select id="recipe" required></select>
+      <p class="hint" id="recipe-desc"></p>
 
       <div id="filter-wrap">
         <label for="filter">Paper (optional)</label>
@@ -98,12 +98,14 @@
   <section id="view-timer" hidden>
     <h2>Timer</h2>
     <button id="btn-back-setup" type="button">← Back to setup</button>
-    <p id="timer-summary" class="hint"></p>
     <div class="big" id="elapsed">0:00</div>
     <p id="current-step" style="text-align:center;font-size:20px;"></p>
     <button id="btn-start" type="button">Start</button>
     <button id="btn-stop" type="button" hidden>Stop (drawdown finished)</button>
     <div id="steps"></div>
+
+    <h3>Setup summary</h3>
+    <p id="timer-summary"></p>
   </section>
 
   <!-- Schritt 3: Ergebnis -->

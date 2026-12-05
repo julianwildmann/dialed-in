@@ -292,8 +292,7 @@ let wakeLock = null;
 
 function prepareTimer() {
   const s = brew.setup;
-  $('timer-summary').textContent =
-    `${s.method} · ${s.dose} g coffee · ${s.water} g water (1:${s.ratio}) · ${s.temp} °C · grinder ${s.grind}`;
+  $('timer-summary').innerHTML = setupLines(s).map(escapeHtml).join('<br>');
   $('elapsed').textContent = '0:00';
   $('current-step').textContent = '';
   $('btn-start').hidden = false;
@@ -308,7 +307,7 @@ function renderSteps(currentIdx) {
   brew.steps.forEach((st, i) => {
     const d = document.createElement('div');
     d.className = 'step' + (i === currentIdx ? ' current' : i < currentIdx ? ' done' : '');
-    d.textContent = `${fmtTime(st.at)} – ${st.text}: pour to ${st.target} g`;
+    d.textContent = `${fmtTime(st.at)} ${st.text}: pour to ${st.target} g`;
     box.appendChild(d);
   });
   const end = document.createElement('div');
@@ -448,6 +447,21 @@ function fmtDay(iso) {
 }
 
 // Detailzeilen einer Brühung, gemeinsam genutzt von Liste und Kopier-Protokoll
+function setupLines(s) {
+  const v = (x) => (x == null || x === '' ? '–' : x);
+  return [
+    `Brewer: ${s.method}`,
+    ...(s.method === 'Aeropress' ? [] : [`Paper: ${v(s.filter)}`]),
+    `Bean: ${v(s.bean)}`,
+    `Dose: ${s.dose} g`,
+    `Ratio: 1:${s.ratio}`,
+    `Water: ${s.water} g`,
+    `Grinder setting: ${v(s.grind)}`,
+    `Water temperature: ${s.temp} °C`,
+    `Recipe: ${s.recipeName}`,
+  ];
+}
+
 function detailLines(b) {
   const s = b.setup, r = b.result;
   const v = (x) => (x == null || x === '' ? '–' : x);
@@ -457,17 +471,7 @@ function detailLines(b) {
   ] : [];
   return {
     refined,
-    setup: [
-      `Brewer: ${s.method}`,
-      ...(s.method === 'Aeropress' ? [] : [`Paper: ${v(s.filter)}`]),
-      `Bean: ${v(s.bean)}`,
-      `Dose: ${s.dose} g`,
-      `Ratio: 1:${s.ratio}`,
-      `Water: ${s.water} g`,
-      `Grinder setting: ${v(s.grind)}`,
-      `Water temperature: ${s.temp} °C`,
-      `Recipe: ${s.recipeName}`,
-    ],
+    setup: setupLines(s),
     result: [
       `Total brew time: ${r.drawdown != null ? fmtTime(r.drawdown) : '–'}`,
       `Acidity: ${v(r.acidity)}/5`,
