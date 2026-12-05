@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dialed In – Brühprotokoll</title>
+  <style>
+    /* Bewusst minimal: nur Lesbarkeit und Bedienbarkeit am Handy, kein Design. */
+    body { font-family: system-ui, sans-serif; margin: 0 auto; padding: 12px; max-width: 520px; font-size: 17px; line-height: 1.4; }
+    label { display: block; margin: 12px 0 4px; font-weight: 600; }
+    input, select, textarea, button { font-size: 17px; width: 100%; box-sizing: border-box; padding: 10px; }
+    button { margin-top: 16px; }
+    .hint { font-size: 14px; color: #555; margin: 2px 0 0; }
+    .row { display: flex; gap: 8px; }
+    .row > * { flex: 1; }
+    .big { font-size: 56px; font-weight: 700; text-align: center; margin: 8px 0; font-variant-numeric: tabular-nums; }
+    .step { border: 1px solid #ccc; padding: 8px; margin: 6px 0; }
+    .step.current { border: 3px solid #000; }
+    .step.done { color: #888; }
+    .scale { display: flex; gap: 4px; }
+    .scale label { position: relative; flex: 1; margin: 0; font-weight: 400; text-align: center; border: 1px solid #ccc; padding: 8px 0; }
+    .scale input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+    .scale input:checked + span { font-weight: 700; text-decoration: underline; }
+    [hidden] { display: none !important; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    td, th { border-bottom: 1px solid #ddd; padding: 4px; text-align: left; vertical-align: top; }
+  </style>
+</head>
+<body>
+  <h1>Dialed In</h1>
+
+  <!-- Schritt 1: Brühung anlegen -->
+  <section id="view-setup">
+    <h2>1. Brühung anlegen</h2>
+    <form id="setup-form">
+      <label for="recipe">Rezept</label>
+      <select id="recipe" required></select>
+      <p class="hint" id="recipe-desc"></p>
+
+      <label for="method">Brühmethode</label>
+      <select id="method" required>
+        <option value="V60">V60</option>
+        <option value="Switch">Switch</option>
+        <option value="Aeropress">Aeropress</option>
+      </select>
+
+      <div id="filter-wrap">
+        <label for="filter">Filterpapier (optional)</label>
+        <input id="filter" type="text" placeholder="z. B. Hario Tabbed">
+      </div>
+
+      <label for="bean">Kaffee (Bohne)</label>
+      <input id="bean" type="text" required placeholder="z. B. Äthiopien Guji, Rösterei X">
+
+      <div class="row">
+        <div>
+          <label for="dose">Kaffeemenge (g)</label>
+          <input id="dose" type="number" inputmode="decimal" min="1" step="0.1" required>
+        </div>
+        <div>
+          <label for="ratio">Verhältnis 1:</label>
+          <input id="ratio" type="number" inputmode="decimal" min="1" step="0.5" required>
+        </div>
+      </div>
+      <p class="hint">Wassermenge: <strong id="water-out">–</strong> g</p>
+
+      <label for="grind">Mahlgrad (Stufe der Handmühle)</label>
+      <input id="grind" type="number" inputmode="decimal" min="0" step="any" required>
+      <p class="hint" id="grind-hint"></p>
+
+      <label for="temp">Wassertemperatur (°C)</label>
+      <input id="temp" type="number" inputmode="decimal" min="50" max="100" step="0.5" required>
+
+      <button type="submit">Weiter zum Timer</button>
+    </form>
+  </section>
+
+  <!-- Schritt 2: Rezept-Timer -->
+  <section id="view-timer" hidden>
+    <h2>2. Timer</h2>
+    <p id="timer-summary" class="hint"></p>
+    <div class="big" id="elapsed">0:00</div>
+    <p id="current-step" style="text-align:center;font-size:20px;"></p>
+    <button id="btn-start" type="button">Start</button>
+    <button id="btn-stop" type="button" hidden>Stopp (Kaffee durchgelaufen)</button>
+    <div id="steps"></div>
+    <button id="btn-back-setup" type="button">Zurück zum Setup</button>
+  </section>
+
+  <!-- Schritt 3: Ergebnis erfassen -->
+  <section id="view-result" hidden>
+    <h2>3. Ergebnis</h2>
+    <form id="result-form">
+      <label for="drawdown">Durchlaufzeit (m:ss)</label>
+      <input id="drawdown" type="text" inputmode="numeric" pattern="\d{1,2}:[0-5]\d" placeholder="3:30" required>
+
+      <label for="yield">Getränkemenge (g)</label>
+      <input id="yield" type="number" inputmode="decimal" min="0" step="1">
+
+      <label>Säure</label>
+      <div class="scale" data-name="acidity" data-max="5"></div>
+      <label>Süße</label>
+      <div class="scale" data-name="sweetness" data-max="5"></div>
+      <label>Bitterkeit</label>
+      <div class="scale" data-name="bitterness" data-max="5"></div>
+      <label>Körper</label>
+      <div class="scale" data-name="body" data-max="5"></div>
+      <label>Gesamtnote</label>
+      <div class="scale" data-name="overall" data-max="10"></div>
+
+      <label for="note">Notiz</label>
+      <textarea id="note" rows="3"></textarea>
+
+      <button type="submit">Brühung speichern</button>
+    </form>
+  </section>
+
+  <!-- Nach dem Speichern -->
+  <section id="view-saved" hidden>
+    <h2>Gespeichert</h2>
+    <p>Die Brühung liegt nur in diesem Browser auf diesem Gerät.</p>
+    <button id="btn-new" type="button">Neue Brühung</button>
+  </section>
+
+  <hr>
+  <details>
+    <summary>Gespeicherte Brühungen (<span id="brew-count">0</span>)</summary>
+    <div id="brew-list"></div>
+  </details>
+
+  <script src="app.js"></script>
+</body>
+</html>
