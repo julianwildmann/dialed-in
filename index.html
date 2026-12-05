@@ -27,9 +27,24 @@
   </style>
 </head>
 <body>
+  <!-- Startseite -->
+  <section id="view-home">
+    <h2>Start</h2>
+    <button id="btn-home-new" type="button">New brew</button>
+    <button id="btn-home-refine" type="button">Refine a brew</button>
+    <div id="refine-wrap" hidden>
+      <label for="refine-pick">Brew to refine</label>
+      <select id="refine-pick"></select>
+      <button id="btn-refine-go" type="button">Refine this brew</button>
+    </div>
+    <p class="hint" id="refine-empty" hidden>No saved brews yet. Start with a new brew.</p>
+  </section>
+
   <!-- Schritt 1: Setup -->
-  <section id="view-setup">
+  <section id="view-setup" hidden>
     <h2>Setup</h2>
+    <button id="btn-back-home" type="button">← Back to start</button>
+    <p id="refine-info" hidden></p>
     <form id="setup-form">
       <label for="recipe">Recipe</label>
       <select id="recipe" required></select>
@@ -121,7 +136,7 @@
     <h2>Saved</h2>
     <p>This brew is stored only in this browser on this device.</p>
     <button id="btn-copy-last" type="button">Copy log (for Claude)</button>
-    <button id="btn-new" type="button">New brew</button>
+    <button id="btn-new" type="button">Back to start</button>
   </section>
 
   <hr>

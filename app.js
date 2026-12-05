@@ -53,7 +53,7 @@ function saveBrews(brews) {
 }
 
 function showView(name) {
-  for (const v of ['setup', 'timer', 'result', 'saved']) {
+  for (const v of ['home', 'setup', 'timer', 'result', 'saved']) {
     $('view-' + v).hidden = v !== name;
   }
   window.scrollTo(0, 0);
@@ -62,6 +62,8 @@ function showView(name) {
 // Aktuelle Brühung (nur im Speicher, bis sie gespeichert wird)
 let brew = null;
 let lastSaved = null;
+// Brühung, die gerade verfeinert wird (null bei neuer Brühung)
+let refineParent = null;
 
 // ---------------------------------------------------------------------------
 // Schritt 1: Brühung anlegen
@@ -187,6 +189,10 @@ function initSetup() {
       targetTime: r.targetTime,
       result: null,
     };
+    if (refineParent) {
+      brew.refinedFrom = { id: refineParent.id, name: refineParent.name, createdAt: refineParent.createdAt };
+      brew.changes = diffSetup(refineParent.setup, brew.setup);
+    }
     prepareTimer();
     showView('timer');
   });
@@ -194,6 +200,84 @@ function initSetup() {
   initPickers();
   applyRecipe();
   refreshPickers();
+}
+
+// ---------------------------------------------------------------------------
+// Startseite: neue Brühung oder bestehende verfeinern
+// ---------------------------------------------------------------------------
+const DIFF_FIELDS = [
+  ['recipeName', 'Recipe', ''],
+  ['method', 'Brewer', ''],
+  ['filter', 'Paper', ''],
+  ['bean', 'Bean', ''],
+  ['dose', 'Dose', ' g'],
+  ['ratio', 'Ratio', ''],
+  ['grind', 'Grinder setting', ''],
+  ['temp', 'Water temperature', ' °C'],
+];
+
+function diffSetup(before, after) {
+  const show = (key, val, unit) => (val == null || val === '' ? '–' : (key === 'ratio' ? '1:' + val : val + unit));
+  return DIFF_FIELDS
+    .filter(([key]) => String(before[key] ?? '') !== String(after[key] ?? ''))
+    .map(([key, label, unit]) => `${label}: ${show(key, before[key], unit)} → ${show(key, after[key], unit)}`);
+}
+
+function setPicker(field, value) {
+  const sel = $(field + '-pick'), inp = $(field);
+  const has = !sel.hidden && [...sel.options].some((o) => o.value === value);
+  if (value && has) { sel.value = value; inp.hidden = true; }
+  else if (!sel.hidden) { sel.value = NEW; inp.hidden = false; }
+  inp.value = value || '';
+}
+
+function startNew() {
+  refineParent = null;
+  nameTouched = false;
+  $('recipe').value = RECIPES[0].id;
+  $('grind').value = '';
+  applyRecipe();
+  refreshPickers();
+  $('refine-info').hidden = true;
+  showView('setup');
+}
+
+function startRefine(id) {
+  const parent = loadBrews().find((b) => b.id === id);
+  if (!parent) return;
+  const s = parent.setup;
+  refineParent = parent;
+  if (RECIPES.some((r) => r.id === s.recipeId)) $('recipe').value = s.recipeId;
+  applyRecipe();
+  $('method').value = s.method;
+  $('dose').value = s.dose;
+  $('ratio').value = s.ratio;
+  $('temp').value = s.temp;
+  $('grind').value = s.grind;
+  refreshPickers();
+  setPicker('filter', s.filter);
+  setPicker('bean', s.bean);
+  $('brew-name').value = parent.name || s.recipeName;
+  nameTouched = true;
+  updateFilterVisibility();
+  updateWater();
+  $('refine-info').textContent = `Refining "${parent.name || s.recipeName}" from ${fmtDay(parent.createdAt)}. Change one variable.`;
+  $('refine-info').hidden = false;
+  showView('setup');
+}
+
+function initHome() {
+  $('btn-home-new').addEventListener('click', startNew);
+  $('btn-home-refine').addEventListener('click', () => {
+    const brews = loadBrews().reverse();
+    $('refine-empty').hidden = brews.length > 0;
+    $('refine-wrap').hidden = brews.length === 0;
+    $('refine-pick').innerHTML = brews
+      .map((b) => `<option value="${escapeHtml(b.id)}">${escapeHtml(fmtDay(b.createdAt) + ' – ' + (b.name || b.setup.recipeName))}</option>`)
+      .join('');
+  });
+  $('btn-refine-go').addEventListener('click', () => startRefine($('refine-pick').value));
+  $('btn-back-home').addEventListener('click', () => showView('home'));
 }
 
 // ---------------------------------------------------------------------------
@@ -352,7 +436,7 @@ function initResult() {
     showView('saved');
   });
 
-  $('btn-new').addEventListener('click', () => { refreshPickers(); showView('setup'); });
+  $('btn-new').addEventListener('click', () => { $('refine-wrap').hidden = true; $('refine-empty').hidden = true; showView('home'); });
   $('btn-copy-last').addEventListener('click', (e) => copyProtocol(lastSaved, e.target));
 }
 
@@ -367,7 +451,12 @@ function fmtDay(iso) {
 function detailLines(b) {
   const s = b.setup, r = b.result;
   const v = (x) => (x == null || x === '' ? '–' : x);
+  const refined = b.refinedFrom ? [
+    `Refined from: ${b.refinedFrom.name} (${fmtDay(b.refinedFrom.createdAt)})`,
+    `Changed: ${b.changes && b.changes.length ? b.changes.join('; ') : 'nothing'}`,
+  ] : [];
   return {
+    refined,
     setup: [
       `Brewer: ${s.method}`,
       ...(s.method === 'Aeropress' ? [] : [`Paper: ${v(s.filter)}`]),
@@ -400,6 +489,7 @@ function renderBrewList() {
   const rows = brews.slice().reverse().map((b) => {
     const d = detailLines(b);
     return `<tr><td>${escapeHtml(fmtDay(b.createdAt))}</td><td><strong>${escapeHtml(b.name || b.setup.recipeName)}</strong>` +
+      (d.refined.length ? `<br><em>${lines(d.refined)}</em>` : '') +
       `<br>${lines(d.setup)}<br><br>${lines(d.result)}` +
       `<br><button type="button" data-copy="${escapeHtml(b.id)}">Copy log</button></td></tr>`;
   });
@@ -419,6 +509,7 @@ function protocolText(b) {
   return [
     `Brew log: ${b.name || b.setup.recipeName}`,
     `Date: ${fmtDay(b.createdAt)}`,
+    ...d.refined,
     '',
     'Setup',
     ...dash(d.setup),
@@ -460,6 +551,7 @@ function initCopy() {
 
 // ---------------------------------------------------------------------------
 initSetup();
+initHome();
 initTimer();
 initResult();
 initCopy();
