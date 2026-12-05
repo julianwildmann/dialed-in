@@ -18,6 +18,10 @@
     .bar { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
     .bar button { width: auto; margin: 0; padding: 4px 8px; font-size: 14px; }
     .out { padding: 7px 0; font-weight: 700; }
+    .stepper { display: flex; }
+    .stepper button { width: 44px; flex: none; margin: 0; padding: 0; font-size: 22px; font-weight: 700; }
+    .stepper input { flex: 1; min-width: 0; text-align: center; -moz-appearance: textfield; }
+    .stepper input::-webkit-inner-spin-button, .stepper input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
     .big { font-size: 52px; font-weight: 700; text-align: center; margin: 0; font-variant-numeric: tabular-nums; }
     #now-box { text-align: center; margin: 2px 0 6px; }
     #now-text { font-size: 22px; font-weight: 700; min-height: 1.3em; }
@@ -124,29 +128,26 @@
         <input id="filter" type="text" placeholder="optional">
       </div>
 
+      <!-- +/- Knöpfe: Werte ändern ohne Tastatur. Eintippen geht weiterhin. -->
       <div class="row">
         <div>
           <label for="dose">Coffee (g)</label>
-          <input id="dose" type="number" inputmode="numeric" min="1" step="1" required>
+          <div class="stepper"><button type="button" data-for="dose" data-d="-1" aria-label="less coffee">−</button><input id="dose" type="number" inputmode="numeric" min="1" step="1" required><button type="button" data-for="dose" data-d="1" aria-label="more coffee">+</button></div>
         </div>
         <div>
-          <label for="ratio">Ratio 1:</label>
-          <input id="ratio" type="number" inputmode="decimal" min="1" step="any" required>
-        </div>
-        <div>
-          <span class="lbl">Water</span>
-          <div class="out"><span id="water-out">–</span> g</div>
+          <label for="ratio">Ratio 1: <span class="hint">(water <span id="water-out">–</span> g)</span></label>
+          <div class="stepper"><button type="button" data-for="ratio" data-d="-0.5" aria-label="lower ratio">−</button><input id="ratio" type="number" inputmode="decimal" min="1" step="any" required><button type="button" data-for="ratio" data-d="0.5" aria-label="higher ratio">+</button></div>
         </div>
       </div>
 
       <div class="row">
         <div>
-          <label for="grind">Grinder setting</label>
-          <input id="grind" type="number" inputmode="decimal" min="0" step="any" required>
+          <label for="grind">Grinder (clicks)</label>
+          <div class="stepper"><button type="button" data-for="grind" data-d="-1" aria-label="finer">−</button><input id="grind" type="number" inputmode="numeric" min="0" step="1" required><button type="button" data-for="grind" data-d="1" aria-label="coarser">+</button></div>
         </div>
         <div>
           <label for="temp">Temp (°C)</label>
-          <input id="temp" type="number" inputmode="decimal" min="50" max="100" step="0.5" required>
+          <div class="stepper"><button type="button" data-for="temp" data-d="-0.5" aria-label="cooler">−</button><input id="temp" type="number" inputmode="decimal" min="50" max="100" step="0.5" required><button type="button" data-for="temp" data-d="0.5" aria-label="hotter">+</button></div>
         </div>
       </div>
       <p class="hint" id="grind-hint"></p>

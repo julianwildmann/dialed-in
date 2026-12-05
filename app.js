@@ -200,6 +200,18 @@ function initSetup() {
   fillRecipeOptions();
   $('recipe').addEventListener('change', applyRecipe);
   $('method').addEventListener('change', () => { fillRecipeOptions(); applyRecipe(); updateFilterVisibility(); });
+  // +/- Knöpfe: Wert um data-d ändern, innerhalb von min/max, ohne Rundungsfehler
+  $('setup-form').addEventListener('click', (e) => {
+    const btn = e.target.closest('.stepper button');
+    if (!btn) return;
+    const inp = $(btn.dataset.for);
+    const d = Number(btn.dataset.d);
+    let v = (parseFloat(inp.value) || 0) + d;
+    if (inp.min !== '') v = Math.max(Number(inp.min), v);
+    if (inp.max !== '') v = Math.min(Number(inp.max), v);
+    inp.value = Math.round(v * 100) / 100;
+    inp.dispatchEvent(new Event('input', { bubbles: true }));
+  });
   $('dose').addEventListener('input', updateWater);
   $('ratio').addEventListener('input', updateWater);
 
