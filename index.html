@@ -11,12 +11,14 @@
     label, .lbl { display: block; margin: 6px 0 2px; font-weight: 600; font-size: 14px; }
     input, select, textarea, button { font-size: 16px; width: 100%; box-sizing: border-box; padding: 7px; }
     button { margin-top: 8px; }
+    /* Mindestens 44 px hohe Tippflächen überall */
+    input, select, button { min-height: 44px; }
     .hint { font-size: 13px; color: #555; margin: 2px 0 0; }
     .row { display: flex; gap: 8px; }
     .row > * { flex: 1; min-width: 0; }
     .row > .wide { flex: 2; }
     .bar { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
-    .bar button { width: auto; margin: 0; padding: 4px 8px; font-size: 14px; }
+    .bar button { width: auto; margin: 0; padding: 4px 12px; font-size: 16px; }
     .out { padding: 7px 0; font-weight: 700; }
     .stepper { display: flex; }
     .stepper button { width: 44px; flex: none; margin: 0; padding: 0; font-size: 22px; font-weight: 700; }
@@ -40,7 +42,7 @@
     .slider { flex: 1; min-width: 0; height: 44px; margin: 0; padding: 0; accent-color: #000; }
     .slider::-webkit-slider-thumb { width: 32px; height: 32px; }
     .entry { border: 1px solid #ccc; padding: 6px 8px; margin: 6px 0; font-size: 14px; }
-    .entry button { width: auto; padding: 4px 8px; font-size: 14px; margin: 6px 6px 0 0; }
+    .entry button { width: auto; padding: 4px 12px; font-size: 16px; margin: 6px 6px 0 0; }
     /* Refine: gegenüber der letzten Brühung geändert */
     .changed { background: #ffe58a !important; }
     #refine-changes { font-weight: 600; color: #000; }
