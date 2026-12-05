@@ -158,6 +158,11 @@
   <!-- Schritt 2: Rezept-Timer -->
   <section id="view-timer" hidden>
     <div class="bar"><button id="btn-back-setup" type="button">← Setup</button><h2>Timer</h2></div>
+    <!-- Rückfrage, damit ein laufender Timer nicht aus Versehen verloren geht -->
+    <div id="cancel-confirm" hidden>
+      <p>Cancel this brew? The running timer will be lost.</p>
+      <div class="row"><button id="btn-cancel-yes" type="button">Yes, cancel</button><button id="btn-cancel-no" type="button">Keep brewing</button></div>
+    </div>
     <div class="big" id="elapsed">0:00</div>
     <!-- Aktueller Schritt groß, damit er aus etwa einem Meter lesbar ist -->
     <div id="now-box">

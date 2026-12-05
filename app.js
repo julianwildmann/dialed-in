@@ -587,18 +587,32 @@ function initTimer() {
     clearInterval(tickHandle);
     tickHandle = null;
     releaseWakeLock();
+    $('cancel-confirm').hidden = true;
     const sec = Math.round((Date.now() - startTs) / 1000);
     brew.drawdownFromTimer = sec;
     prepareResult(sec);
     showView('result');
   });
 
-  // Zurück: laufenden Timer abbrechen, Eingaben im Setup bleiben erhalten.
-  $('btn-back-setup').addEventListener('click', () => {
+  // Zurück: vor dem Start sofort, bei laufendem Timer erst nach Rückfrage.
+  // Eingaben im Setup bleiben erhalten.
+  const backToSetup = () => {
     clearInterval(tickHandle);
     tickHandle = null;
     releaseWakeLock();
+    $('cancel-confirm').hidden = true;
     showView('setup');
+  };
+  $('btn-back-setup').addEventListener('click', () => {
+    if (tickHandle) $('cancel-confirm').hidden = false;
+    else backToSetup();
+  });
+  $('btn-cancel-yes').addEventListener('click', backToSetup);
+  $('btn-cancel-no').addEventListener('click', () => { $('cancel-confirm').hidden = true; });
+
+  // Seite schließen/neu laden (z. B. Wisch-Geste zurück) bei laufendem Timer: Browser fragt nach.
+  window.addEventListener('beforeunload', (e) => {
+    if (tickHandle) { e.preventDefault(); e.returnValue = ''; }
   });
 
   document.addEventListener('visibilitychange', () => {
