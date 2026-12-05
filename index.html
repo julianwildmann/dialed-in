@@ -7,12 +7,12 @@
   <style>
     /* ------------------------------------------------------------------
        Ziel: jeder Schritt passt in den Handy-Viewport (Referenz iPhone 17).
-       Gelb = gute Laune. Clean und freundlich: eine klare Hauptaktion pro
+       Weiß mit Korall als Akzent. Clean und freundlich: eine klare Hauptaktion pro
        Bildschirm (.primary), alles andere tritt zurück.
        Einheitliche Schriftgrößen: nur die Stufen unten verwenden.
        ------------------------------------------------------------------ */
     :root {
-      --bg: #ffd93b; --ink: #1d1d1b; --muted: #4a4a40; --accent: #c2410c; --mark: #ff8c42;
+      --bg: #fff; --ink: #1d1d1b; --muted: #5c5c58; --accent: #f25c4c; --mark: #ffd2ca; --on-ink: #fff;
       --fs-xs: 12px;   /* Mini-Labels in Großbuchstaben */
       --fs-s: 14px;    /* Hinweise, Fehler, Zweitinfos */
       --fs-m: 17px;    /* Fließtext, Knöpfe, Schritte */
@@ -28,10 +28,15 @@
     input, select, textarea, button { font: inherit; font-size: var(--fs-m); width: 100%; box-sizing: border-box; padding: 8px 10px; color: var(--ink); }
     /* Mindestens 44 px hohe Tippflächen */
     input, select, button { min-height: 44px; }
-    input, select, textarea { background: rgba(255,255,255,.55); border: 1px solid var(--ink); border-radius: 6px; }
+    input, select, textarea { font-weight: 600; background: #fff; border: 1px solid var(--ink); border-radius: 6px; }
     button { margin-top: 8px; background: transparent; border: 1px solid var(--ink); border-radius: 6px; }
     button:active { background: rgba(0,0,0,.06); }
-    button.primary { background: var(--ink); color: var(--bg); font-weight: 700; }
+    button.primary { background: var(--ink); color: var(--on-ink); font-weight: 700; }
+    /* Platzhalter schwarz und leicht; eingegebene Werte sind fett und heben sich so ab */
+    ::placeholder { color: var(--ink); opacity: 1; font-weight: 300; }
+    /* Kein Zoom bei schnellem Doppeltippen (z. B. auf +/-) */
+    html { touch-action: manipulation; }
+    button { touch-action: manipulation; }
     .hint { font-size: var(--fs-s); color: var(--muted); }
     .err { font-size: var(--fs-s); color: var(--accent); font-weight: 600; margin-top: 4px; }
     .row { display: flex; gap: 8px; }
@@ -46,8 +51,12 @@
 
     /* Startseite: "New bean" auf halber Höhe (Daumen), Import unten mittig */
     #view-home { padding-bottom: 80px; }
-    .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(130px, calc(25% - 9px)), 1fr)); gap: var(--gap); margin-top: 38vh; }
-    .tile { margin: 0; aspect-ratio: 1; font-size: var(--fs-xl); font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; border-radius: 10px; padding: 8px; overflow-wrap: break-word; hyphens: auto; }
+    .home-title { height: calc(50vh - 80px); display: flex; flex-direction: column; justify-content: center; }
+    .ht-name { font-size: 44px; font-weight: 800; letter-spacing: -0.03em; line-height: 1; }
+    .ht-sub { font-size: var(--fs-l); font-weight: 300; margin-top: 6px; }
+    /* Kleine Kacheln, bis zu 3 pro Reihe; "New bean" liegt etwa auf halber Höhe */
+    .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--gap); }
+    .tile { margin: 0; aspect-ratio: 1; font-size: var(--fs-m); font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; border-radius: 10px; padding: 8px; overflow-wrap: break-word; hyphens: auto; }
     .tile.primary { font-weight: 800; }
     .small-btn { position: fixed; left: 50%; bottom: calc(12px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: auto; margin: 0; border: 0; font-size: var(--fs-s); text-decoration: underline; color: var(--muted); white-space: nowrap; }
     #import-msg { margin-top: var(--gap); text-align: center; }
@@ -63,10 +72,17 @@
     .bean-input { font-size: var(--fs-xl); font-weight: 800; letter-spacing: -0.02em; border: 0; border-bottom: 1px solid var(--ink); border-radius: 0; background: transparent; padding: 6px 2px; margin: 0; }
     .bean-input:read-only { border-bottom-color: transparent; }
     #err-bean { margin-bottom: 4px; }
-    #refine-changes { font-size: var(--fs-s); font-weight: 600; margin: -8px 0 8px; }
+    #refine-changes { font-size: var(--fs-s); font-weight: 600; color: var(--accent); margin: -8px 0 8px; }
     .card { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap); }
     .card-small { grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 14px 0; }
-    .chip-wrap.span2 { grid-column: span 2; }
+    /* Brewer vor Rezept in einer Reihe, Rezept breiter */
+    .card-top { grid-template-columns: 1fr 2fr; margin-bottom: var(--gap); }
+    /* Origin: Liste mit A–Z-Leiste am rechten Rand */
+    .az-wrap { display: flex; gap: 6px; }
+    .az-wrap .sheet-opts { flex: 1; position: relative; }
+    .az-head { font-size: var(--fs-xs); font-weight: 700; color: var(--accent); margin: 8px 0 4px; }
+    .az-index { display: flex; flex-direction: column; justify-content: space-between; max-height: 55vh; }
+    .az-index button { width: 28px; min-height: 0; flex: 1; margin: 0; padding: 0; border: 0; font-size: var(--fs-xs); font-weight: 700; color: var(--accent); }
     .chip { margin: 0; min-height: 78px; padding: 8px 12px; text-align: left; display: flex; flex-direction: column; justify-content: center; border-radius: 10px; }
     .chip .cl { font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .06em; }
     .chip .cv { font-size: var(--fs-xl); font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -84,14 +100,14 @@
     .sheet-num input::-webkit-inner-spin-button, .sheet-num input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
     .sheet-opts { max-height: 55vh; overflow-y: auto; }
     .sheet-opts button { min-height: 52px; margin: 0 0 8px; }
-    .sheet-opts button.sel { background: var(--ink); color: var(--bg); font-weight: 700; }
+    .sheet-opts button.sel { background: var(--ink); color: var(--on-ink); font-weight: 700; }
     #sheet-text { margin-top: 4px; }
 
     /* Timer */
     #view-timer { padding-bottom: 104px; }
     .big { margin: 8px 0 0; font-size: var(--fs-display); font-weight: 800; letter-spacing: -0.03em; line-height: 1; text-align: center; font-variant-numeric: tabular-nums; }
     #now-box { text-align: center; margin: 20px 0 0; }
-    #now-text { font-size: min(var(--fs-xl), 5.6vw); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 800; letter-spacing: -0.02em; min-height: 1.3em; font-variant-numeric: tabular-nums; }
+    #now-text { min-height: 2.5em; display: flex; align-items: center; justify-content: center; line-height: 1.2; font-size: var(--fs-xl); font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
     #now-note { font-size: var(--fs-m); min-height: 1.35em; color: var(--muted); }
     #now-bar { height: 4px; border-radius: 2px; background: rgba(0,0,0,.15); overflow: hidden; margin: 14px 0 6px; }
     #now-fill { height: 100%; width: 0; background: var(--ink); transition: width .25s linear; }
@@ -118,7 +134,7 @@
     #result-last { margin: -12px 0 16px; }
     #view-result label { font-size: var(--fs-l); margin: 0 0 6px; }
     #drawdown { font-size: var(--fs-l); min-height: 52px; margin-bottom: 20px; }
-    .srow { display: flex; align-items: center; gap: 10px; margin: 26px 0; }
+    .srow { display: flex; align-items: center; gap: 10px; margin: 22px 0; }
     .srow > label { width: 116px; flex: none; margin: 0 !important; }
     .srow > output { width: 36px; flex: none; text-align: right; font-size: var(--fs-xl); font-weight: 800; font-variant-numeric: tabular-nums; }
     .slider { flex: 1; min-width: 0; height: 48px; margin: 0; padding: 0; -webkit-appearance: none; appearance: none; background: transparent; border: 0; border-radius: 0; }
@@ -128,9 +144,10 @@
     .slider::-moz-range-thumb { width: 30px; height: 30px; border-radius: 50%; background: #6b6b66; border: 0; }
     .srow.changed { background: transparent !important; }
     .srow.changed > output, .srow.changed > label { color: var(--accent); }
-    .srow.changed .slider::-webkit-slider-thumb { background: var(--mark); }
-    .srow.changed .slider::-moz-range-thumb { background: var(--mark); }
-    #note-label { margin-top: 32px !important; }
+    .srow.changed .slider::-webkit-slider-thumb { background: var(--accent); }
+    .srow.changed .slider::-moz-range-thumb { background: var(--accent); }
+    .note-btn { width: auto; display: block; margin: 28px auto 0; padding: 8px 28px; font-weight: 300; }
+    #note-label { margin-top: 24px !important; }
     #note { min-height: 88px; }
 
     /* Kleine Handys (z. B. iPhone SE): kompakter, damit jeder Schritt passt */
@@ -154,17 +171,33 @@
       .slider { height: 44px; }
       .srow { margin: 4px 0; }
       #note-label { margin-top: 8px !important; }
+      .note-btn { margin-top: 10px; }
       #note { min-height: 56px; }
     }
+    /* Vertikale Navigation: Pfeile oben/unten, Schritte gleiten von unten bzw. oben herein */
+    .bar > button { display: none; }
+    body { padding-top: 40px; }
+    body.has-nav-down { padding-bottom: 64px; }
+    .nav-arrow { position: fixed; left: 50%; transform: translateX(-50%); width: auto; margin: 0; border: 0; background: rgba(255,255,255,.9); color: var(--muted); font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .08em; display: flex; flex-direction: column; align-items: center; gap: 0; padding: 2px 16px; z-index: 5; line-height: 1.1; }
+    .nav-arrow .chev { font-size: var(--fs-l); line-height: 1; color: var(--ink); }
+    #nav-up { top: env(safe-area-inset-top); }
+    #nav-down { bottom: env(safe-area-inset-bottom); }
+    #view-home .small-btn { bottom: calc(52px + env(safe-area-inset-bottom)); }
+    .enter-down { animation: enterDown .35s ease-out; }
+    .enter-up { animation: enterUp .35s ease-out; }
+    @keyframes enterDown { from { transform: translateY(48px); opacity: 0; } }
+    @keyframes enterUp { from { transform: translateY(-48px); opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) { .enter-down, .enter-up { animation: none; } }
     [hidden] { display: none !important; }
   </style>
 </head>
 <body>
   <!-- Startseite -->
   <section id="view-home">
+    <div class="home-title"><p class="ht-name">Dialed in</p><p class="ht-sub">Jeden Tag guten Kaffee</p></div>
     <!-- Kacheln im Grid, alle gleich groß: zuerst neue Bohne, dann die Bohnen (zuletzt genutzte zuerst) -->
     <div id="bean-grid" class="tiles">
-      <button id="btn-home-new" class="tile primary" type="button">New bean</button>
+      <button id="btn-home-new" class="tile primary" type="button">New Bean</button>
     </div>
     <button id="btn-import" class="small-btn" type="button">Import brews from file</button>
     <input id="import-file" type="file" accept=".json,application/json" hidden>
@@ -198,6 +231,7 @@
       <!-- Rezeptkarte: jeder Wert ist ein Chip; Antippen öffnet unten einen großen Regler.
            Die eigentlichen Felder bleiben unsichtbar als Datenquelle. -->
       <div id="card-bean" class="card card-small"></div>
+      <div id="card-top" class="card card-top"></div>
       <div id="card" class="card"></div>
       <div id="fields" hidden>
       <div class="row">
@@ -333,13 +367,19 @@
       <div class="srow"><label for="r-bitterness">Bitterness</label><input class="slider" id="r-bitterness" type="range" min="1" max="5" step="1"><output id="o-bitterness"></output></div>
       <div class="srow"><label for="r-body">Body</label><input class="slider" id="r-body" type="range" min="1" max="5" step="1"><output id="o-body"></output></div>
 
-      <label id="note-label" for="note">Notes</label>
-      <textarea id="note" rows="2"></textarea>
+      <!-- Notiz erst auf Wunsch: kleiner Knopf, öffnet das Textfeld -->
+      <button id="btn-add-note" class="note-btn" type="button">Add notes</button>
+      <label id="note-label" for="note" hidden>Notes</label>
+      <textarea id="note" rows="3" hidden></textarea>
 
       <button type="submit" class="go primary">Save brew</button>
     </form>
   </section>
 
+
+  <!-- Navigationspfeile: oben zurück, unten weiter -->
+  <button id="nav-up" class="nav-arrow" type="button" hidden><span class="chev">︿</span><span id="nav-up-label"></span></button>
+  <button id="nav-down" class="nav-arrow" type="button" hidden><span id="nav-down-label"></span><span class="chev">﹀</span></button>
 
   <script src="app.js"></script>
 </body>

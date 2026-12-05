@@ -19,12 +19,14 @@ const RECIPES = [
     temp: 92,
     grindHint: 'Recipe suggests: coarse',
     targetTime: 210,
+    // Jeder Schritt sagt, was zu tun ist: "Pour … until X g". Der letzte Schritt
+    // bekommt automatisch "then drain, approx. X min" angehängt.
     steps: [
-      { at: 0,   share: 50 / 300,  text: 'Small pour for sweetness' },
-      { at: 45,  share: 120 / 300, text: 'Pour' },
-      { at: 90,  share: 180 / 300, text: 'Pour' },
-      { at: 135, share: 240 / 300, text: 'Pour' },
-      { at: 180, share: 1,         text: 'Pour' },
+      { at: 0,   share: 50 / 300,  text: 'Pour gently in circles', note: 'small first pour for sweetness' },
+      { at: 45,  share: 120 / 300, text: 'Pour in circles' },
+      { at: 90,  share: 180 / 300, text: 'Pour in circles' },
+      { at: 135, share: 240 / 300, text: 'Pour in circles' },
+      { at: 180, share: 1,         text: 'Pour in circles' },
     ],
   },
   {
@@ -39,10 +41,10 @@ const RECIPES = [
     grindHint: 'Recipe suggests: medium-fine',
     targetTime: 210,
     steps: [
-      { at: 0,   share: 60 / 500,  text: 'Bloom', note: 'swirl' },
-      { at: 45,  share: 300 / 500, text: 'Main pour', note: 'finish by 1:15' },
-      { at: 75,  share: 1,         text: 'Main pour', note: 'finish by 1:45' },
-      { at: 105, share: null,      text: 'Stir gently, then swirl' },
+      { at: 0,   share: 60 / 500,  text: 'Pour gently', note: 'wet all grounds, then swirl to bloom' },
+      { at: 45,  share: 300 / 500, text: 'Pour steadily in circles', note: 'finish by 1:15' },
+      { at: 75,  share: 1,         text: 'Pour gently in circles', note: 'finish by 1:45' },
+      { at: 105, share: null,      text: 'Stir gently once, then swirl' },
     ],
   },
   {
@@ -56,27 +58,37 @@ const RECIPES = [
     grindHint: 'Recipe suggests: medium',
     targetTime: 195,
     steps: [
-      { at: 0,   share: 40 / 300, text: 'First bloom', note: 'swirl' },
-      { at: 40,  share: 80 / 300, text: 'Second bloom', note: 'swirl' },
-      { at: 80,  share: 1,        text: 'Main pour', note: 'in one steady pour' },
-      { at: 120, share: null,     text: 'Swirl' },
+      { at: 0,   share: 40 / 300, text: 'Pour gently', note: 'first bloom, then swirl' },
+      { at: 40,  share: 80 / 300, text: 'Pour gently', note: 'second bloom, then swirl' },
+      { at: 80,  share: 1,        text: 'Pour in one steady stream' },
+      { at: 120, share: null,     text: 'Swirl gently' },
     ],
   },
 ];
 
-// Anzeige eines Schritts; share: null bedeutet "kein Aufguss" (z. B. nur Swirl)
-// Titel ohne Nummer ("Pour 2" → "Pour"), auch für ältere gespeicherte Brühungen
+// Anzeige eines Schritts; share: null bedeutet "kein Aufguss" (z. B. nur Swirl).
+// Titel ohne Nummer ("Pour 2" → "Pour"), auch für ältere gespeicherte Brühungen.
 function stepTitle(st) {
   return st.text.replace(/\s+\d+$/, '');
 }
 
-// Vollständige Beschreibung für die Schrittliste, z. B.
-// "Small pour for sweetness: pour to 53 g", "Bloom: pour to 60 g, swirl", "Pour to 128 g"
-function stepLabel(st) {
-  const t = stepTitle(st);
-  const pour = st.target != null ? `pour to ${st.target} g` : '';
-  const main = !pour ? t : t === 'Pour' ? `Pour to ${st.target} g` : `${t}: ${pour}`;
-  return main + (st.note ? `, ${st.note}` : '');
+// Handlung mit Zielmenge, z. B. "Pour in circles until 120 g"
+function stepMain(st) {
+  return stepTitle(st) + (st.target != null ? ` until ${st.target} g` : '');
+}
+
+// Zusatz: Hinweis des Rezepts, beim letzten Schritt plus Ablaufen lassen
+function stepExtra(st, isLast, targetTime) {
+  const parts = [];
+  if (st.note) parts.push(st.note);
+  if (isLast) parts.push(`then drain, approx. ${fmtTime(targetTime)} min`);
+  return parts.join(', ');
+}
+
+// Vollständige Beschreibung für die Schrittliste
+function stepLabel(st, isLast, targetTime) {
+  const extra = stepExtra(st, isLast, targetTime);
+  return stepMain(st) + (extra ? `, ${extra}` : '');
 }
 
 const STORAGE_KEY = 'dialedIn.brews.v1';
@@ -105,11 +117,78 @@ function saveBrews(brews) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(brews));
 }
 
+// ---------------------------------------------------------------------------
+// Vertikale Navigation: Home → (Bohne) → Step 1 → Step 2 → Step 3.
+// Jeder Schritt ist ein ganzer Bildschirm. Nach unten wischen oder der Pfeil
+// unten geht weiter, nach oben wischen oder der Pfeil oben geht zurück.
+// Weiter geht es nur, wenn der Schritt fertig ist (z. B. Setup vollständig).
+// ---------------------------------------------------------------------------
+const VIEWS = ['home', 'bean', 'setup', 'timer', 'result'];
+let currentView = 'home';
+
 function showView(name) {
-  for (const v of ['home', 'bean', 'setup', 'timer', 'result']) {
-    $('view-' + v).hidden = v !== name;
+  const dir = VIEWS.indexOf(name) >= VIEWS.indexOf(currentView) ? 'down' : 'up';
+  for (const v of VIEWS) {
+    const el = $('view-' + v);
+    el.hidden = v !== name;
+    el.classList.remove('enter-down', 'enter-up');
   }
+  if (name !== currentView) {
+    const el = $('view-' + name);
+    void el.offsetWidth; // Animation neu starten
+    el.classList.add('enter-' + dir);
+  }
+  currentView = name;
   window.scrollTo(0, 0);
+  updateNav();
+}
+
+// Was die Pfeile (und das Wischen) im jeweiligen Schritt tun. null = gesperrt.
+function navFor(view) {
+  switch (view) {
+    case 'home': return { up: null, down: { label: 'New Bean', go: startNew } };
+    case 'bean': return { up: { label: 'Home', go: goHome }, down: { label: 'Refine last brew', go: () => $('btn-bean-refine').click() } };
+    case 'setup': return { up: { label: 'Home', go: goHome }, down: { label: 'Timer', go: () => $('setup-form').requestSubmit() } };
+    // Timer: weiter nur über Stop (sonst endet das Brühen aus Versehen), zurück mit Rückfrage
+    case 'timer': return { up: { label: 'Setup', go: () => $('btn-back-setup').click() }, down: null };
+    // Ergebnis: zurück würde die Brühung verwerfen, weiter nur über "Save brew"
+    default: return { up: null, down: null };
+  }
+}
+
+function updateNav() {
+  const nav = navFor(currentView);
+  $('nav-up').hidden = !nav.up;
+  $('nav-down').hidden = !nav.down;
+  if (nav.up) $('nav-up-label').textContent = nav.up.label;
+  if (nav.down) $('nav-down-label').textContent = nav.down.label;
+  document.body.classList.toggle('has-nav-down', !!nav.down);
+}
+
+function initNav() {
+  $('nav-up').addEventListener('click', () => { const n = navFor(currentView).up; if (n) n.go(); });
+  $('nav-down').addEventListener('click', () => { const n = navFor(currentView).down; if (n) n.go(); });
+  // Wischen: nur am oberen/unteren Rand der Seite, nicht in Reglern, Listen oder Overlays
+  let t0 = null;
+  document.addEventListener('touchstart', (e) => {
+    const target = e.target;
+    if (e.touches.length !== 1 || target.closest('#sheet, .overlay, input[type=range], textarea, input:focus')) { t0 = null; return; }
+    t0 = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now(),
+      top: window.scrollY <= 0,
+      bottom: window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4 };
+  }, { passive: true });
+  document.addEventListener('touchend', (e) => {
+    if (!t0) return;
+    const p = e.changedTouches[0];
+    const dx = p.clientX - t0.x, dy = t0.y - p.clientY;
+    const quick = Date.now() - t0.t < 800;
+    const start = t0;
+    t0 = null;
+    if (!quick || Math.abs(dy) < 70 || Math.abs(dy) < 2 * Math.abs(dx)) return;
+    const nav = navFor(currentView);
+    if (dy > 0 && start.bottom && nav.down) nav.down.go();
+    else if (dy < 0 && start.top && nav.up) nav.up.go();
+  }, { passive: true });
 }
 
 // Aktuelle Brühung (nur im Speicher, bis sie gespeichert wird)
@@ -283,13 +362,13 @@ function initSetup() {
 // unsichtbaren Formularfeldern, damit Refine, Diff und Speichern gleich bleiben.
 // ---------------------------------------------------------------------------
 const CHIPS = [
-  { id: 'recipe', label: 'Recipe', kind: 'select', cls: 'span2' },
+  { id: 'method', label: 'Brewer', kind: 'select', top: true },
+  { id: 'recipe', label: 'Recipe', kind: 'select', top: true },
   { id: 'dose', label: 'Coffee', kind: 'number', d: 1, show: (v) => `${v} g` },
   { id: 'ratio', label: 'Ratio', kind: 'number', d: 1, show: (v) => `1:${v} · ${waterAmount() ?? '–'} g` },
   { id: 'grind', label: 'Clicks', kind: 'number', d: 1, show: (v) => v },
   { id: 'temp', label: 'Temp', kind: 'number', d: 1, show: (v) => `${v} °C` },
   { id: 'filter', label: 'Paper', kind: 'paper' },
-  { id: 'method', label: 'Brewer', kind: 'select' },
   { id: 'origin', label: 'Origin', kind: 'select', small: true },
   { id: 'altitude', label: 'Altitude', kind: 'text', small: true, show: (v) => (/^\d+$/.test(v) ? `${v} m` : v) },
   { id: 'process', label: 'Process', kind: 'select', small: true },
@@ -328,7 +407,8 @@ function renderCard() {
   // Nur neu aufbauen, wenn sich etwas geändert hat: sonst geht ein Tap verloren,
   // wenn das Bohnen-Feld beim Antippen eines Chips den Fokus verliert.
   const set = (el, html) => { if (el.innerHTML !== html) el.innerHTML = html; };
-  set($('card'), CHIPS.filter((c) => !c.small && !(c.id === 'filter' && $('filter-wrap').hidden)).map(chip).join(''));
+  set($('card-top'), CHIPS.filter((c) => c.top).map(chip).join(''));
+  set($('card'), CHIPS.filter((c) => !c.small && !c.top && !(c.id === 'filter' && $('filter-wrap').hidden)).map(chip).join(''));
   set($('card-bean'), CHIPS.filter((c) => c.small).map(chip).join(''));
 }
 
@@ -349,6 +429,20 @@ function openSheet(id) {
     body.innerHTML = `<div class="sheet-num"><button type="button" data-step="-1" aria-label="less">−</button>` +
       `<input id="sheet-num" type="number" inputmode="decimal" value="${escapeHtml($(id).value)}"><button type="button" data-step="1" aria-label="more">+</button></div>` +
       (id === 'ratio' ? `<p class="hint" id="sheet-extra">Water: ${waterAmount() ?? '–'} g</p>` : '');
+  } else if (id === 'origin') {
+    // Lange Liste: nach Anfangsbuchstaben gruppiert, A–Z-Leiste am Rand springt zum Buchstaben
+    const opts = [...$(id).options];
+    const groups = new Map();
+    for (const o of opts) {
+      const k = o.value ? o.text[0].toUpperCase() : '–';
+      if (!groups.has(k)) groups.set(k, []);
+      groups.get(k).push(o);
+    }
+    body.innerHTML = '<div class="az-wrap"><div class="sheet-opts" id="az-list">' + [...groups].map(([k, os]) =>
+      `<p class="az-head" id="az-${escapeHtml(k)}">${escapeHtml(k)}</p>` + os.map((o) =>
+        `<button type="button" data-val="${escapeHtml(o.value)}" class="${o.value === $(id).value ? 'sel' : ''}">${escapeHtml(o.text)}</button>`).join('')).join('') +
+      '</div><div class="az-index">' + [...groups.keys()].filter((k) => k !== '–').map((k) =>
+        `<button type="button" data-az="${escapeHtml(k)}">${escapeHtml(k)}</button>`).join('') + '</div></div>';
   } else if (c.kind === 'select') {
     body.innerHTML = '<div class="sheet-opts">' + [...$(id).options].map((o) =>
       `<button type="button" data-val="${escapeHtml(o.value)}" class="${o.value === $(id).value ? 'sel' : ''}">${escapeHtml(o.text)}</button>`).join('') + '</div>';
@@ -373,7 +467,7 @@ function closeSheet() {
 }
 
 function initCard() {
-  $('card').addEventListener('click', (e) => { const b = e.target.closest('[data-chip]'); if (b) openSheet(b.dataset.chip); });
+  for (const id of ['card-top', 'card']) $(id).addEventListener('click', (e) => { const b = e.target.closest('[data-chip]'); if (b) openSheet(b.dataset.chip); });
   $('card-bean').addEventListener('click', (e) => { const b = e.target.closest('[data-chip]'); if (b) openSheet(b.dataset.chip); });
   $('sheet-done').addEventListener('click', closeSheet);
   // Tippen auf den abgedunkelten Bereich schließt den Regler
@@ -393,6 +487,12 @@ function initCard() {
       setField(c.id, v);
       $('sheet-num').value = v;
       if ($('sheet-extra')) $('sheet-extra').textContent = `Water: ${waterAmount() ?? '–'} g`;
+      return;
+    }
+    const az = e.target.closest('[data-az]');
+    if (az) {
+      const list = $('az-list'), head = $('az-' + az.dataset.az);
+      list.scrollTop = head.offsetTop - list.offsetTop;
       return;
     }
     const opt = e.target.closest('[data-val]');
@@ -731,17 +831,16 @@ function prepareTimer() {
 function renderSteps(currentIdx) {
   const box = $('steps');
   box.innerHTML = '';
+  const n = brew.steps.length;
+  // Kein eigener Ablauf-Schritt mehr: der letzte Schritt enthält "then drain …"
+  // und bleibt auch in der Ablaufphase markiert.
+  const cur = Math.min(currentIdx, n - 1);
   brew.steps.forEach((st, i) => {
     const d = document.createElement('div');
-    d.className = 'step' + (i === currentIdx ? ' current' : i < currentIdx ? ' done' : '');
-    d.textContent = `${fmtTime(st.at)} ${stepLabel(st)}`;
+    d.className = 'step' + (i === cur ? ' current' : i < cur ? ' done' : '');
+    d.textContent = `${fmtTime(st.at)} ${stepLabel(st, i === n - 1, brew.targetTime)}`;
     box.appendChild(d);
   });
-  const end = document.createElement('div');
-  const finalIdx = brew.steps.length;
-  end.className = 'step' + (currentIdx === finalIdx ? ' current' : '');
-  end.textContent = `then let it drain – target approx. ${fmtTime(brew.targetTime)}`;
-  box.appendChild(end);
 }
 
 function stepIndexAt(sec) {
@@ -758,6 +857,8 @@ function tick() {
   $('elapsed').textContent = fmtTime(sec);
   const idx = stepIndexAt(sec);
   if (idx !== lastStepIdx) {
+    // Gong nur beim Wechsel zu einem neuen Rezeptschritt (nicht beim Start, nicht beim Ablaufen)
+    if (lastStepIdx >= 0 && idx > lastStepIdx && idx < brew.steps.length) playGong();
     lastStepIdx = idx;
     renderSteps(idx);
     if (navigator.vibrate) navigator.vibrate(200);
@@ -775,14 +876,14 @@ function showNow(sec) {
   if (idx < steps.length) {
     const st = steps[idx];
     const next = steps[idx + 1];
-    $('now-text').textContent = stepTitle(st) + (st.target != null ? `: ${st.target} g` : '');
-    $('now-note').textContent = st.note || '';
+    $('now-text').textContent = stepMain(st);
+    $('now-note').textContent = stepExtra(st, idx === steps.length - 1, brew.targetTime);
     from = st.at;
     to = next ? next.at : drainStart;
     $('now-next').textContent = next ? `next in ${fmtTime(Math.ceil(to - sec))}` : `drain in ${fmtTime(Math.ceil(to - sec))}`;
   } else {
     $('now-text').textContent = 'Let it drain';
-    $('now-note').textContent = '';
+    $('now-note').textContent = `approx. ${fmtTime(brew.targetTime)} min`;
     from = drainStart;
     to = Math.max(brew.targetTime, drainStart + 1);
     $('now-next').textContent = `target approx. ${fmtTime(brew.targetTime)}`;
@@ -790,6 +891,45 @@ function showNow(sec) {
   // Ladebalken: wie viel Zeit bis zum nächsten Schritt schon vergangen ist
   const frac = Math.min(1, Math.max(0, (sec - from) / (to - from)));
   $('now-fill').style.width = (frac * 100).toFixed(1) + '%';
+}
+
+// ---------------------------------------------------------------------------
+// Weicher Gong beim Beginn des nächsten Rezeptschritts. Wird mit der Web Audio
+// API erzeugt (keine Audiodatei). iOS erlaubt Ton erst nach einem Tippen,
+// deshalb wird der Audio-Kontext beim Tippen auf "Start" entsperrt.
+// ---------------------------------------------------------------------------
+let audioCtx = null;
+
+function unlockAudio() {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+  } catch { audioCtx = null; }
+}
+
+function playGong() {
+  if (!audioCtx) return;
+  const t = audioCtx.currentTime;
+  const out = audioCtx.createGain();
+  // Gesamtlautstärke blendet über 2 s sanft aus
+  out.gain.setValueAtTime(0.35, t);
+  out.gain.linearRampToValueAtTime(0.0001, t + 2);
+  out.connect(audioCtx.destination);
+  // Heller Grundton (E4) mit leicht unharmonischen Obertönen, weicher Anschlag
+  const f = 330;
+  const partials = [[f, 1, 2], [f * 2.01, 0.5, 1.6], [f * 2.76, 0.32, 1.2], [f * 5.4, 0.14, 0.7]];
+  for (const [freq, level, decay] of partials) {
+    const osc = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(level, t + 0.03);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + decay);
+    osc.connect(g).connect(out);
+    osc.start(t);
+    osc.stop(t + 2.05);
+  }
 }
 
 async function requestWakeLock() {
@@ -804,6 +944,7 @@ function releaseWakeLock() {
 
 function initTimer() {
   $('btn-start').addEventListener('click', () => {
+    unlockAudio();
     startTs = Date.now();
     $('btn-start').hidden = true;
     $('btn-stop').hidden = false;
@@ -880,6 +1021,9 @@ function initScales() {
 function prepareResult(sec) {
   $('result-form').reset();
   $('drawdown').value = fmtTime(sec);
+  $('btn-add-note').hidden = false;
+  $('note-label').hidden = true;
+  $('note').hidden = true;
   const last = refineParent && refineParent.result;
   for (const [name, max] of Object.entries(SCALES)) {
     const v = last && last[name] != null ? last[name] : Math.ceil(max / 2);
@@ -901,6 +1045,12 @@ function scaleValue(name) {
 }
 
 function initResult() {
+  $('btn-add-note').addEventListener('click', () => {
+    $('btn-add-note').hidden = true;
+    $('note-label').hidden = false;
+    $('note').hidden = false;
+    $('note').focus();
+  });
   initScales();
   $('result-form').addEventListener('submit', (e) => {
     e.preventDefault();
@@ -975,9 +1125,11 @@ function escapeHtml(s) {
 }
 
 // ---------------------------------------------------------------------------
+initNav();
 initSetup();
 initCard();
 initHome();
 initTimer();
 initResult();
 renderHome();
+updateNav();
