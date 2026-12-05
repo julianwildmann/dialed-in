@@ -7,12 +7,12 @@
   <style>
     /* ------------------------------------------------------------------
        Ziel: jeder Schritt passt in den Handy-Viewport (Referenz iPhone 17).
-       Gelb = gute Laune. Clean und freundlich: eine klare Hauptaktion pro
+       Weiß mit Korall als Akzent. Clean und freundlich: eine klare Hauptaktion pro
        Bildschirm (.primary), alles andere tritt zurück.
        Einheitliche Schriftgrößen: nur die Stufen unten verwenden.
        ------------------------------------------------------------------ */
     :root {
-      --bg: #ffd93b; --ink: #1d1d1b; --muted: #4a4a40; --accent: #c2410c; --mark: #ff8c42;
+      --bg: #fff; --ink: #1d1d1b; --muted: #5c5c58; --accent: #f25c4c; --mark: #ffd2ca; --on-ink: #fff;
       --fs-xs: 12px;   /* Mini-Labels in Großbuchstaben */
       --fs-s: 14px;    /* Hinweise, Fehler, Zweitinfos */
       --fs-m: 17px;    /* Fließtext, Knöpfe, Schritte */
@@ -28,10 +28,15 @@
     input, select, textarea, button { font: inherit; font-size: var(--fs-m); width: 100%; box-sizing: border-box; padding: 8px 10px; color: var(--ink); }
     /* Mindestens 44 px hohe Tippflächen */
     input, select, button { min-height: 44px; }
-    input, select, textarea { background: rgba(255,255,255,.55); border: 1px solid var(--ink); border-radius: 6px; }
+    input, select, textarea { font-weight: 600; background: #fff; border: 1px solid var(--ink); border-radius: 6px; }
     button { margin-top: 8px; background: transparent; border: 1px solid var(--ink); border-radius: 6px; }
     button:active { background: rgba(0,0,0,.06); }
-    button.primary { background: var(--ink); color: var(--bg); font-weight: 700; }
+    button.primary { background: var(--ink); color: var(--on-ink); font-weight: 700; }
+    /* Platzhalter schwarz und leicht; eingegebene Werte sind fett und heben sich so ab */
+    ::placeholder { color: var(--ink); opacity: 1; font-weight: 300; }
+    /* Kein Zoom bei schnellem Doppeltippen (z. B. auf +/-) */
+    html { touch-action: manipulation; }
+    button { touch-action: manipulation; }
     .hint { font-size: var(--fs-s); color: var(--muted); }
     .err { font-size: var(--fs-s); color: var(--accent); font-weight: 600; margin-top: 4px; }
     .row { display: flex; gap: 8px; }
@@ -63,7 +68,7 @@
     .bean-input { font-size: var(--fs-xl); font-weight: 800; letter-spacing: -0.02em; border: 0; border-bottom: 1px solid var(--ink); border-radius: 0; background: transparent; padding: 6px 2px; margin: 0; }
     .bean-input:read-only { border-bottom-color: transparent; }
     #err-bean { margin-bottom: 4px; }
-    #refine-changes { font-size: var(--fs-s); font-weight: 600; margin: -8px 0 8px; }
+    #refine-changes { font-size: var(--fs-s); font-weight: 600; color: var(--accent); margin: -8px 0 8px; }
     .card { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap); }
     .card-small { grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 14px 0; }
     .chip-wrap.span2 { grid-column: span 2; }
@@ -84,7 +89,7 @@
     .sheet-num input::-webkit-inner-spin-button, .sheet-num input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
     .sheet-opts { max-height: 55vh; overflow-y: auto; }
     .sheet-opts button { min-height: 52px; margin: 0 0 8px; }
-    .sheet-opts button.sel { background: var(--ink); color: var(--bg); font-weight: 700; }
+    .sheet-opts button.sel { background: var(--ink); color: var(--on-ink); font-weight: 700; }
     #sheet-text { margin-top: 4px; }
 
     /* Timer */
@@ -128,8 +133,8 @@
     .slider::-moz-range-thumb { width: 30px; height: 30px; border-radius: 50%; background: #6b6b66; border: 0; }
     .srow.changed { background: transparent !important; }
     .srow.changed > output, .srow.changed > label { color: var(--accent); }
-    .srow.changed .slider::-webkit-slider-thumb { background: var(--mark); }
-    .srow.changed .slider::-moz-range-thumb { background: var(--mark); }
+    .srow.changed .slider::-webkit-slider-thumb { background: var(--accent); }
+    .srow.changed .slider::-moz-range-thumb { background: var(--accent); }
     #note-label { margin-top: 32px !important; }
     #note { min-height: 88px; }
 
