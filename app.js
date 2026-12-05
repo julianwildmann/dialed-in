@@ -277,9 +277,9 @@ function initSetup() {
 const CHIPS = [
   { id: 'recipe', label: 'Recipe', kind: 'select', cls: 'span2' },
   { id: 'dose', label: 'Coffee', kind: 'number', d: 1, show: (v) => `${v} g` },
-  { id: 'ratio', label: 'Ratio', kind: 'number', d: 0.5, show: (v) => `1:${v} · ${waterAmount() ?? '–'} g` },
+  { id: 'ratio', label: 'Ratio', kind: 'number', d: 1, show: (v) => `1:${v} · ${waterAmount() ?? '–'} g` },
   { id: 'grind', label: 'Clicks', kind: 'number', d: 1, show: (v) => v },
-  { id: 'temp', label: 'Temp', kind: 'number', d: 0.5, show: (v) => `${v} °C` },
+  { id: 'temp', label: 'Temp', kind: 'number', d: 1, show: (v) => `${v} °C` },
   { id: 'filter', label: 'Paper', kind: 'paper' },
   { id: 'method', label: 'Brewer', kind: 'select' },
   { id: 'origin', label: 'Origin', kind: 'select', small: true },
@@ -356,7 +356,9 @@ function initCard() {
     const step = e.target.closest('[data-step]');
     if (step) {
       const inp = $(c.id);
-      let v = (parseFloat(inp.value) || 0) + Number(step.dataset.step) * c.d;
+      const cur = parseFloat(inp.value) || 0, dir = Number(step.dataset.step);
+      // Ganze Schritte rasten auf ganze Zahlen ein (16.67 + 1 → 17)
+      let v = Number.isInteger(c.d) ? (dir > 0 ? Math.floor(cur) + c.d : Math.ceil(cur) - c.d) : cur + dir * c.d;
       if (inp.min !== '') v = Math.max(Number(inp.min), v);
       if (inp.max !== '') v = Math.min(Number(inp.max), v);
       v = Math.round(v * 100) / 100;

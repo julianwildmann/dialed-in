@@ -8,7 +8,7 @@
     /* Ziel: jeder Schritt passt in den Handy-Viewport. Gelb = gute Laune am Morgen. */
     html { background: #ffd93b; }
     body { font-family: system-ui, sans-serif; margin: 0 auto; padding: 8px 12px; max-width: 520px; font-size: 16px; line-height: 1.3; }
-    h2 { font-size: 20px; margin: 0; }
+    h2 { font-size: 30px; font-weight: 800; margin: 0; }
     label, .lbl { display: block; margin: 4px 0 1px; font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     input, select, textarea, button { font-size: 16px; width: 100%; box-sizing: border-box; padding: 7px; }
     button { margin-top: 8px; background: #fff; color: #000; border: 2px solid #000; border-radius: 8px; }
@@ -19,8 +19,9 @@
     .row { display: flex; gap: 8px; }
     .row > * { flex: 1; min-width: 0; }
     .row > .wide { flex: 2; }
-    .bar { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
-    .bar button { width: auto; margin: 0; padding: 4px 12px; font-size: 16px; }
+    .bar { display: flex; flex-direction: column; align-items: flex-start; margin-bottom: 4px; }
+    /* Zurück: klein und dezent, Tippfläche bleibt 44 px hoch */
+    .bar button { width: auto; margin: 0 0 0 -8px; padding: 0 8px; font-size: 14px; border: 0; background: transparent; color: #333; }
     .out { padding: 7px 0; font-weight: 700; }
     .stepper { display: flex; }
     .stepper button { width: 44px; flex: none; margin: 0; padding: 0; font-size: 22px; font-weight: 700; }
@@ -56,7 +57,7 @@
     .bean-input { font-size: 24px; font-weight: 700; border: 0; border-bottom: 3px solid #000; border-radius: 0; background: transparent; padding: 6px 2px; margin: 4px 0 8px; }
     .bean-input:read-only { border-bottom-color: transparent; }
     .card { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .card-small { grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 8px; }
+    .card-small { grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 8px; }
     .chip { margin: 0; min-height: 64px; padding: 6px 10px; text-align: left; display: flex; flex-direction: column; justify-content: center; border-radius: 14px; }
     .chip .cl { font-size: 13px; }
     .chip .cv { font-size: 22px; font-weight: 800; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -116,8 +117,8 @@
 
       <!-- Rezeptkarte: jeder Wert ist ein Chip; Antippen öffnet unten einen großen Regler.
            Die eigentlichen Felder bleiben unsichtbar als Datenquelle. -->
-      <div id="card" class="card"></div>
       <div id="card-bean" class="card card-small"></div>
+      <div id="card" class="card"></div>
       <div id="fields" hidden>
       <div class="row">
         <div>
@@ -177,7 +178,7 @@
         </div>
         <div>
           <label for="ratio">Ratio 1: <span class="hint">(water <span id="water-out">–</span> g)</span></label>
-          <div class="stepper"><button type="button" data-for="ratio" data-d="-0.5" aria-label="lower ratio">−</button><input id="ratio" type="number" inputmode="decimal" min="1" step="any" required><button type="button" data-for="ratio" data-d="0.5" aria-label="higher ratio">+</button></div>
+          <div class="stepper"><button type="button" data-for="ratio" data-d="-1" aria-label="lower ratio">−</button><input id="ratio" type="number" inputmode="decimal" min="1" step="any" required><button type="button" data-for="ratio" data-d="1" aria-label="higher ratio">+</button></div>
         </div>
       </div>
 
@@ -188,7 +189,7 @@
         </div>
         <div>
           <label for="temp">Temp (°C)</label>
-          <div class="stepper"><button type="button" data-for="temp" data-d="-0.5" aria-label="cooler">−</button><input id="temp" type="number" inputmode="decimal" min="50" max="100" step="0.5" required><button type="button" data-for="temp" data-d="0.5" aria-label="hotter">+</button></div>
+          <div class="stepper"><button type="button" data-for="temp" data-d="-1" aria-label="cooler">−</button><input id="temp" type="number" inputmode="decimal" min="50" max="100" step="0.5" required><button type="button" data-for="temp" data-d="1" aria-label="hotter">+</button></div>
         </div>
       </div>
 
