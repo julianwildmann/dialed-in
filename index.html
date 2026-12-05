@@ -85,11 +85,73 @@
     .sheet-opts { max-height: 55vh; overflow-y: auto; }
     .sheet-opts button { min-height: 52px; font-size: 18px; margin: 0 0 6px; }
     .sheet-opts button.sel { font-weight: 800; border-width: 4px; }
+    /* ------------------------------------------------------------------
+       Look: clean und freundlich. Eine klare Hauptaktion pro Bildschirm
+       (.primary, schwarz gefüllt), alles andere tritt zurück: dünne Rahmen,
+       leichter Fließtext, fette eng gesetzte Überschriften, viel Luft.
+       ------------------------------------------------------------------ */
+    body { color: #1d1d1b; font-weight: 400; -webkit-font-smoothing: antialiased; }
+    h2, .big, #now-target, .tile, .chip .cv, .eb-title { letter-spacing: -0.03em; }
+    h2 { font-size: 34px; line-height: 1.05; }
+    .kicker { margin: 6px 0 2px; font-size: 12px; font-weight: 400; letter-spacing: .08em; text-transform: uppercase; color: #1d1d1b; }
+    .kicker span { color: #c2410c; }
+    label, .lbl { font-weight: 400; }
+    button { background: transparent; color: #1d1d1b; border: 1px solid #1d1d1b; border-radius: 6px; font-weight: 400; }
+    button:active { background: rgba(0,0,0,.06); }
+    button.primary { background: #1d1d1b; color: #ffd93b; border-color: #1d1d1b; font-weight: 700; }
+    button.primary:active { background: #000; }
+    input, select, textarea { background: rgba(255,255,255,.55); border: 1px solid #1d1d1b; border-radius: 6px; }
+    .hint { color: #4a4a40; font-weight: 300; }
+    #refine-changes { font-weight: 600; }
+    /* Startseite */
+    .tile { border-width: 1px; border-radius: 10px; font-weight: 700; }
+    .tile.primary { font-weight: 800; }
+    .small-btn { border: 0; text-decoration: underline; padding-left: 0; font-weight: 300; }
+    /* Setup */
+    .bean-input { font-size: 28px; font-weight: 800; letter-spacing: -0.02em; border-bottom: 1px solid #1d1d1b; background: transparent; }
+    .chip { border-radius: 10px; }
+    .chip .cl { font-weight: 300; text-transform: uppercase; letter-spacing: .06em; font-size: 11px; }
+    .card-small .chip { border-radius: 8px; }
+    .card-small .chip .cl { font-size: 10px; }
+    .card-small .chip .cv { font-weight: 400; }
+    .changed { background: #ff8c42 !important; border-color: #1d1d1b; }
+    .sheet-panel { border-top: 1px solid #1d1d1b; border-radius: 14px 14px 0 0; }
+    #sheet-label { font-size: 24px; letter-spacing: -0.02em; }
+    .sheet-num button { font-weight: 300; }
+    .sheet-num input { background: transparent; border: 0; border-bottom: 1px solid #1d1d1b; border-radius: 0; letter-spacing: -0.03em; }
+    .sheet-opts button.sel { border-width: 1px; background: #1d1d1b; color: #ffd93b; font-weight: 700; }
+    /* Timer */
+    .big { font-weight: 800; }
+    #now-text { font-weight: 600; }
+    #now-target { font-weight: 800; }
+    #now-note, #now-next { font-weight: 300; }
+    #now-bar { height: 4px; border: 0; border-radius: 2px; background: rgba(0,0,0,.15); }
+    #now-fill { background: #1d1d1b; }
+    .step { font-weight: 300; }
+    .step.current { font-weight: 700; }
+    .step.done { color: rgba(29,29,27,.45); }
+    /* Bewertung: schlanker Slider mit rundem grauem Griff */
+    .slider { -webkit-appearance: none; appearance: none; background: transparent; border: 0; border-radius: 0; }
+    .slider::-webkit-slider-runnable-track { height: 1px; background: #1d1d1b; }
+    .slider::-moz-range-track { height: 1px; background: #1d1d1b; }
+    .slider::-webkit-slider-thumb { -webkit-appearance: none; width: 30px; height: 30px; margin-top: -15px; border-radius: 50%; background: #6b6b66; border: 0; }
+    .slider::-moz-range-thumb { width: 30px; height: 30px; border-radius: 50%; background: #6b6b66; border: 0; }
+    .srow > label { font-weight: 400; }
+    .srow > output { font-weight: 800; letter-spacing: -0.03em; }
+    .srow.changed { background: transparent !important; }
+    .srow.changed > output, .srow.changed > label { color: #c2410c; }
+    .srow.changed .slider::-webkit-slider-thumb { background: #ff8c42; }
+    .srow.changed .slider::-moz-range-thumb { background: #ff8c42; }
+    /* Bohnen-Seite: Einträge ohne Kasten, nur feine Trennlinie */
+    .entry { background: transparent; border: 0; border-top: 1px solid rgba(0,0,0,.25); border-radius: 0; padding-left: 0; padding-right: 0; font-weight: 300; }
+    .entry strong { font-weight: 700; }
+    #btn-bean-delete { border-color: rgba(0,0,0,.35); color: #4a4a40; }
     /* Große Handys (Referenz iPhone 17, 402 × 874): mehr Luft, größere Flächen.
        Kleine Handys behalten die kompakten Maße, damit jeder Schritt in den Viewport passt. */
     @media (min-height: 750px) {
       body { padding: 12px 16px; }
-      h2 { margin-bottom: 8px; }
+      h2 { margin-bottom: 12px; font-size: 40px; }
+      .kicker { margin-top: 10px; }
       .tiles { gap: 12px; }
       .tile { font-size: 26px; }
       .bean-input { margin: 8px 0 14px; }
@@ -119,7 +181,7 @@
   <section id="view-home">
     <!-- Kacheln im Grid, alle gleich groß: zuerst neue Bohne, dann die Bohnen (zuletzt genutzte zuerst) -->
     <div id="bean-grid" class="tiles">
-      <button id="btn-home-new" class="tile" type="button">New bean</button>
+      <button id="btn-home-new" class="tile primary" type="button">New bean</button>
     </div>
     <button id="btn-import" class="small-btn" type="button">Import brews from file</button>
     <input id="import-file" type="file" accept=".json,application/json" hidden>
@@ -128,8 +190,8 @@
 
   <!-- Bohnen-Seite: alle Brühungen einer Bohne -->
   <section id="view-bean" hidden>
-    <div class="bar"><button id="btn-bean-back" type="button">← Start</button><h2 id="bean-title"></h2></div>
-    <button id="btn-bean-refine" type="button">Refine last brew</button>
+    <div class="bar"><button id="btn-bean-back" type="button">← Start</button><p class="kicker">Bean</p><h2 id="bean-title"></h2></div>
+    <button id="btn-bean-refine" class="primary" type="button">Refine last brew</button>
     <button id="btn-bean-export" type="button">Export this bean as file</button>
     <p id="export-msg" class="hint" hidden></p>
     <button id="btn-bean-delete" type="button">Delete this bean</button>
@@ -143,7 +205,7 @@
 
   <!-- Schritt 1: Setup -->
   <section id="view-setup" hidden>
-    <div class="bar"><button id="btn-back-home" type="button">← Start</button><h2>Setup</h2></div>
+    <div class="bar"><button id="btn-back-home" type="button">← Start</button><p class="kicker"><span>Step 1</span> | Setup</p><h2>Setup</h2></div>
     <p id="refine-info" class="hint" hidden></p>
     <p id="refine-changes" class="hint" hidden></p>
     <form id="setup-form" novalidate>
@@ -229,21 +291,21 @@
 
       </div>
       <p id="setup-msg" class="hint" hidden></p>
-      <button type="submit" class="go">Continue to timer</button>
+      <button type="submit" class="go primary">Continue to timer</button>
     </form>
     <!-- Regler für einen Wert der Rezeptkarte -->
     <div id="sheet" hidden>
       <div class="sheet-panel">
         <p id="sheet-label"></p>
         <div id="sheet-body"></div>
-        <button id="sheet-done" type="button" class="go">Done</button>
+        <button id="sheet-done" type="button" class="go primary">Done</button>
       </div>
     </div>
   </section>
 
   <!-- Schritt 2: Rezept-Timer -->
   <section id="view-timer" hidden>
-    <div class="bar"><button id="btn-back-setup" type="button">← Setup</button><h2>Timer</h2></div>
+    <div class="bar"><button id="btn-back-setup" type="button">← Setup</button><p class="kicker"><span>Step 2</span> | Timer</p><h2>Timer</h2></div>
     <!-- Rückfrage, damit ein laufender Timer nicht aus Versehen verloren geht -->
     <div id="cancel-confirm" hidden>
       <p>Cancel this brew? The running timer will be lost.</p>
@@ -261,18 +323,18 @@
     <div id="steps"></div>
     <!-- Start/Stopp unten im Daumenbereich -->
     <div class="thumb">
-      <button id="btn-start" type="button">Start</button>
+      <button id="btn-start" class="primary" type="button">Start</button>
       <div id="stop-confirm" hidden>
         <p>Not draining yet. Stop the timer anyway?</p>
         <div class="row"><button id="btn-stop-yes" type="button">Yes, stop</button><button id="btn-stop-no" type="button">Keep brewing</button></div>
       </div>
-      <button id="btn-stop" type="button" hidden>Stop</button>
+      <button id="btn-stop" class="primary" type="button" hidden>Stop</button>
     </div>
   </section>
 
   <!-- Schritt 3: Ergebnis -->
   <section id="view-result" hidden>
-    <h2>Result</h2>
+    <div class="bar"><p class="kicker"><span>Step 3</span> | Result</p><h2>Result</h2></div>
     <p id="result-last" class="hint" hidden>Ratings start at your last brew. Changed ratings are highlighted.</p>
     <form id="result-form">
       <label for="drawdown">Total brew time (m:ss)</label>
@@ -287,7 +349,7 @@
       <label for="note">Notes</label>
       <textarea id="note" rows="2"></textarea>
 
-      <button type="submit">Save brew</button>
+      <button type="submit" class="go primary">Save brew</button>
     </form>
   </section>
 
