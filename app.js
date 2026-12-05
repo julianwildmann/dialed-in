@@ -318,7 +318,7 @@ function renderHome() {
   const box = $('bean-list');
   if (!map.size) { box.innerHTML = '<p class="hint">No beans yet. Start with a new bean.</p>'; return; }
   box.innerHTML = [...map].map(([bean, brews]) =>
-    `<button type="button" data-bean="${escapeHtml(bean)}">${escapeHtml(bean)} (${brews.length} ${brews.length === 1 ? 'brew' : 'brews'}, last ${escapeHtml(fmtDay(brews[brews.length - 1].createdAt))})</button>`
+    `<button type="button" data-bean="${escapeHtml(bean)}">Continue with ${escapeHtml(bean)} (${brews.length} ${brews.length === 1 ? 'brew' : 'brews'}, last ${escapeHtml(fmtDay(brews[brews.length - 1].createdAt))})</button>`
   ).join('');
 }
 
@@ -330,6 +330,8 @@ function goHome() {
 function openBean(bean) {
   currentBean = bean;
   $('bean-title').textContent = bean;
+  $('bean-delete-confirm').hidden = true;
+  $('btn-bean-delete').hidden = false;
   const lines = (arr) => arr.map(escapeHtml).join('<br>');
   $('bean-brews').innerHTML = beanBrews(bean).slice().reverse().map((b) => {
     const d = detailLines(b);
@@ -353,6 +355,24 @@ function initHome() {
   });
   $('btn-bean-copy').addEventListener('click', (e) => copyText(beanLogText(currentBean), e.target));
   $('btn-back-home').addEventListener('click', goHome);
+
+  // Bohne löschen: entfernt alle Brühungen dieser Bohne, nach Rückfrage auf der Seite
+  $('btn-bean-delete').addEventListener('click', () => {
+    const n = beanBrews(currentBean).length;
+    $('bean-delete-text').textContent = `Delete "${currentBean}" and its ${n} ${n === 1 ? 'brew' : 'brews'}? This cannot be undone.`;
+    $('bean-delete-confirm').hidden = false;
+    $('btn-bean-delete').hidden = true;
+  });
+  $('btn-bean-delete-no').addEventListener('click', () => {
+    $('bean-delete-confirm').hidden = true;
+    $('btn-bean-delete').hidden = false;
+  });
+  $('btn-bean-delete-yes').addEventListener('click', () => {
+    const key = (b) => (b.setup.bean || '').trim() || 'Unnamed bean';
+    try { saveBrews(loadBrews().filter((b) => key(b) !== currentBean)); } catch { /* Speicher blockiert */ }
+    currentBean = null;
+    goHome();
+  });
 }
 
 // ---------------------------------------------------------------------------

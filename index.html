@@ -29,8 +29,7 @@
 <body>
   <!-- Startseite -->
   <section id="view-home">
-    <button id="btn-home-new" type="button">New bean</button>
-    <h3>Previous beans</h3>
+    <button id="btn-home-new" type="button">Start with a new bean</button>
     <div id="bean-list"></div>
   </section>
 
@@ -40,6 +39,12 @@
     <h2 id="bean-title"></h2>
     <button id="btn-bean-refine" type="button">Refine last brew</button>
     <button id="btn-bean-copy" type="button">Copy bean log (for Claude)</button>
+    <button id="btn-bean-delete" type="button">Delete this bean</button>
+    <div id="bean-delete-confirm" hidden>
+      <p id="bean-delete-text"></p>
+      <button id="btn-bean-delete-yes" type="button">Yes, delete</button>
+      <button id="btn-bean-delete-no" type="button">Cancel</button>
+    </div>
     <div id="bean-brews"></div>
   </section>
 
