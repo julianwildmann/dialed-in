@@ -19,8 +19,14 @@
     .bar button { width: auto; margin: 0; padding: 4px 8px; font-size: 14px; }
     .out { padding: 7px 0; font-weight: 700; }
     .big { font-size: 52px; font-weight: 700; text-align: center; margin: 0; font-variant-numeric: tabular-nums; }
-    #current-step { text-align: center; font-size: 18px; margin: 2px 0; min-height: 1.3em; }
-    .step { border: 1px solid #ccc; padding: 4px 8px; margin: 4px 0; font-size: 15px; }
+    #now-box { text-align: center; margin: 2px 0 6px; }
+    #now-text { font-size: 22px; font-weight: 700; min-height: 1.3em; }
+    #now-target { font-size: 48px; font-weight: 700; line-height: 1.1; min-height: 1.1em; font-variant-numeric: tabular-nums; }
+    #now-next { font-size: 22px; min-height: 1.3em; font-variant-numeric: tabular-nums; }
+    .thumb { position: fixed; left: 0; right: 0; bottom: 0; padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); background: #fff; max-width: 520px; margin: 0 auto; box-sizing: border-box; }
+    .thumb button { margin: 0; min-height: 72px; font-size: 22px; font-weight: 700; }
+    #view-timer { padding-bottom: 96px; }
+    .step { border: 1px solid #ccc; padding: 3px 8px; margin: 3px 0; font-size: 14px; }
     .step.current { border: 3px solid #000; }
     .step.done { color: #888; }
     .srow { display: flex; align-items: center; gap: 6px; margin: 4px 0; }
@@ -153,10 +159,18 @@
   <section id="view-timer" hidden>
     <div class="bar"><button id="btn-back-setup" type="button">← Setup</button><h2>Timer</h2></div>
     <div class="big" id="elapsed">0:00</div>
-    <p id="current-step"></p>
-    <button id="btn-start" type="button">Start</button>
-    <button id="btn-stop" type="button" hidden>Stop (drawdown finished)</button>
+    <!-- Aktueller Schritt groß, damit er aus etwa einem Meter lesbar ist -->
+    <div id="now-box">
+      <div id="now-text"></div>
+      <div id="now-target"></div>
+      <div id="now-next"></div>
+    </div>
     <div id="steps"></div>
+    <!-- Start/Stopp unten im Daumenbereich -->
+    <div class="thumb">
+      <button id="btn-start" type="button">Start</button>
+      <button id="btn-stop" type="button" hidden>Stop (drawdown finished)</button>
+    </div>
   </section>
 
   <!-- Schritt 3: Ergebnis -->

@@ -502,7 +502,7 @@ let wakeLock = null;
 function prepareTimer() {
   const s = brew.setup;
   $('elapsed').textContent = '0:00';
-  $('current-step').textContent = '';
+  showNow(0);
   $('btn-start').hidden = false;
   $('btn-stop').hidden = true;
   lastStepIdx = -1;
@@ -543,13 +543,23 @@ function tick() {
     renderSteps(idx);
     if (navigator.vibrate) navigator.vibrate(200);
   }
+  showNow(sec);
+}
+
+// Großanzeige: aktueller Schritt, Zielmenge, Countdown zum nächsten Schritt.
+// Vor dem Start (sec = 0) zeigt sie den ersten Schritt.
+function showNow(sec) {
+  const idx = stepIndexAt(sec);
   if (idx < brew.steps.length) {
     const st = brew.steps[idx];
     const next = brew.steps[idx + 1];
-    const nextTxt = next ? ` · next step in ${fmtTime(next.at - sec + 1)}` : '';
-    $('current-step').textContent = `Now: ${stepLabel(st)}${nextTxt}`;
+    $('now-text').textContent = st.text + (st.note ? ` · ${st.note}` : '');
+    $('now-target').textContent = st.target != null ? `${st.target} g` : '';
+    $('now-next').textContent = next ? `next in ${fmtTime(Math.ceil(next.at - sec))}` : 'last step';
   } else {
-    $('current-step').textContent = `Let it drain. Press stop when finished (target approx. ${fmtTime(brew.targetTime)}).`;
+    $('now-text').textContent = 'Let it drain';
+    $('now-target').textContent = '';
+    $('now-next').textContent = `target approx. ${fmtTime(brew.targetTime)}`;
   }
 }
 
