@@ -134,7 +134,7 @@
     #result-last { margin: -12px 0 16px; }
     #view-result label { font-size: var(--fs-l); margin: 0 0 6px; }
     #drawdown { font-size: var(--fs-l); min-height: 52px; margin-bottom: 20px; }
-    .srow { display: flex; align-items: center; gap: 10px; margin: 26px 0; }
+    .srow { display: flex; align-items: center; gap: 10px; margin: 22px 0; }
     .srow > label { width: 116px; flex: none; margin: 0 !important; }
     .srow > output { width: 36px; flex: none; text-align: right; font-size: var(--fs-xl); font-weight: 800; font-variant-numeric: tabular-nums; }
     .slider { flex: 1; min-width: 0; height: 48px; margin: 0; padding: 0; -webkit-appearance: none; appearance: none; background: transparent; border: 0; border-radius: 0; }
@@ -172,6 +172,20 @@
       #note-label { margin-top: 8px !important; }
       #note { min-height: 56px; }
     }
+    /* Vertikale Navigation: Pfeile oben/unten, Schritte gleiten von unten bzw. oben herein */
+    .bar > button { display: none; }
+    body { padding-top: 40px; }
+    body.has-nav-down { padding-bottom: 64px; }
+    .nav-arrow { position: fixed; left: 50%; transform: translateX(-50%); width: auto; margin: 0; border: 0; background: rgba(255,255,255,.9); color: var(--muted); font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .08em; display: flex; flex-direction: column; align-items: center; gap: 0; padding: 2px 16px; z-index: 5; line-height: 1.1; }
+    .nav-arrow .chev { font-size: var(--fs-l); line-height: 1; color: var(--ink); }
+    #nav-up { top: env(safe-area-inset-top); }
+    #nav-down { bottom: env(safe-area-inset-bottom); }
+    #view-home .small-btn { bottom: calc(52px + env(safe-area-inset-bottom)); }
+    .enter-down { animation: enterDown .35s ease-out; }
+    .enter-up { animation: enterUp .35s ease-out; }
+    @keyframes enterDown { from { transform: translateY(48px); opacity: 0; } }
+    @keyframes enterUp { from { transform: translateY(-48px); opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) { .enter-down, .enter-up { animation: none; } }
     [hidden] { display: none !important; }
   </style>
 </head>
@@ -358,6 +372,10 @@
     </form>
   </section>
 
+
+  <!-- Navigationspfeile: oben zurück, unten weiter -->
+  <button id="nav-up" class="nav-arrow" type="button" hidden><span class="chev">︿</span><span id="nav-up-label"></span></button>
+  <button id="nav-down" class="nav-arrow" type="button" hidden><span id="nav-down-label"></span><span class="chev">﹀</span></button>
 
   <script src="app.js"></script>
 </body>

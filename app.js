@@ -117,11 +117,78 @@ function saveBrews(brews) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(brews));
 }
 
+// ---------------------------------------------------------------------------
+// Vertikale Navigation: Home → (Bohne) → Step 1 → Step 2 → Step 3.
+// Jeder Schritt ist ein ganzer Bildschirm. Nach unten wischen oder der Pfeil
+// unten geht weiter, nach oben wischen oder der Pfeil oben geht zurück.
+// Weiter geht es nur, wenn der Schritt fertig ist (z. B. Setup vollständig).
+// ---------------------------------------------------------------------------
+const VIEWS = ['home', 'bean', 'setup', 'timer', 'result'];
+let currentView = 'home';
+
 function showView(name) {
-  for (const v of ['home', 'bean', 'setup', 'timer', 'result']) {
-    $('view-' + v).hidden = v !== name;
+  const dir = VIEWS.indexOf(name) >= VIEWS.indexOf(currentView) ? 'down' : 'up';
+  for (const v of VIEWS) {
+    const el = $('view-' + v);
+    el.hidden = v !== name;
+    el.classList.remove('enter-down', 'enter-up');
   }
+  if (name !== currentView) {
+    const el = $('view-' + name);
+    void el.offsetWidth; // Animation neu starten
+    el.classList.add('enter-' + dir);
+  }
+  currentView = name;
   window.scrollTo(0, 0);
+  updateNav();
+}
+
+// Was die Pfeile (und das Wischen) im jeweiligen Schritt tun. null = gesperrt.
+function navFor(view) {
+  switch (view) {
+    case 'home': return { up: null, down: { label: 'New bean', go: startNew } };
+    case 'bean': return { up: { label: 'Home', go: goHome }, down: { label: 'Refine last brew', go: () => $('btn-bean-refine').click() } };
+    case 'setup': return { up: { label: 'Home', go: goHome }, down: { label: 'Timer', go: () => $('setup-form').requestSubmit() } };
+    // Timer: weiter nur über Stop (sonst endet das Brühen aus Versehen), zurück mit Rückfrage
+    case 'timer': return { up: { label: 'Setup', go: () => $('btn-back-setup').click() }, down: null };
+    // Ergebnis: zurück würde die Brühung verwerfen, weiter nur über "Save brew"
+    default: return { up: null, down: null };
+  }
+}
+
+function updateNav() {
+  const nav = navFor(currentView);
+  $('nav-up').hidden = !nav.up;
+  $('nav-down').hidden = !nav.down;
+  if (nav.up) $('nav-up-label').textContent = nav.up.label;
+  if (nav.down) $('nav-down-label').textContent = nav.down.label;
+  document.body.classList.toggle('has-nav-down', !!nav.down);
+}
+
+function initNav() {
+  $('nav-up').addEventListener('click', () => { const n = navFor(currentView).up; if (n) n.go(); });
+  $('nav-down').addEventListener('click', () => { const n = navFor(currentView).down; if (n) n.go(); });
+  // Wischen: nur am oberen/unteren Rand der Seite, nicht in Reglern, Listen oder Overlays
+  let t0 = null;
+  document.addEventListener('touchstart', (e) => {
+    const target = e.target;
+    if (e.touches.length !== 1 || target.closest('#sheet, .overlay, input[type=range], textarea, input:focus')) { t0 = null; return; }
+    t0 = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now(),
+      top: window.scrollY <= 0,
+      bottom: window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4 };
+  }, { passive: true });
+  document.addEventListener('touchend', (e) => {
+    if (!t0) return;
+    const p = e.changedTouches[0];
+    const dx = p.clientX - t0.x, dy = t0.y - p.clientY;
+    const quick = Date.now() - t0.t < 800;
+    const start = t0;
+    t0 = null;
+    if (!quick || Math.abs(dy) < 70 || Math.abs(dy) < 2 * Math.abs(dx)) return;
+    const nav = navFor(currentView);
+    if (dy > 0 && start.bottom && nav.down) nav.down.go();
+    else if (dy < 0 && start.top && nav.up) nav.up.go();
+  }, { passive: true });
 }
 
 // Aktuelle Brühung (nur im Speicher, bis sie gespeichert wird)
@@ -1007,6 +1074,7 @@ function escapeHtml(s) {
 }
 
 // ---------------------------------------------------------------------------
+initNav();
 initSetup();
 initCard();
 initHome();
