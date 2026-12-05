@@ -53,7 +53,7 @@ function saveBrews(brews) {
 }
 
 function showView(name) {
-  for (const v of ['home', 'setup', 'timer', 'result', 'saved']) {
+  for (const v of ['home', 'bean', 'setup', 'timer', 'result', 'saved']) {
     $('view-' + v).hidden = v !== name;
   }
   window.scrollTo(0, 0);
@@ -100,10 +100,10 @@ function updateName() {
 }
 
 // ---------------------------------------------------------------------------
-// Papier und Bohne: früher genutzte Werte im Dropdown, zuletzt genutzter ist
+// Papier: früher genutzte Werte im Dropdown, zuletzt genutzter ist
 // vorausgewählt; "+ New …" blendet das Textfeld zum Eintippen ein.
 // ---------------------------------------------------------------------------
-const PICKERS = { filter: '+ New paper…', bean: '+ New bean…' };
+const PICKERS = { filter: '+ New paper…' };
 const NEW = '__new__';
 
 function refreshPicker(field) {
@@ -238,6 +238,9 @@ function startNew() {
   $('grind').value = '';
   applyRecipe();
   refreshPickers();
+  $('bean').value = '';
+  $('bean').readOnly = false;
+  updateName();
   $('refine-info').hidden = true;
   showView('setup');
 }
@@ -256,7 +259,9 @@ function startRefine(id) {
   $('grind').value = s.grind;
   refreshPickers();
   setPicker('filter', s.filter);
-  setPicker('bean', s.bean);
+  // Die Bohne bleibt beim Verfeinern fest: Protokolle gehören immer zu einer Bohne.
+  $('bean').value = s.bean;
+  $('bean').readOnly = true;
   $('brew-name').value = parent.name || s.recipeName;
   nameTouched = true;
   updateFilterVisibility();
@@ -266,18 +271,66 @@ function startRefine(id) {
   showView('setup');
 }
 
+// ---------------------------------------------------------------------------
+// Startseite und Bohnen-Seite
+// ---------------------------------------------------------------------------
+function brewsByBean() {
+  // Map Bohne -> Brühungen (älteste zuerst), Bohnen sortiert nach letzter Nutzung
+  const map = new Map();
+  for (const b of loadBrews().reverse()) {
+    const bean = (b.setup.bean || '').trim() || 'Unnamed bean';
+    if (!map.has(bean)) map.set(bean, []);
+    map.get(bean).unshift(b);
+  }
+  return map;
+}
+
+function beanBrews(bean) {
+  return brewsByBean().get(bean) || [];
+}
+
+let currentBean = null;
+
+function renderHome() {
+  const map = brewsByBean();
+  const box = $('bean-list');
+  if (!map.size) { box.innerHTML = '<p class="hint">No beans yet. Start with a new bean.</p>'; return; }
+  box.innerHTML = [...map].map(([bean, brews]) =>
+    `<button type="button" data-bean="${escapeHtml(bean)}">${escapeHtml(bean)} (${brews.length} ${brews.length === 1 ? 'brew' : 'brews'}, last ${escapeHtml(fmtDay(brews[brews.length - 1].createdAt))})</button>`
+  ).join('');
+}
+
+function goHome() {
+  renderHome();
+  showView('home');
+}
+
+function openBean(bean) {
+  currentBean = bean;
+  $('bean-title').textContent = bean;
+  const lines = (arr) => arr.map(escapeHtml).join('<br>');
+  $('bean-brews').innerHTML = beanBrews(bean).slice().reverse().map((b) => {
+    const d = detailLines(b);
+    return `<div class="step"><strong>${escapeHtml(fmtDay(b.createdAt))} · ${escapeHtml(b.name || b.setup.recipeName)}</strong>` +
+      (d.refined.length ? `<br><em>${lines(d.refined)}</em>` : '') +
+      `<br>${lines(d.setup)}<br><br>${lines(d.result)}</div>`;
+  }).join('');
+  showView('bean');
+}
+
 function initHome() {
   $('btn-home-new').addEventListener('click', startNew);
-  $('btn-home-refine').addEventListener('click', () => {
-    const brews = loadBrews().reverse();
-    $('refine-empty').hidden = brews.length > 0;
-    $('refine-wrap').hidden = brews.length === 0;
-    $('refine-pick').innerHTML = brews
-      .map((b) => `<option value="${escapeHtml(b.id)}">${escapeHtml(fmtDay(b.createdAt) + ' – ' + (b.name || b.setup.recipeName))}</option>`)
-      .join('');
+  $('bean-list').addEventListener('click', (e) => {
+    const bean = e.target.dataset && e.target.dataset.bean;
+    if (bean) openBean(bean);
   });
-  $('btn-refine-go').addEventListener('click', () => startRefine($('refine-pick').value));
-  $('btn-back-home').addEventListener('click', () => showView('home'));
+  $('btn-bean-back').addEventListener('click', goHome);
+  $('btn-bean-refine').addEventListener('click', () => {
+    const brews = beanBrews(currentBean);
+    if (brews.length) startRefine(brews[brews.length - 1].id);
+  });
+  $('btn-bean-copy').addEventListener('click', (e) => copyText(beanLogText(currentBean), e.target));
+  $('btn-back-home').addEventListener('click', goHome);
 }
 
 // ---------------------------------------------------------------------------
@@ -431,12 +484,11 @@ function initResult() {
     try { saveBrews(brews); } catch { /* Speicher blockiert: Protokoll lässt sich trotzdem kopieren */ }
     lastSaved = brew;
     brew = null;
-    renderBrewList();
     showView('saved');
   });
 
-  $('btn-new').addEventListener('click', () => { $('refine-wrap').hidden = true; $('refine-empty').hidden = true; showView('home'); });
-  $('btn-copy-last').addEventListener('click', (e) => copyProtocol(lastSaved, e.target));
+  $('btn-new').addEventListener('click', goHome);
+  $('btn-copy-last').addEventListener('click', (e) => { if (lastSaved) copyText(beanLogText(lastSaved.setup.bean), e.target); });
 }
 
 // ---------------------------------------------------------------------------
@@ -484,22 +536,6 @@ function detailLines(b) {
   };
 }
 
-function renderBrewList() {
-  const brews = loadBrews();
-  $('brew-count').textContent = brews.length;
-  const box = $('brew-list');
-  if (!brews.length) { box.textContent = 'No brews saved yet.'; return; }
-  const lines = (arr) => arr.map(escapeHtml).join('<br>');
-  const rows = brews.slice().reverse().map((b) => {
-    const d = detailLines(b);
-    return `<tr><td>${escapeHtml(fmtDay(b.createdAt))}</td><td><strong>${escapeHtml(b.name || b.setup.recipeName)}</strong>` +
-      (d.refined.length ? `<br><em>${lines(d.refined)}</em>` : '') +
-      `<br>${lines(d.setup)}<br><br>${lines(d.result)}` +
-      `<br><button type="button" data-copy="${escapeHtml(b.id)}">Copy log</button></td></tr>`;
-  });
-  box.innerHTML = `<table>${rows.join('')}</table>`;
-}
-
 function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
@@ -527,9 +563,13 @@ function protocolText(b) {
   ].join('\n');
 }
 
-async function copyProtocol(b, button) {
-  if (!b) return;
-  const text = protocolText(b);
+// Alle Brühungen einer Bohne, chronologisch, als ein Text für Claude
+function beanLogText(bean) {
+  const brews = beanBrews((bean || '').trim() || 'Unnamed bean');
+  return [`Bean log: ${bean}`, `Brews: ${brews.length} (oldest first)`, '', brews.map(protocolText).join('\n\n---\n\n')].join('\n');
+}
+
+async function copyText(text, button) {
   try {
     await navigator.clipboard.writeText(text);
     const old = button.textContent;
@@ -545,11 +585,6 @@ async function copyProtocol(b, button) {
 }
 
 function initCopy() {
-  $('brew-list').addEventListener('click', (e) => {
-    const id = e.target.dataset && e.target.dataset.copy;
-    if (!id) return;
-    copyProtocol(loadBrews().find((b) => b.id === id), e.target);
-  });
   $('btn-copy-close').addEventListener('click', () => { $('copy-fallback').hidden = true; });
 }
 
@@ -559,4 +594,4 @@ initHome();
 initTimer();
 initResult();
 initCopy();
-renderBrewList();
+renderHome();

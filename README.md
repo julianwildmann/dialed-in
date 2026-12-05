@@ -3,8 +3,8 @@
 Handyoptimierte Web-App, um jede Filterkaffee-Brühung zu dokumentieren.
 
 ## Ablauf
-0. **Start:** neue Brühung oder bestehende Brühung verfeinern (Setup wird mit ihren Werten vorbefüllt; geänderte Variablen stehen in Liste und Protokoll).
-1. **Brühung anlegen:** Rezept, Brühmethode (V60/Switch/Aeropress), Papier (nur V60/Switch), Bean (beide: früher genutzte Werte im Dropdown, zuletzt genutzter vorausgewählt), Kaffeemenge, Verhältnis → Wassermenge, Mahlgrad, Wassertemperatur. Das Rezept füllt die Felder vor. Die Brühung bekommt einen Namen (Vorschlag aus Kaffee + Rezept).
+0. **Start:** neue Bohne oder eine vorherige Bohne. Protokolle gehören immer zu einer Bohne. Die Bohnen-Seite zeigt alle Brühungen dieser Bohne (mit geänderten Variablen), kopiert den Verlauf für Claude und startet „Refine last brew“ mit vorbefülltem Setup.
+1. **Brühung anlegen:** Rezept, Brühmethode (V60/Switch/Aeropress), Papier (nur V60/Switch), Bean (Papier: früher genutzte Werte im Dropdown, zuletzt genutzter vorausgewählt), Kaffeemenge, Verhältnis → Wassermenge, Mahlgrad, Wassertemperatur. Das Rezept füllt die Felder vor. Die Brühung bekommt einen Namen (Vorschlag aus Kaffee + Rezept).
 2. **Timer:** zeigt die Rezeptschritte mit Zielzeit und Ziel-Wassermenge. Stopp übernimmt die Durchlaufzeit.
 3. **Ergebnis:** Durchlaufzeit, Säure/Süße/Bitterkeit/Körper (1–5), Gesamtnote (1–10), Notiz.
 4. **Protokoll kopieren:** als Text in die Zwischenablage, z. B. um es in Claude einzufügen und Vorschläge zu bekommen.

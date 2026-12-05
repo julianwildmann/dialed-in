@@ -29,15 +29,18 @@
 <body>
   <!-- Startseite -->
   <section id="view-home">
-    <h2>Start</h2>
-    <button id="btn-home-new" type="button">New brew</button>
-    <button id="btn-home-refine" type="button">Refine a brew</button>
-    <div id="refine-wrap" hidden>
-      <label for="refine-pick">Brew to refine</label>
-      <select id="refine-pick"></select>
-      <button id="btn-refine-go" type="button">Refine this brew</button>
-    </div>
-    <p class="hint" id="refine-empty" hidden>No saved brews yet. Start with a new brew.</p>
+    <button id="btn-home-new" type="button">New bean</button>
+    <h3>Previous beans</h3>
+    <div id="bean-list"></div>
+  </section>
+
+  <!-- Bohnen-Seite: alle Brühungen einer Bohne -->
+  <section id="view-bean" hidden>
+    <button id="btn-bean-back" type="button">← Back to start</button>
+    <h2 id="bean-title"></h2>
+    <button id="btn-bean-refine" type="button">Refine last brew</button>
+    <button id="btn-bean-copy" type="button">Copy bean log (for Claude)</button>
+    <div id="bean-brews"></div>
   </section>
 
   <!-- Schritt 1: Setup -->
@@ -64,7 +67,6 @@
       </div>
 
       <label for="bean">Bean</label>
-      <select id="bean-pick" hidden></select>
       <input id="bean" type="text" required placeholder="e.g. Ethiopia Guji, Roaster X">
 
       <div class="row">
@@ -137,15 +139,10 @@
   <section id="view-saved" hidden>
     <h2>Saved</h2>
     <p>This brew is stored only in this browser on this device.</p>
-    <button id="btn-copy-last" type="button">Copy log (for Claude)</button>
+    <button id="btn-copy-last" type="button">Copy bean log (for Claude)</button>
     <button id="btn-new" type="button">Back to start</button>
   </section>
 
-  <hr>
-  <details>
-    <summary>Saved brews (<span id="brew-count">0</span>)</summary>
-    <div id="brew-list"></div>
-  </details>
 
   <div id="copy-fallback" hidden>
     <p class="hint">Your browser blocked copying. Select the text below and copy it:</p>
