@@ -96,7 +96,7 @@ function saveBrews(brews) {
 }
 
 function showView(name) {
-  for (const v of ['home', 'bean', 'setup', 'timer', 'result', 'saved']) {
+  for (const v of ['home', 'bean', 'setup', 'timer', 'result']) {
     $('view-' + v).hidden = v !== name;
   }
   window.scrollTo(0, 0);
@@ -129,16 +129,9 @@ function updateFilterVisibility() {
   $('filter-wrap').hidden = $('method').value === 'Aeropress';
 }
 
-// Name (Kaffee + Rezept) wird vorgeschlagen, bis Jules ihn selbst ändert.
-let nameTouched = false;
-
-function suggestedName() {
-  const bean = $('bean').value.trim() || 'Bean';
-  return `${bean} · ${currentRecipe().name}`;
-}
-
-function updateName() {
-  if (!nameTouched) $('brew-name').value = suggestedName();
+// Name einer Brühung wird automatisch aus Bohne + Rezept gebildet.
+function brewName() {
+  return `${$('bean').value.trim() || 'Bean'} · ${currentRecipe().name}`;
 }
 
 // ---------------------------------------------------------------------------
@@ -162,7 +155,6 @@ function refreshPicker(field) {
 
 function refreshPickers() {
   Object.keys(PICKERS).forEach(refreshPicker);
-  updateName();
 }
 
 function initPickers() {
@@ -171,7 +163,6 @@ function initPickers() {
     sel.addEventListener('change', () => {
       if (sel.value === NEW) { inp.value = ''; inp.hidden = false; inp.focus(); }
       else { inp.value = sel.value; inp.hidden = true; }
-      updateName();
     });
   }
 }
@@ -191,18 +182,12 @@ function applyRecipe() {
   $('grind-hint').textContent = r.grindHint;
   updateFilterVisibility();
   updateWater();
-  updateName();
 }
 
 function initSetup() {
   fillRecipeOptions();
   $('recipe').addEventListener('change', applyRecipe);
   $('method').addEventListener('change', () => { fillRecipeOptions(); applyRecipe(); updateFilterVisibility(); });
-  $('bean').addEventListener('input', updateName);
-  $('brew-name').addEventListener('input', () => {
-    nameTouched = $('brew-name').value.trim() !== '';
-    if (!nameTouched) updateName();
-  });
   $('dose').addEventListener('input', updateWater);
   $('ratio').addEventListener('input', updateWater);
 
@@ -214,7 +199,7 @@ function initSetup() {
     brew = {
       // Zeit + Zufall, damit IDs auch zwischen zwei Geräten eindeutig sind (wichtig für Import)
       id: Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8),
-      name: $('brew-name').value.trim(),
+      name: brewName(),
       createdAt: new Date().toISOString(),
       setup: {
         recipeId: r.id,
@@ -276,14 +261,12 @@ function setPicker(field, value) {
 
 function startNew() {
   refineParent = null;
-  nameTouched = false;
   fillRecipeOptions();
   $('grind').value = '';
   applyRecipe();
   refreshPickers();
   $('bean').value = '';
   $('bean').readOnly = false;
-  updateName();
   $('refine-info').hidden = true;
   showView('setup');
 }
@@ -306,11 +289,9 @@ function startRefine(id) {
   // Die Bohne bleibt beim Verfeinern fest: Protokolle gehören immer zu einer Bohne.
   $('bean').value = s.bean;
   $('bean').readOnly = true;
-  $('brew-name').value = parent.name || s.recipeName;
-  nameTouched = true;
   updateFilterVisibility();
   updateWater();
-  $('refine-info').textContent = `Repeating "${parent.name || s.recipeName}" from ${fmtDay(parent.createdAt)}. Change one variable.`;
+  $('refine-info').textContent = `Refining "${parent.name || s.recipeName}" from ${fmtDay(parent.createdAt)}. Change one variable.`;
   $('refine-info').hidden = false;
   showView('setup');
 }
@@ -498,10 +479,6 @@ let wakeLock = null;
 
 function prepareTimer() {
   const s = brew.setup;
-  // Kompakt: Rezept steht schon in den Schritten, kurze Labels
-  $('timer-summary').innerHTML = setupLines(s)
-    .filter((l) => !l.startsWith('Recipe:'))
-    .map((l) => `<div>${escapeHtml(l.replace('Water temperature', 'Temp').replace('Grinder setting', 'Grinder'))}</div>`).join('');
   $('elapsed').textContent = '0:00';
   $('current-step').textContent = '';
   $('btn-start').hidden = false;
@@ -639,10 +616,9 @@ function initResult() {
     brews.push(brew);
     try { saveBrews(brews); } catch { /* Speicher blockiert */ }
     brew = null;
-    showView('saved');
+    // Später: kurze Animation als Bestätigung
+    goHome();
   });
-
-  $('btn-new').addEventListener('click', goHome);
 }
 
 // ---------------------------------------------------------------------------
@@ -680,11 +656,11 @@ function detailLines(b) {
     setup: setupLines(s),
     result: [
       `Total brew time: ${r.drawdown != null ? fmtTime(r.drawdown) : '–'}`,
+      `Overall: ${v(r.overall)}/10`,
       `Acidity: ${v(r.acidity)}/5`,
       `Sweetness: ${v(r.sweetness)}/5`,
       `Bitterness: ${v(r.bitterness)}/5`,
       `Body: ${v(r.body)}/5`,
-      `Overall: ${v(r.overall)}/10`,
       `Notes: ${v(r.note)}`,
     ],
   };

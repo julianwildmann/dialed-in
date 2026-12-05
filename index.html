@@ -23,7 +23,6 @@
     .step { border: 1px solid #ccc; padding: 4px 8px; margin: 4px 0; font-size: 15px; }
     .step.current { border: 3px solid #000; }
     .step.done { color: #888; }
-    .summary { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8px; font-size: 13px; color: #333; margin-top: 6px; }
     .srow { display: flex; align-items: center; gap: 6px; margin: 4px 0; }
     .srow > span { width: 82px; flex: none; font-size: 14px; font-weight: 600; }
     .scale { display: flex; gap: 3px; flex: 1; }
@@ -48,7 +47,7 @@
   <!-- Bohnen-Seite: alle Brühungen einer Bohne -->
   <section id="view-bean" hidden>
     <div class="bar"><button id="btn-bean-back" type="button">← Start</button><h2 id="bean-title"></h2></div>
-    <button id="btn-bean-refine" type="button">Repeat last brew</button>
+    <button id="btn-bean-refine" type="button">Refine last brew</button>
     <button id="btn-bean-export" type="button">Export this bean as file</button>
     <p id="export-msg" class="hint" hidden></p>
     <button id="btn-bean-delete" type="button">Delete this bean</button>
@@ -93,7 +92,7 @@
       <div class="row">
         <div>
           <label for="dose">Coffee (g)</label>
-          <input id="dose" type="number" inputmode="decimal" min="1" step="0.1" required>
+          <input id="dose" type="number" inputmode="numeric" min="1" step="1" required>
         </div>
         <div>
           <label for="ratio">Ratio 1:</label>
@@ -117,9 +116,6 @@
       </div>
       <p class="hint" id="grind-hint"></p>
 
-      <label for="brew-name">Brew name</label>
-      <input id="brew-name" type="text" required>
-
       <button type="submit">Continue to timer</button>
     </form>
   </section>
@@ -132,7 +128,6 @@
     <button id="btn-start" type="button">Start</button>
     <button id="btn-stop" type="button" hidden>Stop (drawdown finished)</button>
     <div id="steps"></div>
-    <div class="summary" id="timer-summary"></div>
   </section>
 
   <!-- Schritt 3: Ergebnis -->
@@ -142,11 +137,11 @@
       <label for="drawdown">Total brew time (m:ss)</label>
       <input id="drawdown" type="text" inputmode="numeric" pattern="\d{1,2}:[0-5]\d" placeholder="3:30" required>
 
+      <div class="srow"><span>Overall</span><div class="scale" data-name="overall" data-max="10"></div></div>
       <div class="srow"><span>Acidity</span><div class="scale" data-name="acidity" data-max="5"></div></div>
       <div class="srow"><span>Sweetness</span><div class="scale" data-name="sweetness" data-max="5"></div></div>
       <div class="srow"><span>Bitterness</span><div class="scale" data-name="bitterness" data-max="5"></div></div>
       <div class="srow"><span>Body</span><div class="scale" data-name="body" data-max="5"></div></div>
-      <div class="srow"><span>Overall</span><div class="scale" data-name="overall" data-max="10"></div></div>
 
       <label for="note">Notes</label>
       <textarea id="note" rows="2"></textarea>
@@ -155,12 +150,6 @@
     </form>
   </section>
 
-  <!-- Nach dem Speichern -->
-  <section id="view-saved" hidden>
-    <h2>Saved</h2>
-    <p>This brew is stored only in this browser on this device.</p>
-    <button id="btn-new" type="button">Back to start</button>
-  </section>
 
   <script src="app.js"></script>
 </body>
