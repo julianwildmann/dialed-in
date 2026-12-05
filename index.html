@@ -51,6 +51,30 @@
     .entry-big { display: flex; flex-direction: column; justify-content: center; min-height: calc(50vh - 24px); margin: 0 0 8px; border-width: 3px; border-radius: 16px; }
     .eb-title { font-size: 34px; font-weight: 800; line-height: 1.1; }
     .eb-sub { font-size: 17px; margin-top: 6px; }
+    /* Rezeptkarte (Setup) */
+    .bean-input { font-size: 24px; font-weight: 700; border: 0; border-bottom: 3px solid #000; border-radius: 0; background: transparent; padding: 6px 2px; margin: 4px 0 8px; }
+    .bean-input:read-only { border-bottom-color: transparent; }
+    .card { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .card-small { grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 8px; }
+    .chip { margin: 0; min-height: 64px; padding: 6px 10px; text-align: left; display: flex; flex-direction: column; justify-content: center; border-radius: 14px; }
+    .chip .cl { font-size: 13px; }
+    .chip .cv { font-size: 22px; font-weight: 800; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .chip.span2 { grid-column: span 2; }
+    .card-small .chip { min-height: 48px; padding: 4px 6px; border-width: 1px; border-radius: 10px; }
+    .card-small .chip .cl { font-size: 11px; }
+    .card-small .chip .cv { font-size: 14px; font-weight: 600; }
+    .chip.missing { border-style: dashed; }
+    .go { min-height: 56px; font-size: 20px; font-weight: 700; margin-top: 10px; }
+    #sheet { position: fixed; inset: 0; background: rgba(0,0,0,.35); display: flex; align-items: flex-end; z-index: 10; }
+    .sheet-panel { background: #ffd93b; width: 100%; max-width: 520px; margin: 0 auto; padding: 12px 12px calc(12px + env(safe-area-inset-bottom)); box-sizing: border-box; border-top: 3px solid #000; border-radius: 16px 16px 0 0; }
+    #sheet-label { font-size: 20px; font-weight: 800; margin: 0 0 8px; }
+    .sheet-num { display: flex; gap: 8px; align-items: stretch; }
+    .sheet-num button { width: 80px; flex: none; margin: 0; font-size: 36px; font-weight: 800; min-height: 80px; }
+    .sheet-num input { flex: 1; min-width: 0; text-align: center; font-size: 40px; font-weight: 800; -moz-appearance: textfield; }
+    .sheet-num input::-webkit-inner-spin-button, .sheet-num input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+    .sheet-opts { max-height: 55vh; overflow-y: auto; }
+    .sheet-opts button { min-height: 52px; font-size: 18px; margin: 0 0 6px; }
+    .sheet-opts button.sel { font-weight: 800; border-width: 4px; }
     [hidden] { display: none !important; }
   </style>
 </head>
@@ -87,10 +111,14 @@
     <div class="bar"><button id="btn-back-home" type="button">← Start</button><h2>Setup</h2></div>
     <p id="refine-info" class="hint" hidden></p>
     <p id="refine-changes" class="hint" hidden></p>
-    <form id="setup-form">
-      <label for="bean">Bean</label>
-      <input id="bean" type="text" required placeholder="e.g. Guji, Roaster X">
+    <form id="setup-form" novalidate>
+      <input id="bean" class="bean-input" type="text" required placeholder="Which bean? e.g. Guji" aria-label="Bean">
 
+      <!-- Rezeptkarte: jeder Wert ist ein Chip; Antippen öffnet unten einen großen Regler.
+           Die eigentlichen Felder bleiben unsichtbar als Datenquelle. -->
+      <div id="card" class="card"></div>
+      <div id="card-bean" class="card card-small"></div>
+      <div id="fields" hidden>
       <div class="row">
         <div>
           <label for="origin">Origin</label>
@@ -164,8 +192,18 @@
         </div>
       </div>
 
-      <button type="submit">Continue to timer</button>
+      </div>
+      <p id="setup-msg" class="hint" hidden></p>
+      <button type="submit" class="go">Continue to timer</button>
     </form>
+    <!-- Regler für einen Wert der Rezeptkarte -->
+    <div id="sheet" hidden>
+      <div class="sheet-panel">
+        <p id="sheet-label"></p>
+        <div id="sheet-body"></div>
+        <button id="sheet-done" type="button" class="go">Done</button>
+      </div>
+    </div>
   </section>
 
   <!-- Schritt 2: Rezept-Timer -->

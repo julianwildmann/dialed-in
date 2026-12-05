@@ -219,6 +219,15 @@ function initSetup() {
 
   $('setup-form').addEventListener('submit', (e) => {
     e.preventDefault();
+    // Eigene Prüfung, weil die Felder hinter der Rezeptkarte unsichtbar sind
+    const missing = !$('bean').value.trim() ? 'bean' : ['dose', 'ratio', 'grind', 'temp'].find((id) => !(parseFloat($(id).value) >= 0));
+    if (missing) {
+      $('setup-msg').textContent = missing === 'bean' ? 'Which bean? Please enter a name.' : `Please set ${CHIP_BY_ID[missing].label.toLowerCase()}.`;
+      $('setup-msg').hidden = false;
+      if (missing === 'bean') $('bean').focus(); else openSheet(missing);
+      return;
+    }
+    $('setup-msg').hidden = true;
     const r = currentRecipe();
     const water = waterAmount();
     const method = $('method').value;
@@ -258,6 +267,122 @@ function initSetup() {
   initPickers();
   applyRecipe();
   refreshPickers();
+}
+
+// ---------------------------------------------------------------------------
+// Rezeptkarte: das Setup als Chips. Antippen öffnet unten einen großen
+// Regler (Zahl mit +/-, Auswahlliste oder Text). Die Werte landen in den
+// unsichtbaren Formularfeldern, damit Refine, Diff und Speichern gleich bleiben.
+// ---------------------------------------------------------------------------
+const CHIPS = [
+  { id: 'recipe', label: 'Recipe', kind: 'select', cls: 'span2' },
+  { id: 'dose', label: 'Coffee', kind: 'number', d: 1, show: (v) => `${v} g` },
+  { id: 'ratio', label: 'Ratio', kind: 'number', d: 0.5, show: (v) => `1:${v} · ${waterAmount() ?? '–'} g` },
+  { id: 'grind', label: 'Clicks', kind: 'number', d: 1, show: (v) => v },
+  { id: 'temp', label: 'Temp', kind: 'number', d: 0.5, show: (v) => `${v} °C` },
+  { id: 'filter', label: 'Paper', kind: 'paper' },
+  { id: 'method', label: 'Brewer', kind: 'select' },
+  { id: 'origin', label: 'Origin', kind: 'select', small: true },
+  { id: 'altitude', label: 'Altitude', kind: 'text', small: true },
+  { id: 'process', label: 'Process', kind: 'select', small: true },
+  { id: 'roast', label: 'Roast', kind: 'select', small: true },
+];
+const CHIP_BY_ID = Object.fromEntries(CHIPS.map((c) => [c.id, c]));
+
+function chipValue(c) {
+  const el = $(c.id);
+  if (c.kind === 'select') return el.value ? el.options[el.selectedIndex].text : '';
+  const v = el.value.trim();
+  return v && c.show ? c.show(v) : v;
+}
+
+function renderCard() {
+  const chip = (c) => {
+    const v = chipValue(c);
+    const cls = ['chip', c.cls || '', $(c.id).classList.contains('changed') ? 'changed' : '', !v && c.kind === 'number' ? 'missing' : ''].join(' ');
+    return `<button type="button" class="${cls}" data-chip="${c.id}"><span class="cl">${escapeHtml(c.label)}</span><span class="cv">${escapeHtml(v || (c.small ? '+' : c.kind === 'number' ? 'set' : '–'))}</span></button>`;
+  };
+  $('card').innerHTML = CHIPS.filter((c) => !c.small && !(c.id === 'filter' && $('filter-wrap').hidden)).map(chip).join('');
+  $('card-bean').innerHTML = CHIPS.filter((c) => c.small).map(chip).join('');
+}
+
+let sheetChip = null;
+
+// Wert ins echte Feld schreiben und dieselben Events auslösen wie bei einer Eingabe
+function setField(id, value, type = 'input') {
+  $(id).value = value;
+  $(id).dispatchEvent(new Event(type, { bubbles: true }));
+}
+
+function openSheet(id) {
+  const c = CHIP_BY_ID[id];
+  sheetChip = c;
+  $('sheet-label').textContent = c.label + (id === 'grind' && $('grind-hint').textContent ? ` ${$('grind-hint').textContent}` : '');
+  const body = $('sheet-body');
+  if (c.kind === 'number') {
+    body.innerHTML = `<div class="sheet-num"><button type="button" data-step="-1" aria-label="less">−</button>` +
+      `<input id="sheet-num" type="number" inputmode="decimal" value="${escapeHtml($(id).value)}"><button type="button" data-step="1" aria-label="more">+</button></div>` +
+      (id === 'ratio' ? `<p class="hint" id="sheet-extra">Water: ${waterAmount() ?? '–'} g</p>` : '');
+  } else if (c.kind === 'select') {
+    body.innerHTML = '<div class="sheet-opts">' + [...$(id).options].map((o) =>
+      `<button type="button" data-val="${escapeHtml(o.value)}" class="${o.value === $(id).value ? 'sel' : ''}">${escapeHtml(o.text)}</button>`).join('') + '</div>';
+  } else if (c.kind === 'paper') {
+    const prev = [...$('filter-pick').options].filter((o) => o.value !== NEW && !$('filter-pick').hidden).map((o) => o.value);
+    body.innerHTML = '<div class="sheet-opts">' + prev.map((v) =>
+      `<button type="button" data-val="${escapeHtml(v)}" class="${v === $('filter').value ? 'sel' : ''}">${escapeHtml(v)}</button>`).join('') + '</div>' +
+      `<input id="sheet-text" type="text" placeholder="${prev.length ? 'or type a new paper' : 'e.g. Hario tabbed'}" value="${prev.includes($('filter').value) ? '' : escapeHtml($('filter').value)}">`;
+  } else {
+    body.innerHTML = `<input id="sheet-text" type="text" placeholder="e.g. 1900 m" value="${escapeHtml($(id).value)}">`;
+  }
+  $('sheet').hidden = false;
+}
+
+function closeSheet() {
+  $('sheet').hidden = true;
+  $('setup-msg').hidden = true;
+  sheetChip = null;
+  markChanges();
+}
+
+function initCard() {
+  $('card').addEventListener('click', (e) => { const b = e.target.closest('[data-chip]'); if (b) openSheet(b.dataset.chip); });
+  $('card-bean').addEventListener('click', (e) => { const b = e.target.closest('[data-chip]'); if (b) openSheet(b.dataset.chip); });
+  $('sheet-done').addEventListener('click', closeSheet);
+  // Tippen auf den abgedunkelten Bereich schließt den Regler
+  $('sheet').addEventListener('click', (e) => { if (e.target === $('sheet')) closeSheet(); });
+  $('sheet-body').addEventListener('click', (e) => {
+    const c = sheetChip;
+    if (!c) return;
+    const step = e.target.closest('[data-step]');
+    if (step) {
+      const inp = $(c.id);
+      let v = (parseFloat(inp.value) || 0) + Number(step.dataset.step) * c.d;
+      if (inp.min !== '') v = Math.max(Number(inp.min), v);
+      if (inp.max !== '') v = Math.min(Number(inp.max), v);
+      v = Math.round(v * 100) / 100;
+      setField(c.id, v);
+      $('sheet-num').value = v;
+      if ($('sheet-extra')) $('sheet-extra').textContent = `Water: ${waterAmount() ?? '–'} g`;
+      return;
+    }
+    const opt = e.target.closest('[data-val]');
+    if (opt) {
+      if (c.kind === 'paper') { setPicker('filter', opt.dataset.val); markChanges(); }
+      else setField(c.id, opt.dataset.val, 'change');
+      closeSheet();
+    }
+  });
+  $('sheet-body').addEventListener('input', (e) => {
+    const c = sheetChip;
+    if (!c) return;
+    if (e.target.id === 'sheet-num') {
+      setField(c.id, e.target.value);
+      if ($('sheet-extra')) $('sheet-extra').textContent = `Water: ${waterAmount() ?? '–'} g`;
+    } else if (e.target.id === 'sheet-text') {
+      if (c.kind === 'paper') setPicker('filter', e.target.value.trim());
+      else setField(c.id, e.target.value);
+    }
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -315,6 +440,7 @@ function markChanges() {
     $(id).classList.toggle('changed', changed);
     if (id === 'filter') $('filter-pick').classList.toggle('changed', changed);
   }
+  renderCard();
   if (!before) return;
   const diff = diffSetup(before, now);
   const n = diff.length;
@@ -807,6 +933,7 @@ function escapeHtml(s) {
 
 // ---------------------------------------------------------------------------
 initSetup();
+initCard();
 initHome();
 initTimer();
 initResult();
