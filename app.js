@@ -129,6 +129,17 @@ function updateFilterVisibility() {
   $('filter-wrap').hidden = $('method').value === 'Aeropress';
 }
 
+// Optionale Bohnen-Infos: Herkunftsländer (gängige Kaffee-Anbauländer)
+const ORIGINS = ['Bolivia', 'Brazil', 'Burundi', 'China', 'Colombia', 'Costa Rica', 'DR Congo', 'Ecuador',
+  'El Salvador', 'Ethiopia', 'Guatemala', 'Honduras', 'India', 'Indonesia', 'Jamaica', 'Kenya', 'Mexico',
+  'Myanmar', 'Nicaragua', 'Panama', 'Papua New Guinea', 'Peru', 'Rwanda', 'Tanzania', 'Thailand', 'Uganda',
+  'Vietnam', 'Yemen', 'Blend / multiple'];
+const BEAN_INFO = ['origin', 'altitude', 'process', 'roast'];
+
+function setBeanInfo(s) {
+  for (const f of BEAN_INFO) $(f).value = (s && s[f]) || '';
+}
+
 // Name einer Brühung wird automatisch aus Bohne + Rezept gebildet.
 function brewName() {
   return `${$('bean').value.trim() || 'Bean'} · ${currentRecipe().name}`;
@@ -185,6 +196,7 @@ function applyRecipe() {
 }
 
 function initSetup() {
+  $('origin').innerHTML = '<option value="">–</option>' + ORIGINS.map((o) => `<option>${o}</option>`).join('');
   fillRecipeOptions();
   $('recipe').addEventListener('change', applyRecipe);
   $('method').addEventListener('change', () => { fillRecipeOptions(); applyRecipe(); updateFilterVisibility(); });
@@ -207,6 +219,10 @@ function initSetup() {
         method,
         filter: method === 'Aeropress' ? '' : $('filter').value.trim(),
         bean: $('bean').value.trim(),
+        origin: $('origin').value,
+        altitude: $('altitude').value.trim(),
+        process: $('process').value,
+        roast: $('roast').value,
         dose: parseFloat($('dose').value),
         ratio: parseFloat($('ratio').value),
         water,
@@ -238,6 +254,10 @@ const DIFF_FIELDS = [
   ['method', 'Brewer', ''],
   ['filter', 'Paper', ''],
   ['bean', 'Bean', ''],
+  ['origin', 'Origin', ''],
+  ['altitude', 'Altitude', ''],
+  ['process', 'Processing', ''],
+  ['roast', 'Roast', ''],
   ['dose', 'Dose', ' g'],
   ['ratio', 'Ratio', ''],
   ['grind', 'Grinder setting', ''],
@@ -267,6 +287,7 @@ function startNew() {
   refreshPickers();
   $('bean').value = '';
   $('bean').readOnly = false;
+  setBeanInfo(null);
   $('refine-info').hidden = true;
   showView('setup');
 }
@@ -289,6 +310,7 @@ function startRefine(id) {
   // Die Bohne bleibt beim Verfeinern fest: Protokolle gehören immer zu einer Bohne.
   $('bean').value = s.bean;
   $('bean').readOnly = true;
+  setBeanInfo(s);
   updateFilterVisibility();
   updateWater();
   $('refine-info').textContent = `Refining "${parent.name || s.recipeName}" from ${fmtDay(parent.createdAt)}. Change one variable.`;
@@ -632,15 +654,18 @@ function fmtDay(iso) {
 function setupLines(s) {
   const v = (x) => (x == null || x === '' ? '–' : x);
   return [
-    `Brewer: ${s.method}`,
-    ...(s.method === 'Aeropress' ? [] : [`Paper: ${v(s.filter)}`]),
     `Bean: ${v(s.bean)}`,
+    // Optionale Bohnen-Infos nur zeigen, wenn ausgefüllt
+    ...[['origin', 'Origin'], ['altitude', 'Altitude'], ['process', 'Processing'], ['roast', 'Roast']]
+      .filter(([k]) => s[k]).map(([k, l]) => `${l}: ${s[k]}`),
+    `Brewer: ${s.method}`,
+    `Recipe: ${s.recipeName}`,
+    ...(s.method === 'Aeropress' ? [] : [`Paper: ${v(s.filter)}`]),
     `Dose: ${s.dose} g`,
     `Ratio: 1:${s.ratio}`,
     `Water: ${s.water} g`,
     `Grinder setting: ${v(s.grind)}`,
     `Water temperature: ${s.temp} °C`,
-    `Recipe: ${s.recipeName}`,
   ];
 }
 

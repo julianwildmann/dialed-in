@@ -64,6 +64,41 @@
     <div class="bar"><button id="btn-back-home" type="button">← Start</button><h2>Setup</h2></div>
     <p id="refine-info" class="hint" hidden></p>
     <form id="setup-form">
+      <label for="bean">Bean</label>
+      <input id="bean" type="text" required placeholder="e.g. Guji, Roaster X">
+
+      <div class="row">
+        <div>
+          <label for="origin">Origin</label>
+          <select id="origin"></select>
+        </div>
+        <div>
+          <label for="altitude">Altitude</label>
+          <input id="altitude" type="text" placeholder="optional, e.g. 1900 m">
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label for="process">Processing</label>
+          <select id="process">
+            <option value="">–</option>
+            <option>Natural</option>
+            <option>Washed</option>
+            <option>Honey</option>
+          </select>
+        </div>
+        <div>
+          <label for="roast">Roast</label>
+          <select id="roast">
+            <option value="">–</option>
+            <option>Light</option>
+            <option>Medium</option>
+            <option>Dark</option>
+          </select>
+        </div>
+      </div>
+
       <div class="row">
         <div>
           <label for="method">Brewer</label>
@@ -77,16 +112,10 @@
         </div>
       </div>
 
-      <div class="row">
-        <div id="filter-wrap">
-          <label for="filter">Paper</label>
-          <select id="filter-pick" hidden></select>
-          <input id="filter" type="text" placeholder="optional">
-        </div>
-        <div>
-          <label for="bean">Bean</label>
-          <input id="bean" type="text" required placeholder="e.g. Guji">
-        </div>
+      <div id="filter-wrap">
+        <label for="filter">Paper</label>
+        <select id="filter-pick" hidden></select>
+        <input id="filter" type="text" placeholder="optional">
       </div>
 
       <div class="row">
