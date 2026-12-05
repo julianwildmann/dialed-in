@@ -911,10 +911,13 @@ function playGong() {
   if (!audioCtx) return;
   const t = audioCtx.currentTime;
   const out = audioCtx.createGain();
-  out.gain.value = 0.35;
+  // Gesamtlautstärke blendet über 2 s sanft aus
+  out.gain.setValueAtTime(0.35, t);
+  out.gain.linearRampToValueAtTime(0.0001, t + 2);
   out.connect(audioCtx.destination);
-  // Grundton mit leicht unharmonischen Obertönen, weicher Anschlag, langes Ausklingen
-  const partials = [[196, 1, 3.2], [196 * 2.01, 0.45, 2.4], [196 * 2.76, 0.3, 1.8], [196 * 5.4, 0.12, 1.0]];
+  // Heller Grundton (E4) mit leicht unharmonischen Obertönen, weicher Anschlag
+  const f = 330;
+  const partials = [[f, 1, 2], [f * 2.01, 0.5, 1.6], [f * 2.76, 0.32, 1.2], [f * 5.4, 0.14, 0.7]];
   for (const [freq, level, decay] of partials) {
     const osc = audioCtx.createOscillator();
     const g = audioCtx.createGain();
@@ -925,7 +928,7 @@ function playGong() {
     g.gain.exponentialRampToValueAtTime(0.0001, t + decay);
     osc.connect(g).connect(out);
     osc.start(t);
-    osc.stop(t + decay + 0.1);
+    osc.stop(t + 2.05);
   }
 }
 
