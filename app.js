@@ -663,6 +663,7 @@ function renderHome() {
     b.textContent = bean;
     grid.appendChild(b);
   }
+  $('btn-import-empty').hidden = brewsByBean().size > 0;
 }
 
 function goHome() {
@@ -677,6 +678,7 @@ function openBean(bean) {
   $('bean-delete-confirm').hidden = true;
   $('btn-bean-delete').hidden = false;
   $('export-msg').hidden = true;
+  $('import-msg').hidden = true;
   const lines = (arr) => arr.map(escapeHtml).join('<br>');
   $('bean-brews').innerHTML = beanBrews(bean).slice().reverse().map((b) => {
     const d = detailLines(b);
@@ -747,6 +749,7 @@ async function importFile(file) {
   const merged = brews.concat(fresh).sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)));
   try { saveBrews(merged); } catch { msg.textContent = 'Saving failed: storage is not available in this browser.'; return; }
   renderHome();
+  if (currentView === 'bean' && currentBean) { const m = msg; openBean(currentBean); m.hidden = false; }
   msg.textContent = `Imported ${fresh.length} new ${fresh.length === 1 ? 'brew' : 'brews'}` +
     (skipped ? ` (${skipped} skipped: already there or invalid).` : '.');
 }
@@ -760,6 +763,7 @@ function initHome() {
   $('btn-bean-back').addEventListener('click', goHome);
   $('btn-bean-export').addEventListener('click', () => exportBean(currentBean));
   $('btn-import').addEventListener('click', () => $('import-file').click());
+  $('btn-import-empty').addEventListener('click', () => $('import-file').click());
   $('import-file').addEventListener('change', async () => {
     const file = $('import-file').files[0];
     $('import-file').value = '';

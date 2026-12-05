@@ -205,9 +205,9 @@
     <div id="bean-grid" class="tiles">
       <button id="btn-home-new" class="tile primary" type="button">New Bean</button>
     </div>
-    <button id="btn-import" class="small-btn" type="button">Import brews from file</button>
+    <!-- Import nur, solange es noch keine Bohnen gibt (z. B. auf einem neuen Handy); sonst auf der Bohnen-Seite -->
+    <button id="btn-import-empty" class="small-btn" type="button" hidden>Import brews from file</button>
     <input id="import-file" type="file" accept=".json,application/json" hidden>
-    <p id="import-msg" class="hint" hidden></p>
   </section>
 
   <!-- Bohnen-Seite: alle Brühungen einer Bohne -->
@@ -216,6 +216,8 @@
     <button id="btn-bean-refine" class="primary" type="button">Refine last brew</button>
     <button id="btn-bean-export" type="button">Export this bean as file</button>
     <p id="export-msg" class="hint" hidden></p>
+    <button id="btn-import" type="button">Import brews from file</button>
+    <p id="import-msg" class="hint" hidden></p>
     <button id="btn-bean-delete" type="button">Delete this bean</button>
     <div id="bean-delete-confirm" hidden>
       <p id="bean-delete-text"></p>
