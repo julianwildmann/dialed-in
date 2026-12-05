@@ -43,11 +43,13 @@
       </select>
 
       <div id="filter-wrap">
-        <label for="filter">Filter paper (optional)</label>
+        <label for="filter">Paper (optional)</label>
+        <select id="filter-pick" hidden></select>
         <input id="filter" type="text" placeholder="e.g. Hario Tabbed">
       </div>
 
-      <label for="bean">Coffee (bean)</label>
+      <label for="bean">Bean</label>
+      <select id="bean-pick" hidden></select>
       <input id="bean" type="text" required placeholder="e.g. Ethiopia Guji, Roaster X">
 
       <div class="row">
@@ -62,7 +64,7 @@
       </div>
       <p class="hint">Water: <strong id="water-out">–</strong> g</p>
 
-      <label for="grind">Grind size (grinder setting)</label>
+      <label for="grind">Grinder setting</label>
       <input id="grind" type="number" inputmode="decimal" min="0" step="any" required>
       <p class="hint" id="grind-hint"></p>
 

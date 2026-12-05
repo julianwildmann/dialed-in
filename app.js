@@ -89,12 +89,47 @@ function updateFilterVisibility() {
 let nameTouched = false;
 
 function suggestedName() {
-  const bean = $('bean').value.trim() || 'Coffee';
+  const bean = $('bean').value.trim() || 'Bean';
   return `${bean} · ${currentRecipe().name}`;
 }
 
 function updateName() {
   if (!nameTouched) $('brew-name').value = suggestedName();
+}
+
+// ---------------------------------------------------------------------------
+// Papier und Bohne: früher genutzte Werte im Dropdown, zuletzt genutzter ist
+// vorausgewählt; "+ New …" blendet das Textfeld zum Eintippen ein.
+// ---------------------------------------------------------------------------
+const PICKERS = { filter: '+ New paper…', bean: '+ New bean…' };
+const NEW = '__new__';
+
+function refreshPicker(field) {
+  const sel = $(field + '-pick'), inp = $(field);
+  const vals = [...new Set(loadBrews().reverse().map((b) => (b.setup[field] || '').trim()).filter(Boolean))];
+  if (!vals.length) { sel.hidden = true; inp.hidden = false; return; }
+  sel.innerHTML = vals.map((v) => `<option>${escapeHtml(v)}</option>`).join('') +
+    `<option value="${NEW}">${escapeHtml(PICKERS[field])}</option>`;
+  sel.hidden = false;
+  sel.value = vals[0];
+  inp.value = vals[0];
+  inp.hidden = true;
+}
+
+function refreshPickers() {
+  Object.keys(PICKERS).forEach(refreshPicker);
+  updateName();
+}
+
+function initPickers() {
+  for (const field of Object.keys(PICKERS)) {
+    const sel = $(field + '-pick'), inp = $(field);
+    sel.addEventListener('change', () => {
+      if (sel.value === NEW) { inp.value = ''; inp.hidden = false; inp.focus(); }
+      else { inp.value = sel.value; inp.hidden = true; }
+      updateName();
+    });
+  }
 }
 
 function applyRecipe() {
@@ -156,7 +191,9 @@ function initSetup() {
     showView('timer');
   });
 
+  initPickers();
   applyRecipe();
+  refreshPickers();
 }
 
 // ---------------------------------------------------------------------------
@@ -172,7 +209,7 @@ let wakeLock = null;
 function prepareTimer() {
   const s = brew.setup;
   $('timer-summary').textContent =
-    `${s.method} · ${s.dose} g coffee · ${s.water} g water (1:${s.ratio}) · ${s.temp} °C · grind ${s.grind}`;
+    `${s.method} · ${s.dose} g coffee · ${s.water} g water (1:${s.ratio}) · ${s.temp} °C · grinder ${s.grind}`;
   $('elapsed').textContent = '0:00';
   $('current-step').textContent = '';
   $('btn-start').hidden = false;
@@ -315,7 +352,7 @@ function initResult() {
     showView('saved');
   });
 
-  $('btn-new').addEventListener('click', () => showView('setup'));
+  $('btn-new').addEventListener('click', () => { refreshPickers(); showView('setup'); });
   $('btn-copy-last').addEventListener('click', (e) => copyProtocol(lastSaved, e.target));
 }
 
@@ -333,12 +370,12 @@ function detailLines(b) {
   return {
     setup: [
       `Brewer: ${s.method}`,
-      ...(s.method === 'Aeropress' ? [] : [`Filter paper: ${v(s.filter)}`]),
-      `Coffee: ${v(s.bean)}`,
+      ...(s.method === 'Aeropress' ? [] : [`Paper: ${v(s.filter)}`]),
+      `Bean: ${v(s.bean)}`,
       `Dose: ${s.dose} g`,
       `Ratio: 1:${s.ratio}`,
       `Water: ${s.water} g`,
-      `Grind size: ${v(s.grind)}`,
+      `Grinder setting: ${v(s.grind)}`,
       `Water temperature: ${s.temp} °C`,
       `Recipe: ${s.recipeName}`,
     ],
