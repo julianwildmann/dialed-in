@@ -3,9 +3,10 @@
 Handyoptimierte Web-App, um jede Filterkaffee-Brühung zu dokumentieren.
 
 ## Ablauf
-1. **Brühung anlegen:** Rezept, Brühmethode (V60/Switch/Aeropress), Filterpapier (nur V60/Switch), Kaffee, Kaffeemenge, Verhältnis → Wassermenge, Mahlgrad, Wassertemperatur. Das Rezept füllt die Felder vor.
+1. **Brühung anlegen:** Rezept, Brühmethode (V60/Switch/Aeropress), Filterpapier (nur V60/Switch), Kaffee, Kaffeemenge, Verhältnis → Wassermenge, Mahlgrad, Wassertemperatur. Das Rezept füllt die Felder vor. Die Brühung bekommt einen Namen (Vorschlag aus Kaffee, Methode, Rezept).
 2. **Timer:** zeigt die Rezeptschritte mit Zielzeit und Ziel-Wassermenge. Stopp übernimmt die Durchlaufzeit.
 3. **Ergebnis:** Durchlaufzeit, Getränkemenge, Säure/Süße/Bitterkeit/Körper (1–5), Gesamtnote (1–10), Notiz.
+4. **Protokoll kopieren:** als Text in die Zwischenablage, z. B. um es in Claude einzufügen und Vorschläge zu bekommen.
 
 ## Technik
 Reines HTML + JavaScript, kein Build, keine Abhängigkeiten. Läuft statisch (z. B. GitHub Pages).

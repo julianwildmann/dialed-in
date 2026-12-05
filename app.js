@@ -61,6 +61,7 @@ function showView(name) {
 
 // Aktuelle Brühung (nur im Speicher, bis sie gespeichert wird)
 let brew = null;
+let lastSaved = null;
 
 // ---------------------------------------------------------------------------
 // Schritt 1: Brühung anlegen
@@ -84,6 +85,18 @@ function updateFilterVisibility() {
   $('filter-wrap').hidden = $('method').value === 'Aeropress';
 }
 
+// Name wird vorgeschlagen, bis Jules ihn selbst ändert.
+let nameTouched = false;
+
+function suggestedName() {
+  const bean = $('bean').value.trim() || 'Kaffee';
+  return `${bean} · ${$('method').value} · ${currentRecipe().name}`;
+}
+
+function updateName() {
+  if (!nameTouched) $('brew-name').value = suggestedName();
+}
+
 function applyRecipe() {
   const r = currentRecipe();
   $('recipe-desc').textContent = r.description;
@@ -94,6 +107,7 @@ function applyRecipe() {
   $('grind-hint').textContent = r.grindHint;
   updateFilterVisibility();
   updateWater();
+  updateName();
 }
 
 function initSetup() {
@@ -104,7 +118,12 @@ function initSetup() {
     $('recipe').appendChild(o);
   }
   $('recipe').addEventListener('change', applyRecipe);
-  $('method').addEventListener('change', updateFilterVisibility);
+  $('method').addEventListener('change', () => { updateFilterVisibility(); updateName(); });
+  $('bean').addEventListener('input', updateName);
+  $('brew-name').addEventListener('input', () => {
+    nameTouched = $('brew-name').value.trim() !== '';
+    if (!nameTouched) updateName();
+  });
   $('dose').addEventListener('input', updateWater);
   $('ratio').addEventListener('input', updateWater);
 
@@ -115,6 +134,7 @@ function initSetup() {
     const method = $('method').value;
     brew = {
       id: Date.now().toString(36),
+      name: $('brew-name').value.trim(),
       createdAt: new Date().toISOString(),
       setup: {
         recipeId: r.id,
@@ -157,7 +177,6 @@ function prepareTimer() {
   $('current-step').textContent = 'Bereit. Waage tarieren, dann Start.';
   $('btn-start').hidden = false;
   $('btn-stop').hidden = true;
-  $('btn-back-setup').hidden = false;
   lastStepIdx = -1;
   renderSteps(-1);
 }
@@ -220,7 +239,6 @@ function initTimer() {
   $('btn-start').addEventListener('click', () => {
     startTs = Date.now();
     $('btn-start').hidden = true;
-    $('btn-back-setup').hidden = true;
     $('btn-stop').hidden = false;
     requestWakeLock();
     tick();
@@ -229,6 +247,7 @@ function initTimer() {
 
   $('btn-stop').addEventListener('click', () => {
     clearInterval(tickHandle);
+    tickHandle = null;
     releaseWakeLock();
     const sec = Math.round((Date.now() - startTs) / 1000);
     brew.drawdownFromTimer = sec;
@@ -236,7 +255,13 @@ function initTimer() {
     showView('result');
   });
 
-  $('btn-back-setup').addEventListener('click', () => showView('setup'));
+  // Zurück: laufenden Timer abbrechen, Eingaben im Setup bleiben erhalten.
+  $('btn-back-setup').addEventListener('click', () => {
+    clearInterval(tickHandle);
+    tickHandle = null;
+    releaseWakeLock();
+    showView('setup');
+  });
 
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible' && tickHandle && !$('btn-stop').hidden) requestWakeLock();
@@ -285,13 +310,15 @@ function initResult() {
     };
     const brews = loadBrews();
     brews.push(brew);
-    saveBrews(brews);
+    try { saveBrews(brews); } catch { /* Speicher blockiert: Protokoll lässt sich trotzdem kopieren */ }
+    lastSaved = brew;
     brew = null;
     renderBrewList();
     showView('saved');
   });
 
   $('btn-new').addEventListener('click', () => showView('setup'));
+  $('btn-copy-last').addEventListener('click', (e) => copyProtocol(lastSaved, e.target));
 }
 
 // ---------------------------------------------------------------------------
@@ -309,9 +336,74 @@ function renderBrewList() {
     const res = `Zeit ${r.drawdown != null ? fmtTime(r.drawdown) : '–'}, Getränk ${r.yield ?? '–'} g, ` +
       `Säure ${r.acidity}, Süße ${r.sweetness}, Bitter ${r.bitterness}, Körper ${r.body}, Note ${r.overall}/10` +
       (r.note ? ` – ${r.note}` : '');
-    return `<tr><td>${date}</td><td>${escapeHtml(setup)}<br>${escapeHtml(res)}</td></tr>`;
+    return `<tr><td>${date}</td><td><strong>${escapeHtml(b.name || s.recipeName)}</strong><br>${escapeHtml(setup)}<br>${escapeHtml(res)}` +
+      `<br><button type="button" data-copy="${escapeHtml(b.id)}">Protokoll kopieren</button></td></tr>`;
   });
   box.innerHTML = `<table>${rows.join('')}</table>`;
+}
+
+// ---------------------------------------------------------------------------
+// Protokoll als Text kopieren (zum Einfügen in Claude)
+// ---------------------------------------------------------------------------
+function protocolText(b) {
+  const s = b.setup, r = b.result;
+  const date = new Date(b.createdAt).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' });
+  const v = (x) => (x == null || x === '' ? '–' : x);
+  return [
+    `Brühprotokoll: ${b.name || s.recipeName}`,
+    `Datum: ${date}`,
+    '',
+    'Setup',
+    `- Brühmethode: ${s.method}`,
+    `- Filterpapier: ${s.method === 'Aeropress' ? 'entfällt' : v(s.filter)}`,
+    `- Kaffee: ${v(s.bean)}`,
+    `- Kaffeemenge: ${s.dose} g`,
+    `- Verhältnis: 1:${s.ratio}`,
+    `- Wassermenge: ${s.water} g`,
+    `- Mahlgrad (Stufe Handmühle): ${v(s.grind)}`,
+    `- Wassertemperatur: ${s.temp} °C`,
+    `- Rezept: ${s.recipeName}`,
+    '',
+    'Rezeptschritte',
+    ...b.steps.map((st) => `- ${fmtTime(st.at)} ${st.text}: auf ${st.target} g`),
+    `- danach ablaufen lassen, Ziel ca. ${fmtTime(b.targetTime)}`,
+    '',
+    'Ergebnis',
+    `- Durchlaufzeit: ${r.drawdown != null ? fmtTime(r.drawdown) : '–'}`,
+    `- Getränkemenge: ${r.yield != null ? r.yield + ' g' : '–'}`,
+    `- Säure: ${v(r.acidity)}/5`,
+    `- Süße: ${v(r.sweetness)}/5`,
+    `- Bitterkeit: ${v(r.bitterness)}/5`,
+    `- Körper: ${v(r.body)}/5`,
+    `- Gesamtnote: ${v(r.overall)}/10`,
+    `- Notiz: ${v(r.note)}`,
+  ].join('\n');
+}
+
+async function copyProtocol(b, button) {
+  if (!b) return;
+  const text = protocolText(b);
+  try {
+    await navigator.clipboard.writeText(text);
+    const old = button.textContent;
+    button.textContent = 'Kopiert ✓';
+    setTimeout(() => { button.textContent = old; }, 2000);
+  } catch {
+    // Fallback, falls der Browser die Zwischenablage blockiert
+    $('copy-text').value = text;
+    $('copy-fallback').hidden = false;
+    $('copy-fallback').scrollIntoView();
+    $('copy-text').select();
+  }
+}
+
+function initCopy() {
+  $('brew-list').addEventListener('click', (e) => {
+    const id = e.target.dataset && e.target.dataset.copy;
+    if (!id) return;
+    copyProtocol(loadBrews().find((b) => b.id === id), e.target);
+  });
+  $('btn-copy-close').addEventListener('click', () => { $('copy-fallback').hidden = true; });
 }
 
 function escapeHtml(s) {
@@ -322,4 +414,5 @@ function escapeHtml(s) {
 initSetup();
 initTimer();
 initResult();
+initCopy();
 renderBrewList();

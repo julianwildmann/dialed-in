@@ -71,6 +71,10 @@
       <label for="temp">Wassertemperatur (°C)</label>
       <input id="temp" type="number" inputmode="decimal" min="50" max="100" step="0.5" required>
 
+      <label for="brew-name">Name der Brühung</label>
+      <input id="brew-name" type="text" required>
+      <p class="hint">Wird aus Kaffee, Brühmethode und Rezept vorgeschlagen. Du kannst ihn ändern.</p>
+
       <button type="submit">Weiter zum Timer</button>
     </form>
   </section>
@@ -78,13 +82,13 @@
   <!-- Schritt 2: Rezept-Timer -->
   <section id="view-timer" hidden>
     <h2>2. Timer</h2>
+    <button id="btn-back-setup" type="button">← Zurück zum Setup</button>
     <p id="timer-summary" class="hint"></p>
     <div class="big" id="elapsed">0:00</div>
     <p id="current-step" style="text-align:center;font-size:20px;"></p>
     <button id="btn-start" type="button">Start</button>
     <button id="btn-stop" type="button" hidden>Stopp (Kaffee durchgelaufen)</button>
     <div id="steps"></div>
-    <button id="btn-back-setup" type="button">Zurück zum Setup</button>
   </section>
 
   <!-- Schritt 3: Ergebnis erfassen -->
@@ -119,6 +123,7 @@
   <section id="view-saved" hidden>
     <h2>Gespeichert</h2>
     <p>Die Brühung liegt nur in diesem Browser auf diesem Gerät.</p>
+    <button id="btn-copy-last" type="button">Protokoll kopieren (für Claude)</button>
     <button id="btn-new" type="button">Neue Brühung</button>
   </section>
 
@@ -127,6 +132,12 @@
     <summary>Gespeicherte Brühungen (<span id="brew-count">0</span>)</summary>
     <div id="brew-list"></div>
   </details>
+
+  <div id="copy-fallback" hidden>
+    <p class="hint">Kopieren wurde vom Browser blockiert. Text unten markieren und kopieren:</p>
+    <textarea id="copy-text" rows="12" readonly></textarea>
+    <button id="btn-copy-close" type="button">Schließen</button>
+  </div>
 
   <script src="app.js"></script>
 </body>
