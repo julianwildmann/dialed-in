@@ -146,7 +146,7 @@ function showView(name) {
 // Was die Pfeile (und das Wischen) im jeweiligen Schritt tun. null = gesperrt.
 function navFor(view) {
   switch (view) {
-    case 'home': return { up: null, down: { label: 'New Bean', go: startNew } };
+    case 'home': return { up: null, down: { label: '', go: startNew } };
     case 'bean': return { up: { label: 'Home', go: goHome }, down: { label: 'Refine last brew', go: () => $('btn-bean-refine').click() } };
     case 'setup': return { up: { label: 'Home', go: goHome }, down: { label: 'Timer', go: () => $('setup-form').requestSubmit() } };
     // Timer: weiter nur über Stop (sonst endet das Brühen aus Versehen), zurück mit Rückfrage
