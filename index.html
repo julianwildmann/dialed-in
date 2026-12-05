@@ -5,173 +5,156 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Dialed In – Brew Log</title>
   <style>
-    /* Ziel: jeder Schritt passt in den Handy-Viewport. Gelb = gute Laune am Morgen. */
-    html { background: #ffd93b; }
-    body { font-family: system-ui, sans-serif; margin: 0 auto; padding: 8px 12px; max-width: 520px; font-size: 16px; line-height: 1.3; }
-    h2 { font-size: 30px; font-weight: 800; margin: 0; }
-    label, .lbl { display: block; margin: 4px 0 1px; font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    input, select, textarea, button { font-size: 16px; width: 100%; box-sizing: border-box; padding: 7px; }
-    button { margin-top: 8px; background: #fff; color: #000; border: 2px solid #000; border-radius: 8px; }
-    input, select, textarea { background: #fff; color: #000; border: 1px solid #000; border-radius: 6px; }
-    /* Mindestens 44 px hohe Tippflächen überall */
+    /* ------------------------------------------------------------------
+       Ziel: jeder Schritt passt in den Handy-Viewport (Referenz iPhone 17).
+       Gelb = gute Laune. Clean und freundlich: eine klare Hauptaktion pro
+       Bildschirm (.primary), alles andere tritt zurück.
+       Einheitliche Schriftgrößen: nur die Stufen unten verwenden.
+       ------------------------------------------------------------------ */
+    :root {
+      --bg: #ffd93b; --ink: #1d1d1b; --muted: #4a4a40; --accent: #c2410c; --mark: #ff8c42;
+      --fs-xs: 12px;   /* Mini-Labels in Großbuchstaben */
+      --fs-s: 14px;    /* Hinweise, Fehler, Zweitinfos */
+      --fs-m: 17px;    /* Fließtext, Knöpfe, Schritte */
+      --fs-l: 20px;    /* Seitentitel, Kategorien, Zwischenüberschriften */
+      --fs-xl: 26px;   /* wichtige Werte: Chips, aktueller Schritt, Kacheln */
+      --fs-display: 88px; /* Timer */
+      --gap: 12px;
+    }
+    html { background: var(--bg); }
+    body { font-family: system-ui, -apple-system, sans-serif; margin: 0 auto; padding: 12px 16px; max-width: 520px; font-size: var(--fs-m); line-height: 1.35; color: var(--ink); -webkit-font-smoothing: antialiased; }
+    p { margin: 0; }
+    label, .lbl { display: block; margin: 8px 0 4px; font-size: var(--fs-s); }
+    input, select, textarea, button { font: inherit; font-size: var(--fs-m); width: 100%; box-sizing: border-box; padding: 8px 10px; color: var(--ink); }
+    /* Mindestens 44 px hohe Tippflächen */
     input, select, button { min-height: 44px; }
-    .hint { font-size: 13px; color: #333; margin: 2px 0 0; }
+    input, select, textarea { background: rgba(255,255,255,.55); border: 1px solid var(--ink); border-radius: 6px; }
+    button { margin-top: 8px; background: transparent; border: 1px solid var(--ink); border-radius: 6px; }
+    button:active { background: rgba(0,0,0,.06); }
+    button.primary { background: var(--ink); color: var(--bg); font-weight: 700; }
+    .hint { font-size: var(--fs-s); color: var(--muted); }
+    .err { font-size: var(--fs-s); color: var(--accent); font-weight: 600; margin-top: 4px; }
     .row { display: flex; gap: 8px; }
     .row > * { flex: 1; min-width: 0; }
-    .row > .wide { flex: 2; }
-    .bar { display: flex; flex-direction: column; align-items: flex-start; margin-bottom: 4px; }
-    /* Zurück: klein und dezent, Tippfläche bleibt 44 px hoch */
-    .bar button { width: auto; margin: 0 0 0 -8px; padding: 0 8px; font-size: 14px; border: 0; background: transparent; color: #333; }
-    .out { padding: 7px 0; font-weight: 700; }
-    .stepper { display: flex; }
-    .stepper button { width: 44px; flex: none; margin: 0; padding: 0; font-size: 22px; font-weight: 700; }
-    .stepper input { flex: 1; min-width: 0; text-align: center; -moz-appearance: textfield; }
-    .stepper input::-webkit-inner-spin-button, .stepper input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
-    .big { font-size: 84px; line-height: 1; margin-top: 16px !important; font-weight: 700; text-align: center; margin: 0; font-variant-numeric: tabular-nums; }
-    #now-box { text-align: center; margin: 20px 0 6px; }
-    #now-text { font-size: 22px; font-weight: 700; min-height: 1.3em; }
-    #now-target { font-size: 48px; font-weight: 700; line-height: 1.1; min-height: 1.1em; font-variant-numeric: tabular-nums; }
-    #now-note { font-size: 16px; min-height: 1.3em; }
-    #now-next { font-size: 15px; min-height: 1.3em; font-variant-numeric: tabular-nums; }
-    #now-bar { height: 14px; border: 2px solid #000; border-radius: 8px; background: #fff; overflow: hidden; margin: 14px 0 4px; }
-    #now-fill { height: 100%; width: 0; background: #000; transition: width .25s linear; }
-    #stop-confirm p { margin: 0 0 4px; font-weight: 700; }
-    #stop-confirm button { margin: 0 0 8px; }
-    .thumb { position: fixed; left: 0; right: 0; bottom: 0; padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); background: #ffd93b; max-width: 520px; margin: 0 auto; box-sizing: border-box; }
-    .thumb button { margin: 0; min-height: 72px; font-size: 22px; font-weight: 700; }
-    #view-timer { padding-bottom: 96px; }
-    /* Schritte ohne Kasten; der aktuelle ist fett mit schwarzem Punkt links */
-    #steps { margin-top: 20px; }
-    .step { position: relative; padding: 5px 0 5px 20px; font-size: 16px; }
-    .step.current { font-weight: 800; }
-    .step.current::before { content: ''; position: absolute; left: 4px; top: 50%; width: 9px; height: 9px; margin-top: -4.5px; border-radius: 50%; background: #000; }
-    .step.done { color: #6b5a12; }
-    /* Bewertung per Slider: große Daumen-Fläche, Wert rechts groß */
-    .srow { display: flex; align-items: center; gap: 8px; margin: 2px 0; }
-    .srow > label { width: 82px; flex: none; margin: 0; font-size: 14px; }
-    .srow > output { width: 36px; flex: none; text-align: right; font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
-    .slider { flex: 1; min-width: 0; height: 44px; margin: 0; padding: 0; accent-color: #000; }
-    .slider::-webkit-slider-thumb { width: 32px; height: 32px; }
-    .entry { border: 1px solid #000; background: #fff; padding: 6px 8px; margin: 6px 0; font-size: 14px; }
-    .entry button { width: auto; padding: 4px 12px; font-size: 16px; margin: 6px 6px 0 0; }
-    /* Refine: gegenüber der letzten Brühung geändert */
-    .changed { background: #ff8c42 !important; }
-    #refine-changes { font-weight: 600; color: #000; }
-    /* Startseite: gleich große Kacheln, max. 4 pro Reihe */
-    .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(130px, calc(25% - 9px)), 1fr)); gap: 8px; }
-    .tile { margin: 0; aspect-ratio: 1; font-size: 22px; font-weight: 800; line-height: 1.15; border-width: 3px; border-radius: 16px; padding: 8px; overflow-wrap: break-word; hyphens: auto; }
-    .small-btn { width: auto; min-height: 44px; font-size: 14px; border-width: 1px; margin-top: 24px; display: block; }
-    /* Rezeptkarte (Setup) */
-    .bean-input { font-size: 24px; font-weight: 700; border: 0; border-bottom: 3px solid #000; border-radius: 0; background: transparent; padding: 6px 2px; margin: 4px 0 8px; }
+
+    /* Kopfzeile: dezenter Zurück-Link, darunter der Seitentitel "STEP 1 | SETUP" */
+    .bar { display: flex; flex-direction: column; align-items: flex-start; margin-bottom: 16px; }
+    .bar button { width: auto; margin: 0 0 0 -8px; padding: 0 8px; font-size: var(--fs-s); border: 0; color: var(--muted); }
+    .kicker { margin: 4px 0 0; font-size: var(--fs-l); font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+    .kicker span { color: var(--accent); }
+    h2 { margin: 0; font-size: var(--fs-xl); font-weight: 800; letter-spacing: -0.02em; }
+
+    /* Startseite: "New bean" auf halber Höhe (Daumen), Import unten mittig */
+    #view-home { padding-bottom: 80px; }
+    .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(130px, calc(25% - 9px)), 1fr)); gap: var(--gap); margin-top: 38vh; }
+    .tile { margin: 0; aspect-ratio: 1; font-size: var(--fs-xl); font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; border-radius: 10px; padding: 8px; overflow-wrap: break-word; hyphens: auto; }
+    .tile.primary { font-weight: 800; }
+    .small-btn { position: fixed; left: 50%; bottom: calc(12px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: auto; margin: 0; border: 0; font-size: var(--fs-s); text-decoration: underline; color: var(--muted); white-space: nowrap; }
+    #import-msg { margin-top: var(--gap); text-align: center; }
+
+    /* Bohnen-Seite */
+    #view-bean > button { margin-top: 10px; }
+    #btn-bean-delete { border-color: rgba(0,0,0,.35); color: var(--muted); }
+    .entry { border-top: 1px solid rgba(0,0,0,.25); padding: 12px 0; margin-top: 16px; font-size: var(--fs-s); }
+    .entry strong { font-size: var(--fs-m); }
+    .entry button { width: auto; padding: 4px 12px; font-size: var(--fs-s); margin: 8px 8px 0 0; }
+
+    /* Setup als Rezeptkarte */
+    .bean-input { font-size: var(--fs-xl); font-weight: 800; letter-spacing: -0.02em; border: 0; border-bottom: 1px solid var(--ink); border-radius: 0; background: transparent; padding: 6px 2px; margin: 0; }
     .bean-input:read-only { border-bottom-color: transparent; }
-    .card { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .card-small { grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 8px; }
-    .chip { margin: 0; min-height: 58px; padding: 6px 10px; text-align: left; display: flex; flex-direction: column; justify-content: center; border-radius: 14px; }
-    .chip .cl { font-size: 13px; }
-    .chip .cv { font-size: 22px; font-weight: 800; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .chip.span2 { grid-column: span 2; }
-    .card-small .chip { min-height: 48px; padding: 4px 6px; border-width: 1px; border-radius: 10px; }
-    .card-small .chip .cl { font-size: 11px; }
-    .card-small .chip .cv { font-size: 14px; font-weight: 600; }
-    .chip.missing { border-style: dashed; }
-    .go { min-height: 56px; font-size: 20px; font-weight: 700; margin-top: 10px; }
+    #err-bean { margin-bottom: 4px; }
+    #refine-changes { font-size: var(--fs-s); font-weight: 600; margin: -8px 0 8px; }
+    .card { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap); }
+    .card-small { grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 14px 0; }
+    .chip-wrap.span2 { grid-column: span 2; }
+    .chip { margin: 0; min-height: 78px; padding: 8px 12px; text-align: left; display: flex; flex-direction: column; justify-content: center; border-radius: 10px; }
+    .chip .cl { font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .06em; }
+    .chip .cv { font-size: var(--fs-xl); font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .card-small .chip { min-height: 56px; padding: 4px 6px; border-radius: 8px; }
+    .card-small .chip .cv { font-size: var(--fs-s); font-weight: 400; letter-spacing: 0; }
+    .changed { background: var(--mark) !important; }
+    .go { min-height: 60px; font-size: var(--fs-l); margin-top: 18px; }
     #sheet { position: fixed; inset: 0; background: rgba(0,0,0,.35); display: flex; align-items: flex-end; z-index: 10; }
-    .sheet-panel { background: #ffd93b; width: 100%; max-width: 520px; margin: 0 auto; padding: 12px 12px calc(12px + env(safe-area-inset-bottom)); box-sizing: border-box; border-top: 3px solid #000; border-radius: 16px 16px 0 0; }
-    #sheet-label { font-size: 20px; font-weight: 800; margin: 0 0 8px; }
-    .sheet-num { display: flex; gap: 8px; align-items: stretch; }
-    .sheet-num button { width: 80px; flex: none; margin: 0; font-size: 36px; font-weight: 800; min-height: 80px; }
-    .sheet-num input { flex: 1; min-width: 0; text-align: center; font-size: 40px; font-weight: 800; -moz-appearance: textfield; }
+    .sheet-panel { background: var(--bg); width: 100%; max-width: 520px; margin: 0 auto; padding: 16px 16px calc(16px + env(safe-area-inset-bottom)); box-sizing: border-box; border-top: 1px solid var(--ink); border-radius: 14px 14px 0 0; }
+    #sheet-label { font-size: var(--fs-l); font-weight: 800; margin: 0 0 12px; }
+    .sheet-num { display: flex; gap: 8px; align-items: center; }
+    .sheet-num button { width: 80px; flex: none; margin: 0; font-size: var(--fs-xl); min-height: 80px; }
+    .sheet-num input { flex: 1; min-width: 0; text-align: center; font-size: 40px; font-weight: 800; background: transparent; border: 0; border-bottom: 1px solid var(--ink); border-radius: 0; -moz-appearance: textfield; }
+    .sheet-num .unit { font-size: var(--fs-xl); font-weight: 700; }
     .sheet-num input::-webkit-inner-spin-button, .sheet-num input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
     .sheet-opts { max-height: 55vh; overflow-y: auto; }
-    .sheet-opts button { min-height: 52px; font-size: 18px; margin: 0 0 6px; }
-    .sheet-opts button.sel { font-weight: 800; border-width: 4px; }
-    /* ------------------------------------------------------------------
-       Look: clean und freundlich. Eine klare Hauptaktion pro Bildschirm
-       (.primary, schwarz gefüllt), alles andere tritt zurück: dünne Rahmen,
-       leichter Fließtext, fette eng gesetzte Überschriften, viel Luft.
-       ------------------------------------------------------------------ */
-    body { color: #1d1d1b; font-weight: 400; -webkit-font-smoothing: antialiased; }
-    h2, .big, #now-target, .tile, .chip .cv, .eb-title { letter-spacing: -0.03em; }
-    h2 { font-size: 34px; line-height: 1.05; }
-    .kicker { margin: 6px 0 2px; font-size: 12px; font-weight: 400; letter-spacing: .08em; text-transform: uppercase; color: #1d1d1b; }
-    .kicker span { color: #c2410c; }
-    label, .lbl { font-weight: 400; }
-    button { background: transparent; color: #1d1d1b; border: 1px solid #1d1d1b; border-radius: 6px; font-weight: 400; }
-    button:active { background: rgba(0,0,0,.06); }
-    button.primary { background: #1d1d1b; color: #ffd93b; border-color: #1d1d1b; font-weight: 700; }
-    button.primary:active { background: #000; }
-    input, select, textarea { background: rgba(255,255,255,.55); border: 1px solid #1d1d1b; border-radius: 6px; }
-    .hint { color: #4a4a40; font-weight: 300; }
-    #refine-changes { font-weight: 600; }
-    /* Startseite */
-    .tile { border-width: 1px; border-radius: 10px; font-weight: 700; }
-    .tile.primary { font-weight: 800; }
-    .small-btn { border: 0; text-decoration: underline; padding-left: 0; font-weight: 300; }
-    /* Setup */
-    .bean-input { font-size: 28px; font-weight: 800; letter-spacing: -0.02em; border-bottom: 1px solid #1d1d1b; background: transparent; }
-    .chip { border-radius: 10px; }
-    .chip .cl { font-weight: 300; text-transform: uppercase; letter-spacing: .06em; font-size: 11px; }
-    .card-small .chip { border-radius: 8px; }
-    .card-small .chip .cl { font-size: 10px; }
-    .card-small .chip .cv { font-weight: 400; }
-    .changed { background: #ff8c42 !important; border-color: #1d1d1b; }
-    .sheet-panel { border-top: 1px solid #1d1d1b; border-radius: 14px 14px 0 0; }
-    #sheet-label { font-size: 24px; letter-spacing: -0.02em; }
-    .sheet-num button { font-weight: 300; }
-    .sheet-num input { background: transparent; border: 0; border-bottom: 1px solid #1d1d1b; border-radius: 0; letter-spacing: -0.03em; }
-    .sheet-opts button.sel { border-width: 1px; background: #1d1d1b; color: #ffd93b; font-weight: 700; }
+    .sheet-opts button { min-height: 52px; margin: 0 0 8px; }
+    .sheet-opts button.sel { background: var(--ink); color: var(--bg); font-weight: 700; }
+    #sheet-text { margin-top: 4px; }
+
     /* Timer */
-    .big { font-weight: 800; }
-    #now-text { font-weight: 600; }
-    #now-target { font-weight: 800; }
-    #now-note, #now-next { font-weight: 300; }
-    #now-bar { height: 4px; border: 0; border-radius: 2px; background: rgba(0,0,0,.15); }
-    #now-fill { background: #1d1d1b; }
-    .step { font-weight: 300; }
+    #view-timer { padding-bottom: 104px; }
+    .big { margin: 8px 0 0; font-size: var(--fs-display); font-weight: 800; letter-spacing: -0.03em; line-height: 1; text-align: center; font-variant-numeric: tabular-nums; }
+    #now-box { text-align: center; margin: 20px 0 0; }
+    #now-text { font-size: min(var(--fs-xl), 5.6vw); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 800; letter-spacing: -0.02em; min-height: 1.3em; font-variant-numeric: tabular-nums; }
+    #now-note { font-size: var(--fs-m); min-height: 1.35em; color: var(--muted); }
+    #now-bar { height: 4px; border-radius: 2px; background: rgba(0,0,0,.15); overflow: hidden; margin: 14px 0 6px; }
+    #now-fill { height: 100%; width: 0; background: var(--ink); transition: width .25s linear; }
+    #now-next { font-size: var(--fs-s); color: var(--muted); font-variant-numeric: tabular-nums; }
+    /* Schritte ohne Kasten; der aktuelle ist fett mit schwarzem Punkt links */
+    #steps { margin-top: 24px; }
+    .step { position: relative; padding: 6px 0 6px 20px; font-size: var(--fs-m); }
     .step.current { font-weight: 700; }
+    .step.current::before { content: ''; position: absolute; left: 4px; top: 50%; width: 9px; height: 9px; margin-top: -4.5px; border-radius: 50%; background: var(--ink); }
     .step.done { color: rgba(29,29,27,.45); }
-    /* Bewertung: schlanker Slider mit rundem grauem Griff */
-    .slider { -webkit-appearance: none; appearance: none; background: transparent; border: 0; border-radius: 0; }
-    .slider::-webkit-slider-runnable-track { height: 1px; background: #1d1d1b; }
-    .slider::-moz-range-track { height: 1px; background: #1d1d1b; }
+    .thumb { position: fixed; left: 0; right: 0; bottom: 0; padding: 8px 16px calc(12px + env(safe-area-inset-bottom)); background: var(--bg); max-width: 520px; margin: 0 auto; box-sizing: border-box; }
+    .thumb button { margin: 0; min-height: 72px; font-size: var(--fs-xl); }
+    #cancel-confirm { margin-bottom: 12px; }
+    #cancel-confirm p { font-weight: 700; margin-bottom: 4px; }
+    /* Zentriertes Overlay über den ganzen Bildschirm */
+    .overlay { position: fixed; inset: 0; z-index: 20; background: rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; padding: 24px; }
+    .overlay-box { background: var(--bg); border-radius: 14px; padding: 24px 20px; width: 100%; max-width: 360px; box-sizing: border-box; text-align: center; }
+    .overlay-title { font-size: var(--fs-xl); font-weight: 800; letter-spacing: -0.02em; margin-bottom: 6px; }
+    .overlay-box button { min-height: 56px; margin-top: 12px; }
+
+    /* Ergebnis: mehr Luft, große Kategorien, schlanke Slider */
+    #view-result { padding-top: 24px; }
+    #view-result .bar { margin-bottom: 32px; }
+    #result-last { margin: -12px 0 16px; }
+    #view-result label { font-size: var(--fs-l); margin: 0 0 6px; }
+    #drawdown { font-size: var(--fs-l); min-height: 52px; margin-bottom: 20px; }
+    .srow { display: flex; align-items: center; gap: 10px; margin: 26px 0; }
+    .srow > label { width: 116px; flex: none; margin: 0 !important; }
+    .srow > output { width: 36px; flex: none; text-align: right; font-size: var(--fs-xl); font-weight: 800; font-variant-numeric: tabular-nums; }
+    .slider { flex: 1; min-width: 0; height: 48px; margin: 0; padding: 0; -webkit-appearance: none; appearance: none; background: transparent; border: 0; border-radius: 0; }
+    .slider::-webkit-slider-runnable-track { height: 1px; background: var(--ink); }
+    .slider::-moz-range-track { height: 1px; background: var(--ink); }
     .slider::-webkit-slider-thumb { -webkit-appearance: none; width: 30px; height: 30px; margin-top: -15px; border-radius: 50%; background: #6b6b66; border: 0; }
     .slider::-moz-range-thumb { width: 30px; height: 30px; border-radius: 50%; background: #6b6b66; border: 0; }
-    .srow > label { font-weight: 400; }
-    .srow > output { font-weight: 800; letter-spacing: -0.03em; }
     .srow.changed { background: transparent !important; }
-    .srow.changed > output, .srow.changed > label { color: #c2410c; }
-    .srow.changed .slider::-webkit-slider-thumb { background: #ff8c42; }
-    .srow.changed .slider::-moz-range-thumb { background: #ff8c42; }
-    /* Bohnen-Seite: Einträge ohne Kasten, nur feine Trennlinie */
-    .entry { background: transparent; border: 0; border-top: 1px solid rgba(0,0,0,.25); border-radius: 0; padding-left: 0; padding-right: 0; font-weight: 300; }
-    .entry strong { font-weight: 700; }
-    #btn-bean-delete { border-color: rgba(0,0,0,.35); color: #4a4a40; }
-    /* Große Handys (Referenz iPhone 17, 402 × 874): mehr Luft, größere Flächen.
-       Kleine Handys behalten die kompakten Maße, damit jeder Schritt in den Viewport passt. */
-    @media (min-height: 750px) {
-      body { padding: 12px 16px; }
-      h2 { margin-bottom: 12px; font-size: 40px; }
-      .kicker { margin-top: 10px; }
-      .tiles { gap: 12px; }
-      .tile { font-size: 26px; }
-      .bean-input { margin: 8px 0 14px; }
-      .card { gap: 12px; }
-      .card-small { gap: 8px; margin-bottom: 14px; }
-      .chip { min-height: 78px; padding: 8px 12px; }
-      .chip .cl { font-size: 14px; }
-      .chip .cv { font-size: 24px; }
-      .card-small .chip { min-height: 56px; }
-      .card-small .chip .cv { font-size: 15px; }
-      .go { min-height: 64px; margin-top: 18px; }
-      #view-bean button, #view-result button[type=submit] { min-height: 56px; font-size: 18px; margin-top: 12px; }
-      .entry { padding: 10px 12px; margin: 12px 0; font-size: 15px; }
-      #view-result label { margin-top: 12px; }
-      .srow { margin: 12px 0; }
-      .srow > label { width: 104px; margin: 0 !important; font-size: 16px; }
-      .slider { height: 52px; }
-      #drawdown { min-height: 52px; font-size: 20px; }
-      #note { min-height: 96px; }
-      .step { padding: 7px 0 7px 20px; font-size: 17px; }
+    .srow.changed > output, .srow.changed > label { color: var(--accent); }
+    .srow.changed .slider::-webkit-slider-thumb { background: var(--mark); }
+    .srow.changed .slider::-moz-range-thumb { background: var(--mark); }
+    #note-label { margin-top: 32px !important; }
+    #note { min-height: 88px; }
+
+    /* Kleine Handys (z. B. iPhone SE): kompakter, damit jeder Schritt passt */
+    @media (max-height: 700px) {
+      :root { --fs-xl: 22px; --fs-display: 68px; --gap: 8px; }
+      body { padding: 8px 12px; }
+      .bar { margin-bottom: 8px; }
+      .chip { min-height: 58px; padding: 6px 10px; }
+      .card-small .chip { min-height: 46px; }
+      .card-small { margin: 8px 0; }
+      .go { min-height: 52px; margin-top: 10px; }
+      #now-box { margin-top: 10px; }
+      #steps { margin-top: 12px; }
+      .step { padding: 3px 0 3px 20px; font-size: var(--fs-s); }
+      .thumb button { min-height: 60px; }
+      #view-timer { padding-bottom: 84px; }
+      #view-result { padding-top: 0; }
+      #view-result .bar { margin-bottom: 8px; }
+      #drawdown { margin-bottom: 4px; min-height: 44px; font-size: var(--fs-m); }
+      #view-result label { font-size: var(--fs-m); }
+      .slider { height: 44px; }
+      .srow { margin: 4px 0; }
+      #note-label { margin-top: 8px !important; }
+      #note { min-height: 56px; }
     }
     [hidden] { display: none !important; }
   </style>
@@ -190,7 +173,7 @@
 
   <!-- Bohnen-Seite: alle Brühungen einer Bohne -->
   <section id="view-bean" hidden>
-    <div class="bar"><button id="btn-bean-back" type="button">← Start</button><p class="kicker">Bean</p><h2 id="bean-title"></h2></div>
+    <div class="bar"><button id="btn-bean-back" type="button">← Home</button><p class="kicker">Bean</p><h2 id="bean-title"></h2></div>
     <button id="btn-bean-refine" class="primary" type="button">Refine last brew</button>
     <button id="btn-bean-export" type="button">Export this bean as file</button>
     <p id="export-msg" class="hint" hidden></p>
@@ -205,11 +188,12 @@
 
   <!-- Schritt 1: Setup -->
   <section id="view-setup" hidden>
-    <div class="bar"><button id="btn-back-home" type="button">← Start</button><p class="kicker"><span>Step 1</span> | Setup</p><h2>Setup</h2></div>
+    <div class="bar"><button id="btn-back-home" type="button">← Home</button><h2 class="kicker"><span>Step 1</span> | Setup</h2></div>
     <p id="refine-info" class="hint" hidden></p>
     <p id="refine-changes" class="hint" hidden></p>
     <form id="setup-form" novalidate>
-      <input id="bean" class="bean-input" type="text" required placeholder="Which bean? e.g. Guji" aria-label="Bean">
+      <input id="bean" class="bean-input" type="text" required placeholder="Bean Name" aria-label="Bean Name">
+      <p id="err-bean" class="err" hidden>Please enter a bean name.</p>
 
       <!-- Rezeptkarte: jeder Wert ist ein Chip; Antippen öffnet unten einen großen Regler.
            Die eigentlichen Felder bleiben unsichtbar als Datenquelle. -->
@@ -223,7 +207,7 @@
         </div>
         <div>
           <label for="altitude">Altitude</label>
-          <input id="altitude" type="text" placeholder="optional, e.g. 1900 m">
+          <input id="altitude" type="number" inputmode="numeric" min="0" step="1" placeholder="optional, m">
         </div>
       </div>
 
@@ -290,7 +274,6 @@
       </div>
 
       </div>
-      <p id="setup-msg" class="hint" hidden></p>
       <button type="submit" class="go primary">Continue to timer</button>
     </form>
     <!-- Regler für einen Wert der Rezeptkarte -->
@@ -305,7 +288,7 @@
 
   <!-- Schritt 2: Rezept-Timer -->
   <section id="view-timer" hidden>
-    <div class="bar"><button id="btn-back-setup" type="button">← Setup</button><p class="kicker"><span>Step 2</span> | Timer</p><h2>Timer</h2></div>
+    <div class="bar"><button id="btn-back-setup" type="button">← Setup</button><h2 class="kicker"><span>Step 2</span> | Timer</h2></div>
     <!-- Rückfrage, damit ein laufender Timer nicht aus Versehen verloren geht -->
     <div id="cancel-confirm" hidden>
       <p>Cancel this brew? The running timer will be lost.</p>
@@ -315,7 +298,6 @@
     <!-- Aktueller Schritt groß, damit er aus etwa einem Meter lesbar ist -->
     <div id="now-box">
       <div id="now-text"></div>
-      <div id="now-target"></div>
       <div id="now-note"></div>
       <div id="now-bar"><div id="now-fill"></div></div>
       <div id="now-next"></div>
@@ -324,17 +306,22 @@
     <!-- Start/Stopp unten im Daumenbereich -->
     <div class="thumb">
       <button id="btn-start" class="primary" type="button">Start</button>
-      <div id="stop-confirm" hidden>
-        <p>Not draining yet. Stop the timer anyway?</p>
-        <div class="row"><button id="btn-stop-yes" type="button">Yes, stop</button><button id="btn-stop-no" type="button">Keep brewing</button></div>
-      </div>
       <button id="btn-stop" class="primary" type="button" hidden>Stop</button>
+    </div>
+    <!-- Stopp vor der Ablaufphase: zentriertes Overlay über den ganzen Bildschirm -->
+    <div id="stop-confirm" class="overlay" hidden>
+      <div class="overlay-box">
+        <p class="overlay-title">Not draining yet</p>
+        <p>Stop the timer anyway?</p>
+        <button id="btn-stop-no" class="primary" type="button">Keep brewing</button>
+        <button id="btn-stop-yes" type="button">Yes, stop</button>
+      </div>
     </div>
   </section>
 
   <!-- Schritt 3: Ergebnis -->
   <section id="view-result" hidden>
-    <div class="bar"><p class="kicker"><span>Step 3</span> | Result</p><h2>Result</h2></div>
+    <div class="bar"><h2 class="kicker"><span>Step 3</span> | Result</h2></div>
     <p id="result-last" class="hint" hidden>Ratings start at your last brew. Changed ratings are highlighted.</p>
     <form id="result-form">
       <label for="drawdown">Total brew time (m:ss)</label>
@@ -346,7 +333,7 @@
       <div class="srow"><label for="r-bitterness">Bitterness</label><input class="slider" id="r-bitterness" type="range" min="1" max="5" step="1"><output id="o-bitterness"></output></div>
       <div class="srow"><label for="r-body">Body</label><input class="slider" id="r-body" type="range" min="1" max="5" step="1"><output id="o-body"></output></div>
 
-      <label for="note">Notes</label>
+      <label id="note-label" for="note">Notes</label>
       <textarea id="note" rows="2"></textarea>
 
       <button type="submit" class="go primary">Save brew</button>

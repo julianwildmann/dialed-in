@@ -70,8 +70,13 @@ function stepTitle(st) {
   return st.text.replace(/\s+\d+$/, '');
 }
 
+// Vollständige Beschreibung für die Schrittliste, z. B.
+// "Small pour for sweetness: pour to 53 g", "Bloom: pour to 60 g, swirl", "Pour to 128 g"
 function stepLabel(st) {
-  return stepTitle(st) + (st.target != null ? `: ${st.target} g` : '') + (st.note ? ` · ${st.note}` : '');
+  const t = stepTitle(st);
+  const pour = st.target != null ? `pour to ${st.target} g` : '';
+  const main = !pour ? t : t === 'Pour' ? `Pour to ${st.target} g` : `${t}: ${pour}`;
+  return main + (st.note ? `, ${st.note}` : '');
 }
 
 const STORAGE_KEY = 'dialedIn.brews.v1';
@@ -143,6 +148,8 @@ const BEAN_INFO = ['origin', 'altitude', 'process', 'roast'];
 
 function setBeanInfo(s) {
   for (const f of BEAN_INFO) $(f).value = (s && s[f]) || '';
+  // Höhe ist eine Zahl (Keypad); ältere Einträge wie "1900 m" auf die Zahl kürzen
+  $('altitude').value = String((s && s.altitude) || '').replace(/[^\d]/g, '');
 }
 
 // Name einer Brühung wird automatisch aus Bohne + Rezept gebildet.
@@ -225,14 +232,10 @@ function initSetup() {
   $('setup-form').addEventListener('submit', (e) => {
     e.preventDefault();
     // Eigene Prüfung, weil die Felder hinter der Rezeptkarte unsichtbar sind
-    const missing = !$('bean').value.trim() ? 'bean' : ['dose', 'ratio', 'grind', 'temp'].find((id) => !(parseFloat($(id).value) >= 0));
-    if (missing) {
-      $('setup-msg').textContent = missing === 'bean' ? 'Which bean? Please enter a name.' : `Please set ${CHIP_BY_ID[missing].label.toLowerCase()}.`;
-      $('setup-msg').hidden = false;
-      if (missing === 'bean') $('bean').focus(); else openSheet(missing);
-      return;
-    }
-    $('setup-msg').hidden = true;
+    // Fehlende Werte: Hinweis direkt unter dem jeweiligen Feld
+    setupErrors = new Set(REQUIRED.filter((id) => !isSet(id)));
+    renderErrors();
+    if (setupErrors.size) return;
     const r = currentRecipe();
     const water = waterAmount();
     const method = $('method').value;
@@ -288,7 +291,7 @@ const CHIPS = [
   { id: 'filter', label: 'Paper', kind: 'paper' },
   { id: 'method', label: 'Brewer', kind: 'select' },
   { id: 'origin', label: 'Origin', kind: 'select', small: true },
-  { id: 'altitude', label: 'Altitude', kind: 'text', small: true },
+  { id: 'altitude', label: 'Altitude', kind: 'text', small: true, show: (v) => (/^\d+$/.test(v) ? `${v} m` : v) },
   { id: 'process', label: 'Process', kind: 'select', small: true },
   { id: 'roast', label: 'Roast', kind: 'select', small: true },
 ];
@@ -301,11 +304,26 @@ function chipValue(c) {
   return v && c.show ? c.show(v) : v;
 }
 
+// Pflichtwerte und Fehlerhinweise (erst nach "Continue", verschwinden sobald gesetzt)
+const REQUIRED = ['bean', 'dose', 'ratio', 'grind', 'temp'];
+let setupErrors = new Set();
+
+function isSet(id) {
+  return id === 'bean' ? !!$('bean').value.trim() : parseFloat($(id).value) >= 0;
+}
+
+function renderErrors() {
+  for (const id of [...setupErrors]) if (isSet(id)) setupErrors.delete(id);
+  $('err-bean').hidden = !setupErrors.has('bean');
+  renderCard();
+}
+
 function renderCard() {
   const chip = (c) => {
     const v = chipValue(c);
-    const cls = ['chip', c.cls || '', $(c.id).classList.contains('changed') ? 'changed' : '', !v && c.kind === 'number' ? 'missing' : ''].join(' ');
-    return `<button type="button" class="${cls}" data-chip="${c.id}"><span class="cl">${escapeHtml(c.label)}</span><span class="cv">${escapeHtml(v || (c.small ? '+' : c.kind === 'number' ? 'set' : '–'))}</span></button>`;
+    const cls = ['chip', $(c.id).classList.contains('changed') ? 'changed' : ''].join(' ');
+    const err = setupErrors.has(c.id) ? `<p class="err">Please set ${escapeHtml(c.label.toLowerCase())}.</p>` : '';
+    return `<div class="chip-wrap ${c.cls || ''}"><button type="button" class="${cls}" data-chip="${c.id}"><span class="cl">${escapeHtml(c.label)}</span><span class="cv">${escapeHtml(v || (c.small ? '+' : c.kind === 'number' ? 'set' : '–'))}</span></button>${err}</div>`;
   };
   // Nur neu aufbauen, wenn sich etwas geändert hat: sonst geht ein Tap verloren,
   // wenn das Bohnen-Feld beim Antippen eines Chips den Fokus verliert.
@@ -340,14 +358,16 @@ function openSheet(id) {
       `<button type="button" data-val="${escapeHtml(v)}" class="${v === $('filter').value ? 'sel' : ''}">${escapeHtml(v)}</button>`).join('') + '</div>' +
       `<input id="sheet-text" type="text" placeholder="${prev.length ? 'or type a new paper' : 'e.g. Hario tabbed'}" value="${prev.includes($('filter').value) ? '' : escapeHtml($('filter').value)}">`;
   } else {
-    body.innerHTML = `<input id="sheet-text" type="text" placeholder="e.g. 1900 m" value="${escapeHtml($(id).value)}">`;
+    // Höhe: Zahlen-Keypad statt Tastatur
+    body.innerHTML = `<div class="sheet-num"><input id="sheet-text" type="number" inputmode="numeric" min="0" step="1" placeholder="e.g. 1900" value="${escapeHtml($(id).value)}"><span class="unit">m</span></div>`;
   }
+  // Auswahllisten schließen beim Antippen einer Option, daher dort kein "Done"
+  $('sheet-done').hidden = c.kind === 'select';
   $('sheet').hidden = false;
 }
 
 function closeSheet() {
   $('sheet').hidden = true;
-  $('setup-msg').hidden = true;
   sheetChip = null;
   markChanges();
 }
@@ -450,7 +470,7 @@ function markChanges() {
     $(id).classList.toggle('changed', changed);
     if (id === 'filter') $('filter-pick').classList.toggle('changed', changed);
   }
-  renderCard();
+  renderErrors();
   if (!before) return;
   const diff = diffSetup(before, now);
   const n = diff.length;
@@ -478,6 +498,7 @@ function startNew() {
   setBeanInfo(null);
   $('refine-info').hidden = true;
   $('refine-changes').hidden = true;
+  setupErrors = new Set();
   markChanges();
   showView('setup');
 }
@@ -506,6 +527,7 @@ function startRefine(id) {
   $('refine-info').textContent = `Refining your brew from ${fmtDay(parent.createdAt)}. Change one variable.`;
   $('refine-info').hidden = true;
   $('refine-changes').hidden = false;
+  setupErrors = new Set();
   markChanges();
   showView('setup');
 }
@@ -753,15 +775,13 @@ function showNow(sec) {
   if (idx < steps.length) {
     const st = steps[idx];
     const next = steps[idx + 1];
-    $('now-text').textContent = stepTitle(st);
-    $('now-target').textContent = st.target != null ? `${st.target} g` : '';
+    $('now-text').textContent = stepTitle(st) + (st.target != null ? `: ${st.target} g` : '');
     $('now-note').textContent = st.note || '';
     from = st.at;
     to = next ? next.at : drainStart;
     $('now-next').textContent = next ? `next in ${fmtTime(Math.ceil(to - sec))}` : `drain in ${fmtTime(Math.ceil(to - sec))}`;
   } else {
     $('now-text').textContent = 'Let it drain';
-    $('now-target').textContent = '';
     $('now-note').textContent = '';
     from = drainStart;
     to = Math.max(brew.targetTime, drainStart + 1);
