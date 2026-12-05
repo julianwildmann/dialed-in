@@ -24,7 +24,29 @@ const RECIPES = [
       { at: 180, share: 1,         text: 'Pour 5' },
     ],
   },
+  {
+    id: 'v60-double-bloom',
+    name: 'V60 – Double bloom',
+    description: '20 g coffee, 300 g water (1:15), 93 °C, medium. Two short blooms, then one steady main pour. Target total time approx. 3:15.',
+    method: 'V60',
+    dose: 20,
+    ratio: 15,
+    temp: 93,
+    grindHint: 'Recipe suggests: medium',
+    targetTime: 195,
+    steps: [
+      { at: 0,   share: 40 / 300, text: 'First bloom', note: 'swirl' },
+      { at: 40,  share: 80 / 300, text: 'Second bloom', note: 'swirl' },
+      { at: 80,  share: 1,        text: 'Main pour', note: 'in one steady pour' },
+      { at: 120, share: null,     text: 'Swirl' },
+    ],
+  },
 ];
+
+// Anzeige eines Schritts; share: null bedeutet "kein Aufguss" (z. B. nur Swirl)
+function stepLabel(st) {
+  return st.text + (st.target != null ? `: pour to ${st.target} g` : '') + (st.note ? `, ${st.note}` : '');
+}
 
 const STORAGE_KEY = 'dialedIn.brews.v1';
 
@@ -185,7 +207,7 @@ function initSetup() {
         grind: $('grind').value.trim(),
         temp: parseFloat($('temp').value),
       },
-      steps: r.steps.map((s) => ({ at: s.at, target: Math.round(water * s.share), text: s.text })),
+      steps: r.steps.map((s) => ({ at: s.at, target: s.share == null ? null : Math.round(water * s.share), text: s.text, note: s.note || '' })),
       targetTime: r.targetTime,
       result: null,
     };
@@ -360,7 +382,7 @@ function renderSteps(currentIdx) {
   brew.steps.forEach((st, i) => {
     const d = document.createElement('div');
     d.className = 'step' + (i === currentIdx ? ' current' : i < currentIdx ? ' done' : '');
-    d.textContent = `${fmtTime(st.at)} ${st.text}: pour to ${st.target} g`;
+    d.textContent = `${fmtTime(st.at)} ${stepLabel(st)}`;
     box.appendChild(d);
   });
   const end = document.createElement('div');
@@ -392,7 +414,7 @@ function tick() {
     const st = brew.steps[idx];
     const next = brew.steps[idx + 1];
     const nextTxt = next ? ` · next step in ${fmtTime(next.at - sec + 1)}` : '';
-    $('current-step').textContent = `Now: pour to ${st.target} g${nextTxt}`;
+    $('current-step').textContent = `Now: ${stepLabel(st)}${nextTxt}`;
   } else {
     $('current-step').textContent = `Let it drain. Press stop when finished (target approx. ${fmtTime(brew.targetTime)}).`;
   }
@@ -555,7 +577,7 @@ function protocolText(b) {
     ...dash(d.setup),
     '',
     'Recipe steps',
-    ...b.steps.map((st) => `- ${fmtTime(st.at)} ${st.text}: pour to ${st.target} g`),
+    ...b.steps.map((st) => `- ${fmtTime(st.at)} ${stepLabel(st)}`),
     `- then let it drain, target approx. ${fmtTime(b.targetTime)}`,
     '',
     'Result',
