@@ -146,7 +146,7 @@ function showView(name) {
 // Was die Pfeile (und das Wischen) im jeweiligen Schritt tun. null = gesperrt.
 function navFor(view) {
   switch (view) {
-    case 'home': return { up: null, down: { label: 'New bean', go: startNew } };
+    case 'home': return { up: null, down: { label: 'New Bean', go: startNew } };
     case 'bean': return { up: { label: 'Home', go: goHome }, down: { label: 'Refine last brew', go: () => $('btn-bean-refine').click() } };
     case 'setup': return { up: { label: 'Home', go: goHome }, down: { label: 'Timer', go: () => $('setup-form').requestSubmit() } };
     // Timer: weiter nur über Stop (sonst endet das Brühen aus Versehen), zurück mit Rückfrage
@@ -979,6 +979,9 @@ function initScales() {
 function prepareResult(sec) {
   $('result-form').reset();
   $('drawdown').value = fmtTime(sec);
+  $('btn-add-note').hidden = false;
+  $('note-label').hidden = true;
+  $('note').hidden = true;
   const last = refineParent && refineParent.result;
   for (const [name, max] of Object.entries(SCALES)) {
     const v = last && last[name] != null ? last[name] : Math.ceil(max / 2);
@@ -1000,6 +1003,12 @@ function scaleValue(name) {
 }
 
 function initResult() {
+  $('btn-add-note').addEventListener('click', () => {
+    $('btn-add-note').hidden = true;
+    $('note-label').hidden = false;
+    $('note').hidden = false;
+    $('note').focus();
+  });
   initScales();
   $('result-form').addEventListener('submit', (e) => {
     e.preventDefault();
@@ -1081,3 +1090,4 @@ initHome();
 initTimer();
 initResult();
 renderHome();
+updateNav();

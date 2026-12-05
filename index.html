@@ -146,7 +146,8 @@
     .srow.changed > output, .srow.changed > label { color: var(--accent); }
     .srow.changed .slider::-webkit-slider-thumb { background: var(--accent); }
     .srow.changed .slider::-moz-range-thumb { background: var(--accent); }
-    #note-label { margin-top: 32px !important; }
+    .note-btn { width: auto; display: block; margin: 28px auto 0; padding: 8px 28px; font-weight: 300; }
+    #note-label { margin-top: 24px !important; }
     #note { min-height: 88px; }
 
     /* Kleine Handys (z. B. iPhone SE): kompakter, damit jeder Schritt passt */
@@ -170,6 +171,7 @@
       .slider { height: 44px; }
       .srow { margin: 4px 0; }
       #note-label { margin-top: 8px !important; }
+      .note-btn { margin-top: 10px; }
       #note { min-height: 56px; }
     }
     /* Vertikale Navigation: Pfeile oben/unten, Schritte gleiten von unten bzw. oben herein */
@@ -195,7 +197,7 @@
     <div class="home-title"><p class="ht-name">Dialed in</p><p class="ht-sub">Jeden Tag guten Kaffee</p></div>
     <!-- Kacheln im Grid, alle gleich groß: zuerst neue Bohne, dann die Bohnen (zuletzt genutzte zuerst) -->
     <div id="bean-grid" class="tiles">
-      <button id="btn-home-new" class="tile primary" type="button">New bean</button>
+      <button id="btn-home-new" class="tile primary" type="button">New Bean</button>
     </div>
     <button id="btn-import" class="small-btn" type="button">Import brews from file</button>
     <input id="import-file" type="file" accept=".json,application/json" hidden>
@@ -365,8 +367,10 @@
       <div class="srow"><label for="r-bitterness">Bitterness</label><input class="slider" id="r-bitterness" type="range" min="1" max="5" step="1"><output id="o-bitterness"></output></div>
       <div class="srow"><label for="r-body">Body</label><input class="slider" id="r-body" type="range" min="1" max="5" step="1"><output id="o-body"></output></div>
 
-      <label id="note-label" for="note">Notes</label>
-      <textarea id="note" rows="2"></textarea>
+      <!-- Notiz erst auf Wunsch: kleiner Knopf, öffnet das Textfeld -->
+      <button id="btn-add-note" class="note-btn" type="button">Add notes</button>
+      <label id="note-label" for="note" hidden>Notes</label>
+      <textarea id="note" rows="3" hidden></textarea>
 
       <button type="submit" class="go primary">Save brew</button>
     </form>
