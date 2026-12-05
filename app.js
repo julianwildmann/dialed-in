@@ -8,20 +8,20 @@
 const RECIPES = [
   {
     id: 'v60-suesse',
-    name: 'V60 – Fokus Süße (angelehnt an 4:6)',
-    description: '20 g Kaffee, 300 g Wasser (1:15), 92 °C, mittelgrob. Kleine erste Aufgüsse betonen die Süße. Ziel-Durchlaufzeit ca. 3:30.',
+    name: 'V60 – Sweetness focus (4:6 style)',
+    description: '20 g coffee, 300 g water (1:15), 92 °C, medium-coarse. Small first pours emphasise sweetness. Target total time approx. 3:30.',
     method: 'V60',
     dose: 20,
     ratio: 15,
     temp: 92,
-    grindHint: 'Rezept empfiehlt: mittelgrob',
+    grindHint: 'Recipe suggests: medium-coarse',
     targetTime: 210,
     steps: [
       { at: 0,   share: 50 / 300,  text: 'Bloom' },
-      { at: 45,  share: 120 / 300, text: '2. Aufguss' },
-      { at: 90,  share: 180 / 300, text: '3. Aufguss' },
-      { at: 135, share: 240 / 300, text: '4. Aufguss' },
-      { at: 180, share: 1,         text: '5. Aufguss' },
+      { at: 45,  share: 120 / 300, text: 'Pour 2' },
+      { at: 90,  share: 180 / 300, text: 'Pour 3' },
+      { at: 135, share: 240 / 300, text: 'Pour 4' },
+      { at: 180, share: 1,         text: 'Pour 5' },
     ],
   },
 ];
@@ -85,12 +85,12 @@ function updateFilterVisibility() {
   $('filter-wrap').hidden = $('method').value === 'Aeropress';
 }
 
-// Name wird vorgeschlagen, bis Jules ihn selbst ändert.
+// Name (Kaffee + Rezept) wird vorgeschlagen, bis Jules ihn selbst ändert.
 let nameTouched = false;
 
 function suggestedName() {
-  const bean = $('bean').value.trim() || 'Kaffee';
-  return `${bean} · ${$('method').value} · ${currentRecipe().name}`;
+  const bean = $('bean').value.trim() || 'Coffee';
+  return `${bean} · ${currentRecipe().name}`;
 }
 
 function updateName() {
@@ -118,7 +118,7 @@ function initSetup() {
     $('recipe').appendChild(o);
   }
   $('recipe').addEventListener('change', applyRecipe);
-  $('method').addEventListener('change', () => { updateFilterVisibility(); updateName(); });
+  $('method').addEventListener('change', updateFilterVisibility);
   $('bean').addEventListener('input', updateName);
   $('brew-name').addEventListener('input', () => {
     nameTouched = $('brew-name').value.trim() !== '';
@@ -172,9 +172,9 @@ let wakeLock = null;
 function prepareTimer() {
   const s = brew.setup;
   $('timer-summary').textContent =
-    `${s.method} · ${s.dose} g Kaffee · ${s.water} g Wasser (1:${s.ratio}) · ${s.temp} °C · Stufe ${s.grind}`;
+    `${s.method} · ${s.dose} g coffee · ${s.water} g water (1:${s.ratio}) · ${s.temp} °C · grind ${s.grind}`;
   $('elapsed').textContent = '0:00';
-  $('current-step').textContent = 'Bereit. Waage tarieren, dann Start.';
+  $('current-step').textContent = '';
   $('btn-start').hidden = false;
   $('btn-stop').hidden = true;
   lastStepIdx = -1;
@@ -187,13 +187,13 @@ function renderSteps(currentIdx) {
   brew.steps.forEach((st, i) => {
     const d = document.createElement('div');
     d.className = 'step' + (i === currentIdx ? ' current' : i < currentIdx ? ' done' : '');
-    d.textContent = `${fmtTime(st.at)} – ${st.text}: auf ${st.target} g gießen`;
+    d.textContent = `${fmtTime(st.at)} – ${st.text}: pour to ${st.target} g`;
     box.appendChild(d);
   });
   const end = document.createElement('div');
   const finalIdx = brew.steps.length;
   end.className = 'step' + (currentIdx === finalIdx ? ' current' : '');
-  end.textContent = `danach ablaufen lassen – Ziel ca. ${fmtTime(brew.targetTime)}`;
+  end.textContent = `then let it drain – target approx. ${fmtTime(brew.targetTime)}`;
   box.appendChild(end);
 }
 
@@ -218,10 +218,10 @@ function tick() {
   if (idx < brew.steps.length) {
     const st = brew.steps[idx];
     const next = brew.steps[idx + 1];
-    const nextTxt = next ? ` · nächster Schritt in ${fmtTime(next.at - sec + 1)}` : '';
-    $('current-step').textContent = `Jetzt: auf ${st.target} g gießen${nextTxt}`;
+    const nextTxt = next ? ` · next step in ${fmtTime(next.at - sec + 1)}` : '';
+    $('current-step').textContent = `Now: pour to ${st.target} g${nextTxt}`;
   } else {
-    $('current-step').textContent = `Ablaufen lassen. Stopp drücken, wenn durchgelaufen (Ziel ca. ${fmtTime(brew.targetTime)}).`;
+    $('current-step').textContent = `Let it drain. Press stop when finished (target approx. ${fmtTime(brew.targetTime)}).`;
   }
 }
 
@@ -297,10 +297,8 @@ function initResult() {
   buildScales();
   $('result-form').addEventListener('submit', (e) => {
     e.preventDefault();
-    const y = $('yield').value;
     brew.result = {
       drawdown: parseTime($('drawdown').value),
-      yield: y === '' ? null : parseFloat(y),
       acidity: radioValue('acidity'),
       sweetness: radioValue('sweetness'),
       bitterness: radioValue('bitterness'),
@@ -324,59 +322,76 @@ function initResult() {
 // ---------------------------------------------------------------------------
 // Liste gespeicherter Brühungen (nur zur Kontrolle, dass gespeichert wurde)
 // ---------------------------------------------------------------------------
+function fmtDay(iso) {
+  return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
+}
+
+// Detailzeilen einer Brühung, gemeinsam genutzt von Liste und Kopier-Protokoll
+function detailLines(b) {
+  const s = b.setup, r = b.result;
+  const v = (x) => (x == null || x === '' ? '–' : x);
+  return {
+    setup: [
+      `Brewer: ${s.method}`,
+      ...(s.method === 'Aeropress' ? [] : [`Filter paper: ${v(s.filter)}`]),
+      `Coffee: ${v(s.bean)}`,
+      `Dose: ${s.dose} g`,
+      `Ratio: 1:${s.ratio}`,
+      `Water: ${s.water} g`,
+      `Grind size: ${v(s.grind)}`,
+      `Water temperature: ${s.temp} °C`,
+      `Recipe: ${s.recipeName}`,
+    ],
+    result: [
+      `Total brew time: ${r.drawdown != null ? fmtTime(r.drawdown) : '–'}`,
+      `Acidity: ${v(r.acidity)}/5`,
+      `Sweetness: ${v(r.sweetness)}/5`,
+      `Bitterness: ${v(r.bitterness)}/5`,
+      `Body: ${v(r.body)}/5`,
+      `Overall: ${v(r.overall)}/10`,
+      `Notes: ${v(r.note)}`,
+    ],
+  };
+}
+
 function renderBrewList() {
   const brews = loadBrews();
   $('brew-count').textContent = brews.length;
   const box = $('brew-list');
-  if (!brews.length) { box.textContent = 'Noch keine Brühung gespeichert.'; return; }
+  if (!brews.length) { box.textContent = 'No brews saved yet.'; return; }
+  const lines = (arr) => arr.map(escapeHtml).join('<br>');
   const rows = brews.slice().reverse().map((b) => {
-    const s = b.setup, r = b.result;
-    const date = new Date(b.createdAt).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' });
-    const setup = `${s.method}${s.filter ? ' (' + s.filter + ')' : ''}, ${s.bean}, ${s.dose} g / ${s.water} g (1:${s.ratio}), Stufe ${s.grind}, ${s.temp} °C`;
-    const res = `Zeit ${r.drawdown != null ? fmtTime(r.drawdown) : '–'}, Getränk ${r.yield ?? '–'} g, ` +
-      `Säure ${r.acidity}, Süße ${r.sweetness}, Bitter ${r.bitterness}, Körper ${r.body}, Note ${r.overall}/10` +
-      (r.note ? ` – ${r.note}` : '');
-    return `<tr><td>${date}</td><td><strong>${escapeHtml(b.name || s.recipeName)}</strong><br>${escapeHtml(setup)}<br>${escapeHtml(res)}` +
-      `<br><button type="button" data-copy="${escapeHtml(b.id)}">Protokoll kopieren</button></td></tr>`;
+    const d = detailLines(b);
+    return `<tr><td>${escapeHtml(fmtDay(b.createdAt))}</td><td><strong>${escapeHtml(b.name || b.setup.recipeName)}</strong>` +
+      `<br>${lines(d.setup)}<br><br>${lines(d.result)}` +
+      `<br><button type="button" data-copy="${escapeHtml(b.id)}">Copy log</button></td></tr>`;
   });
   box.innerHTML = `<table>${rows.join('')}</table>`;
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
 // ---------------------------------------------------------------------------
 // Protokoll als Text kopieren (zum Einfügen in Claude)
 // ---------------------------------------------------------------------------
 function protocolText(b) {
-  const s = b.setup, r = b.result;
-  const date = new Date(b.createdAt).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' });
-  const v = (x) => (x == null || x === '' ? '–' : x);
+  const d = detailLines(b);
+  const dash = (arr) => arr.map((l) => '- ' + l);
   return [
-    `Brühprotokoll: ${b.name || s.recipeName}`,
-    `Datum: ${date}`,
+    `Brew log: ${b.name || b.setup.recipeName}`,
+    `Date: ${fmtDay(b.createdAt)}`,
     '',
     'Setup',
-    `- Brühmethode: ${s.method}`,
-    `- Filterpapier: ${s.method === 'Aeropress' ? 'entfällt' : v(s.filter)}`,
-    `- Kaffee: ${v(s.bean)}`,
-    `- Kaffeemenge: ${s.dose} g`,
-    `- Verhältnis: 1:${s.ratio}`,
-    `- Wassermenge: ${s.water} g`,
-    `- Mahlgrad (Stufe Handmühle): ${v(s.grind)}`,
-    `- Wassertemperatur: ${s.temp} °C`,
-    `- Rezept: ${s.recipeName}`,
+    ...dash(d.setup),
     '',
-    'Rezeptschritte',
-    ...b.steps.map((st) => `- ${fmtTime(st.at)} ${st.text}: auf ${st.target} g`),
-    `- danach ablaufen lassen, Ziel ca. ${fmtTime(b.targetTime)}`,
+    'Recipe steps',
+    ...b.steps.map((st) => `- ${fmtTime(st.at)} ${st.text}: pour to ${st.target} g`),
+    `- then let it drain, target approx. ${fmtTime(b.targetTime)}`,
     '',
-    'Ergebnis',
-    `- Durchlaufzeit: ${r.drawdown != null ? fmtTime(r.drawdown) : '–'}`,
-    `- Getränkemenge: ${r.yield != null ? r.yield + ' g' : '–'}`,
-    `- Säure: ${v(r.acidity)}/5`,
-    `- Süße: ${v(r.sweetness)}/5`,
-    `- Bitterkeit: ${v(r.bitterness)}/5`,
-    `- Körper: ${v(r.body)}/5`,
-    `- Gesamtnote: ${v(r.overall)}/10`,
-    `- Notiz: ${v(r.note)}`,
+    'Result',
+    ...dash(d.result),
   ].join('\n');
 }
 
@@ -386,7 +401,7 @@ async function copyProtocol(b, button) {
   try {
     await navigator.clipboard.writeText(text);
     const old = button.textContent;
-    button.textContent = 'Kopiert ✓';
+    button.textContent = 'Copied ✓';
     setTimeout(() => { button.textContent = old; }, 2000);
   } catch {
     // Fallback, falls der Browser die Zwischenablage blockiert
@@ -404,10 +419,6 @@ function initCopy() {
     copyProtocol(loadBrews().find((b) => b.id === id), e.target);
   });
   $('btn-copy-close').addEventListener('click', () => { $('copy-fallback').hidden = true; });
-}
-
-function escapeHtml(s) {
-  return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
 // ---------------------------------------------------------------------------

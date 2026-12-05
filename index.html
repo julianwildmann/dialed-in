@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Dialed In – Brühprotokoll</title>
+  <title>Dialed In – Brew Log</title>
   <style>
     /* Bewusst minimal: nur Lesbarkeit und Bedienbarkeit am Handy, kein Design. */
     body { font-family: system-ui, sans-serif; margin: 0 auto; padding: 12px; max-width: 520px; font-size: 17px; line-height: 1.4; }
@@ -27,17 +27,15 @@
   </style>
 </head>
 <body>
-  <h1>Dialed In</h1>
-
-  <!-- Schritt 1: Brühung anlegen -->
+  <!-- Schritt 1: Setup -->
   <section id="view-setup">
-    <h2>1. Brühung anlegen</h2>
+    <h2>Setup</h2>
     <form id="setup-form">
-      <label for="recipe">Rezept</label>
+      <label for="recipe">Recipe</label>
       <select id="recipe" required></select>
       <p class="hint" id="recipe-desc"></p>
 
-      <label for="method">Brühmethode</label>
+      <label for="method">Brewer</label>
       <select id="method" required>
         <option value="V60">V60</option>
         <option value="Switch">Switch</option>
@@ -45,98 +43,95 @@
       </select>
 
       <div id="filter-wrap">
-        <label for="filter">Filterpapier (optional)</label>
-        <input id="filter" type="text" placeholder="z. B. Hario Tabbed">
+        <label for="filter">Filter paper (optional)</label>
+        <input id="filter" type="text" placeholder="e.g. Hario Tabbed">
       </div>
 
-      <label for="bean">Kaffee (Bohne)</label>
-      <input id="bean" type="text" required placeholder="z. B. Äthiopien Guji, Rösterei X">
+      <label for="bean">Coffee (bean)</label>
+      <input id="bean" type="text" required placeholder="e.g. Ethiopia Guji, Roaster X">
 
       <div class="row">
         <div>
-          <label for="dose">Kaffeemenge (g)</label>
+          <label for="dose">Coffee (g)</label>
           <input id="dose" type="number" inputmode="decimal" min="1" step="0.1" required>
         </div>
         <div>
-          <label for="ratio">Verhältnis 1:</label>
+          <label for="ratio">Ratio 1:</label>
           <input id="ratio" type="number" inputmode="decimal" min="1" step="0.5" required>
         </div>
       </div>
-      <p class="hint">Wassermenge: <strong id="water-out">–</strong> g</p>
+      <p class="hint">Water: <strong id="water-out">–</strong> g</p>
 
-      <label for="grind">Mahlgrad (Stufe der Handmühle)</label>
+      <label for="grind">Grind size (grinder setting)</label>
       <input id="grind" type="number" inputmode="decimal" min="0" step="any" required>
       <p class="hint" id="grind-hint"></p>
 
-      <label for="temp">Wassertemperatur (°C)</label>
+      <label for="temp">Water temperature (°C)</label>
       <input id="temp" type="number" inputmode="decimal" min="50" max="100" step="0.5" required>
 
-      <label for="brew-name">Name der Brühung</label>
+      <label for="brew-name">Brew name</label>
       <input id="brew-name" type="text" required>
-      <p class="hint">Wird aus Kaffee, Brühmethode und Rezept vorgeschlagen. Du kannst ihn ändern.</p>
+      <p class="hint">Suggested from coffee and recipe. You can change it.</p>
 
-      <button type="submit">Weiter zum Timer</button>
+      <button type="submit">Continue to timer</button>
     </form>
   </section>
 
   <!-- Schritt 2: Rezept-Timer -->
   <section id="view-timer" hidden>
-    <h2>2. Timer</h2>
-    <button id="btn-back-setup" type="button">← Zurück zum Setup</button>
+    <h2>Timer</h2>
+    <button id="btn-back-setup" type="button">← Back to setup</button>
     <p id="timer-summary" class="hint"></p>
     <div class="big" id="elapsed">0:00</div>
     <p id="current-step" style="text-align:center;font-size:20px;"></p>
     <button id="btn-start" type="button">Start</button>
-    <button id="btn-stop" type="button" hidden>Stopp (Kaffee durchgelaufen)</button>
+    <button id="btn-stop" type="button" hidden>Stop (drawdown finished)</button>
     <div id="steps"></div>
   </section>
 
-  <!-- Schritt 3: Ergebnis erfassen -->
+  <!-- Schritt 3: Ergebnis -->
   <section id="view-result" hidden>
-    <h2>3. Ergebnis</h2>
+    <h2>Result</h2>
     <form id="result-form">
-      <label for="drawdown">Durchlaufzeit (m:ss)</label>
+      <label for="drawdown">Total brew time (m:ss)</label>
       <input id="drawdown" type="text" inputmode="numeric" pattern="\d{1,2}:[0-5]\d" placeholder="3:30" required>
 
-      <label for="yield">Getränkemenge (g)</label>
-      <input id="yield" type="number" inputmode="decimal" min="0" step="1">
-
-      <label>Säure</label>
+      <label>Acidity</label>
       <div class="scale" data-name="acidity" data-max="5"></div>
-      <label>Süße</label>
+      <label>Sweetness</label>
       <div class="scale" data-name="sweetness" data-max="5"></div>
-      <label>Bitterkeit</label>
+      <label>Bitterness</label>
       <div class="scale" data-name="bitterness" data-max="5"></div>
-      <label>Körper</label>
+      <label>Body</label>
       <div class="scale" data-name="body" data-max="5"></div>
-      <label>Gesamtnote</label>
+      <label>Overall</label>
       <div class="scale" data-name="overall" data-max="10"></div>
 
-      <label for="note">Notiz</label>
+      <label for="note">Notes</label>
       <textarea id="note" rows="3"></textarea>
 
-      <button type="submit">Brühung speichern</button>
+      <button type="submit">Save brew</button>
     </form>
   </section>
 
   <!-- Nach dem Speichern -->
   <section id="view-saved" hidden>
-    <h2>Gespeichert</h2>
-    <p>Die Brühung liegt nur in diesem Browser auf diesem Gerät.</p>
-    <button id="btn-copy-last" type="button">Protokoll kopieren (für Claude)</button>
-    <button id="btn-new" type="button">Neue Brühung</button>
+    <h2>Saved</h2>
+    <p>This brew is stored only in this browser on this device.</p>
+    <button id="btn-copy-last" type="button">Copy log (for Claude)</button>
+    <button id="btn-new" type="button">New brew</button>
   </section>
 
   <hr>
   <details>
-    <summary>Gespeicherte Brühungen (<span id="brew-count">0</span>)</summary>
+    <summary>Saved brews (<span id="brew-count">0</span>)</summary>
     <div id="brew-list"></div>
   </details>
 
   <div id="copy-fallback" hidden>
-    <p class="hint">Kopieren wurde vom Browser blockiert. Text unten markieren und kopieren:</p>
+    <p class="hint">Your browser blocked copying. Select the text below and copy it:</p>
     <textarea id="copy-text" rows="12" readonly></textarea>
-    <button id="btn-copy-close" type="button">Schließen</button>
+    <button id="btn-copy-close" type="button">Close</button>
   </div>
 
   <script src="app.js"></script>
