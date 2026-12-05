@@ -74,7 +74,7 @@ function stepTitle(st) {
 
 // Handlung mit Zielmenge, z. B. "Pour in circles until 120 g"
 function stepMain(st) {
-  return stepTitle(st) + (st.target != null ? ` until ${st.target} g` : '');
+  return stepTitle(st) + (st.target != null ? ` until ${st.target}\u00a0g` : '');
 }
 
 // Zusatz: Hinweis des Rezepts, beim letzten Schritt plus Ablaufen lassen
@@ -838,7 +838,9 @@ function renderSteps(currentIdx) {
   brew.steps.forEach((st, i) => {
     const d = document.createElement('div');
     d.className = 'step' + (i === cur ? ' current' : i < cur ? ' done' : '');
-    d.textContent = `${fmtTime(st.at)} ${stepLabel(st, i === n - 1, brew.targetTime)}`;
+    // Nur das Nötige: Zeit | Handlung mit Zielmenge; beim letzten Schritt das Ablaufen
+    const text = stepMain(st) + (i === n - 1 ? `, then drain (~${fmtTime(brew.targetTime)})` : '');
+    d.innerHTML = `<span class="st-time">${fmtTime(st.at)}</span><span>${escapeHtml(text)}</span>`;
     box.appendChild(d);
   });
 }
@@ -886,7 +888,7 @@ function showNow(sec) {
     $('now-note').textContent = `approx. ${fmtTime(brew.targetTime)} min`;
     from = drainStart;
     to = Math.max(brew.targetTime, drainStart + 1);
-    $('now-next').textContent = `target approx. ${fmtTime(brew.targetTime)}`;
+    $('now-next').textContent = '';
   }
   // Ladebalken: wie viel Zeit bis zum nächsten Schritt schon vergangen ist
   const frac = Math.min(1, Math.max(0, (sec - from) / (to - from)));

@@ -51,11 +51,14 @@
 
     /* Startseite: "New bean" auf halber Höhe (Daumen), Import unten mittig */
     #view-home { padding-bottom: 80px; }
-    .home-title { height: calc(50vh - 80px); display: flex; flex-direction: column; justify-content: center; }
+    .home-title { height: calc(50vh - 80px); display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; }
     .ht-name { font-size: 44px; font-weight: 800; letter-spacing: -0.03em; line-height: 1; }
     .ht-sub { font-size: var(--fs-l); font-weight: 300; margin-top: 6px; }
     /* Kleine Kacheln, bis zu 3 pro Reihe; "New bean" liegt etwa auf halber Höhe */
-    .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--gap); }
+    /* Kacheln 10 % kleiner (Grid 90 % breit), "New Bean" allein in Reihe 1 links,
+       darunter die Bohnen chronologisch (zuletzt genutzte zuerst), max. 3 pro Reihe */
+    .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--gap); width: 90%; margin: 0 auto; }
+    #btn-home-new { grid-column: 1 / -1; justify-self: start; width: calc((100% - 2 * var(--gap)) / 3); }
     .tile { margin: 0; aspect-ratio: 1; font-size: var(--fs-m); font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; border-radius: 10px; padding: 8px; overflow-wrap: break-word; hyphens: auto; }
     .tile.primary { font-weight: 800; }
     .small-btn { position: fixed; left: 50%; bottom: calc(12px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: auto; margin: 0; border: 0; font-size: var(--fs-s); text-decoration: underline; color: var(--muted); white-space: nowrap; }
@@ -105,7 +108,7 @@
 
     /* Timer */
     #view-timer { padding-bottom: 104px; }
-    .big { margin: 8px 0 0; font-size: var(--fs-display); font-weight: 800; letter-spacing: -0.03em; line-height: 1; text-align: center; font-variant-numeric: tabular-nums; }
+    .big { margin: 64px 0 0; font-size: var(--fs-display); font-weight: 800; letter-spacing: -0.03em; line-height: 1; text-align: center; font-variant-numeric: tabular-nums; }
     #now-box { text-align: center; margin: 20px 0 0; }
     #now-text { min-height: 2.5em; display: flex; align-items: center; justify-content: center; line-height: 1.2; font-size: var(--fs-xl); font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
     #now-note { font-size: var(--fs-m); min-height: 1.35em; color: var(--muted); }
@@ -114,7 +117,9 @@
     #now-next { font-size: var(--fs-s); color: var(--muted); font-variant-numeric: tabular-nums; }
     /* Schritte ohne Kasten; der aktuelle ist fett mit schwarzem Punkt links */
     #steps { margin-top: 24px; }
-    .step { position: relative; padding: 6px 0 6px 20px; font-size: var(--fs-m); }
+    /* Schrittliste: Zeit in fester Spalte (rechtsbündig, gleiche Ziffernbreite), daneben die Handlung */
+    .step { position: relative; display: grid; grid-template-columns: 3.2em 1fr; column-gap: 12px; padding: 6px 0 6px 20px; font-size: var(--fs-m); }
+    .step .st-time { text-align: right; font-variant-numeric: tabular-nums; }
     .step.current { font-weight: 700; }
     .step.current::before { content: ''; position: absolute; left: 4px; top: 50%; width: 9px; height: 9px; margin-top: -4.5px; border-radius: 50%; background: var(--ink); }
     .step.done { color: rgba(29,29,27,.45); }
@@ -146,7 +151,7 @@
     .srow.changed > output, .srow.changed > label { color: var(--accent); }
     .srow.changed .slider::-webkit-slider-thumb { background: var(--accent); }
     .srow.changed .slider::-moz-range-thumb { background: var(--accent); }
-    .note-btn { width: auto; display: block; margin: 28px auto 0; padding: 8px 28px; font-weight: 300; }
+    .note-btn { width: 100%; display: block; margin: 28px 0 0; padding: 8px 28px; font-weight: 300; }
     #note-label { margin-top: 24px !important; }
     #note { min-height: 88px; }
 
@@ -162,6 +167,7 @@
       #now-box { margin-top: 10px; }
       #steps { margin-top: 12px; }
       .step { padding: 3px 0 3px 20px; font-size: var(--fs-s); }
+      .big { margin-top: 16px; }
       .thumb button { min-height: 60px; }
       #view-timer { padding-bottom: 84px; }
       #view-result { padding-top: 0; }
@@ -358,7 +364,7 @@
     <div class="bar"><h2 class="kicker"><span>Step 3</span> | Result</h2></div>
     <p id="result-last" class="hint" hidden>Ratings start at your last brew. Changed ratings are highlighted.</p>
     <form id="result-form">
-      <label for="drawdown">Total brew time (m:ss)</label>
+      <label for="drawdown">Total brew time</label>
       <input id="drawdown" type="text" inputmode="numeric" pattern="\d{1,2}:[0-5]\d" placeholder="3:30" required>
 
       <div class="srow"><label for="r-overall">Overall</label><input class="slider" id="r-overall" type="range" min="1" max="10" step="1"><output id="o-overall"></output></div>
