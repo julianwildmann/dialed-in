@@ -31,7 +31,7 @@ const RECIPES = [
     // James Hoffmann, "The Ultimate V60 Technique"
     id: 'v60-hoffmann',
     name: 'James Hoffmann Ultimate V60',
-    description: '30 g coffee, 500 g water (approx. 1:16.7), water just off the boil (~100 °C), medium-fine. Bloom, two main pours, stir and swirl. Target total time approx. 3:30.',
+    description: '30 g coffee, 500 g water (approx. 1:16.7), 100 °C, medium-fine. Bloom, two main pours, stir and swirl. Target total time approx. 3:30.',
     brewers: ['V60'],
     dose: 30,
     ratio: 16.67,
