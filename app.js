@@ -283,13 +283,13 @@ function initSetup() {
 // unsichtbaren Formularfeldern, damit Refine, Diff und Speichern gleich bleiben.
 // ---------------------------------------------------------------------------
 const CHIPS = [
-  { id: 'recipe', label: 'Recipe', kind: 'select', cls: 'span2' },
+  { id: 'method', label: 'Brewer', kind: 'select', top: true },
+  { id: 'recipe', label: 'Recipe', kind: 'select', top: true },
   { id: 'dose', label: 'Coffee', kind: 'number', d: 1, show: (v) => `${v} g` },
   { id: 'ratio', label: 'Ratio', kind: 'number', d: 1, show: (v) => `1:${v} · ${waterAmount() ?? '–'} g` },
   { id: 'grind', label: 'Clicks', kind: 'number', d: 1, show: (v) => v },
   { id: 'temp', label: 'Temp', kind: 'number', d: 1, show: (v) => `${v} °C` },
   { id: 'filter', label: 'Paper', kind: 'paper' },
-  { id: 'method', label: 'Brewer', kind: 'select' },
   { id: 'origin', label: 'Origin', kind: 'select', small: true },
   { id: 'altitude', label: 'Altitude', kind: 'text', small: true, show: (v) => (/^\d+$/.test(v) ? `${v} m` : v) },
   { id: 'process', label: 'Process', kind: 'select', small: true },
@@ -328,7 +328,8 @@ function renderCard() {
   // Nur neu aufbauen, wenn sich etwas geändert hat: sonst geht ein Tap verloren,
   // wenn das Bohnen-Feld beim Antippen eines Chips den Fokus verliert.
   const set = (el, html) => { if (el.innerHTML !== html) el.innerHTML = html; };
-  set($('card'), CHIPS.filter((c) => !c.small && !(c.id === 'filter' && $('filter-wrap').hidden)).map(chip).join(''));
+  set($('card-top'), CHIPS.filter((c) => c.top).map(chip).join(''));
+  set($('card'), CHIPS.filter((c) => !c.small && !c.top && !(c.id === 'filter' && $('filter-wrap').hidden)).map(chip).join(''));
   set($('card-bean'), CHIPS.filter((c) => c.small).map(chip).join(''));
 }
 
@@ -349,6 +350,20 @@ function openSheet(id) {
     body.innerHTML = `<div class="sheet-num"><button type="button" data-step="-1" aria-label="less">−</button>` +
       `<input id="sheet-num" type="number" inputmode="decimal" value="${escapeHtml($(id).value)}"><button type="button" data-step="1" aria-label="more">+</button></div>` +
       (id === 'ratio' ? `<p class="hint" id="sheet-extra">Water: ${waterAmount() ?? '–'} g</p>` : '');
+  } else if (id === 'origin') {
+    // Lange Liste: nach Anfangsbuchstaben gruppiert, A–Z-Leiste am Rand springt zum Buchstaben
+    const opts = [...$(id).options];
+    const groups = new Map();
+    for (const o of opts) {
+      const k = o.value ? o.text[0].toUpperCase() : '–';
+      if (!groups.has(k)) groups.set(k, []);
+      groups.get(k).push(o);
+    }
+    body.innerHTML = '<div class="az-wrap"><div class="sheet-opts" id="az-list">' + [...groups].map(([k, os]) =>
+      `<p class="az-head" id="az-${escapeHtml(k)}">${escapeHtml(k)}</p>` + os.map((o) =>
+        `<button type="button" data-val="${escapeHtml(o.value)}" class="${o.value === $(id).value ? 'sel' : ''}">${escapeHtml(o.text)}</button>`).join('')).join('') +
+      '</div><div class="az-index">' + [...groups.keys()].filter((k) => k !== '–').map((k) =>
+        `<button type="button" data-az="${escapeHtml(k)}">${escapeHtml(k)}</button>`).join('') + '</div></div>';
   } else if (c.kind === 'select') {
     body.innerHTML = '<div class="sheet-opts">' + [...$(id).options].map((o) =>
       `<button type="button" data-val="${escapeHtml(o.value)}" class="${o.value === $(id).value ? 'sel' : ''}">${escapeHtml(o.text)}</button>`).join('') + '</div>';
@@ -373,7 +388,7 @@ function closeSheet() {
 }
 
 function initCard() {
-  $('card').addEventListener('click', (e) => { const b = e.target.closest('[data-chip]'); if (b) openSheet(b.dataset.chip); });
+  for (const id of ['card-top', 'card']) $(id).addEventListener('click', (e) => { const b = e.target.closest('[data-chip]'); if (b) openSheet(b.dataset.chip); });
   $('card-bean').addEventListener('click', (e) => { const b = e.target.closest('[data-chip]'); if (b) openSheet(b.dataset.chip); });
   $('sheet-done').addEventListener('click', closeSheet);
   // Tippen auf den abgedunkelten Bereich schließt den Regler
@@ -393,6 +408,12 @@ function initCard() {
       setField(c.id, v);
       $('sheet-num').value = v;
       if ($('sheet-extra')) $('sheet-extra').textContent = `Water: ${waterAmount() ?? '–'} g`;
+      return;
+    }
+    const az = e.target.closest('[data-az]');
+    if (az) {
+      const list = $('az-list'), head = $('az-' + az.dataset.az);
+      list.scrollTop = head.offsetTop - list.offsetTop;
       return;
     }
     const opt = e.target.closest('[data-val]');

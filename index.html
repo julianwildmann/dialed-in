@@ -75,7 +75,14 @@
     #refine-changes { font-size: var(--fs-s); font-weight: 600; color: var(--accent); margin: -8px 0 8px; }
     .card { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap); }
     .card-small { grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 14px 0; }
-    .chip-wrap.span2 { grid-column: span 2; }
+    /* Brewer vor Rezept in einer Reihe, Rezept breiter */
+    .card-top { grid-template-columns: 1fr 2fr; margin-bottom: var(--gap); }
+    /* Origin: Liste mit A–Z-Leiste am rechten Rand */
+    .az-wrap { display: flex; gap: 6px; }
+    .az-wrap .sheet-opts { flex: 1; position: relative; }
+    .az-head { font-size: var(--fs-xs); font-weight: 700; color: var(--accent); margin: 8px 0 4px; }
+    .az-index { display: flex; flex-direction: column; justify-content: space-between; max-height: 55vh; }
+    .az-index button { width: 28px; min-height: 0; flex: 1; margin: 0; padding: 0; border: 0; font-size: var(--fs-xs); font-weight: 700; color: var(--accent); }
     .chip { margin: 0; min-height: 78px; padding: 8px 12px; text-align: left; display: flex; flex-direction: column; justify-content: center; border-radius: 10px; }
     .chip .cl { font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .06em; }
     .chip .cv { font-size: var(--fs-xl); font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -208,6 +215,7 @@
       <!-- Rezeptkarte: jeder Wert ist ein Chip; Antippen öffnet unten einen großen Regler.
            Die eigentlichen Felder bleiben unsichtbar als Datenquelle. -->
       <div id="card-bean" class="card card-small"></div>
+      <div id="card-top" class="card card-top"></div>
       <div id="card" class="card"></div>
       <div id="fields" hidden>
       <div class="row">
