@@ -48,13 +48,19 @@
     /* Refine: gegenüber der letzten Brühung geändert */
     .changed { background: #ff8c42 !important; }
     #refine-changes { font-weight: 600; color: #000; }
+    .entry-big { display: flex; flex-direction: column; justify-content: center; min-height: calc(50vh - 24px); margin: 0 0 8px; border-width: 3px; border-radius: 16px; }
+    .eb-title { font-size: 34px; font-weight: 800; line-height: 1.1; }
+    .eb-sub { font-size: 17px; margin-top: 6px; }
     [hidden] { display: none !important; }
   </style>
 </head>
 <body>
   <!-- Startseite -->
   <section id="view-home">
-    <button id="btn-home-new" type="button">Start with a new bean</button>
+    <!-- Zwei große Einstiege: neue Bohne oder letzte Bohne, je ein Tap -->
+    <button id="btn-home-last" class="entry-big" type="button" hidden></button>
+    <button id="btn-home-new" class="entry-big" type="button"><span class="eb-title">New bean</span><span class="eb-sub">Start fresh</span></button>
+    <p id="other-beans-label" class="lbl" hidden>Other beans</p>
     <div id="bean-list"></div>
     <button id="btn-import" type="button">Import brews from file</button>
     <input id="import-file" type="file" accept=".json,application/json" hidden>
