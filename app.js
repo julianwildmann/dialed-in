@@ -212,7 +212,8 @@ function initSetup() {
     const water = waterAmount();
     const method = $('method').value;
     brew = {
-      id: Date.now().toString(36),
+      // Zeit + Zufall, damit IDs auch zwischen zwei Geräten eindeutig sind (wichtig für Import)
+      id: Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8),
       name: $('brew-name').value.trim(),
       createdAt: new Date().toISOString(),
       setup: {
@@ -344,6 +345,7 @@ function renderHome() {
 }
 
 function goHome() {
+  $('import-msg').hidden = true;
   renderHome();
   showView('home');
 }
@@ -353,6 +355,7 @@ function openBean(bean) {
   $('bean-title').textContent = bean;
   $('bean-delete-confirm').hidden = true;
   $('btn-bean-delete').hidden = false;
+  $('export-msg').hidden = true;
   const lines = (arr) => arr.map(escapeHtml).join('<br>');
   $('bean-brews').innerHTML = beanBrews(bean).slice().reverse().map((b) => {
     const d = detailLines(b);
@@ -367,6 +370,66 @@ function openBean(bean) {
   showView('bean');
 }
 
+// ---------------------------------------------------------------------------
+// Export / Import als Datei (zum Austausch zwischen Geräten, z. B. per AirDrop)
+// ---------------------------------------------------------------------------
+async function exportBean(bean) {
+  const data = { app: 'dialed-in', version: 1, exportedAt: new Date().toISOString(), bean, brews: beanBrews(bean) };
+  const slug = bean.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'bean';
+  const name = `dialed-in-${slug}-${new Date().toISOString().slice(0, 10)}.json`;
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const msg = $('export-msg');
+  msg.hidden = false;
+  // Handy: Teilen-Menü mit Datei, sonst normaler Download
+  try {
+    const file = new File([blob], name, { type: 'application/json' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ files: [file], title: `Dialed In – ${bean}` });
+      msg.textContent = 'Shared.';
+      return;
+    }
+  } catch (e) {
+    if (e && e.name === 'AbortError') { msg.hidden = true; return; }
+  }
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  msg.textContent = `Downloaded ${name}.`;
+}
+
+function isBrew(b) {
+  return b && typeof b.id === 'string' && b.setup && typeof b.setup === 'object' && b.result && Array.isArray(b.steps);
+}
+
+async function importFile(file) {
+  const msg = $('import-msg');
+  msg.hidden = false;
+  let incoming;
+  try {
+    const data = JSON.parse(await file.text());
+    incoming = Array.isArray(data) ? data : data.brews;
+    if (!Array.isArray(incoming)) throw new Error();
+  } catch {
+    msg.textContent = 'This file could not be read. Please choose a Dialed In export file.';
+    return;
+  }
+  const brews = loadBrews();
+  const known = new Set(brews.map((b) => b.id));
+  const fresh = incoming.filter((b) => isBrew(b) && !known.has(b.id));
+  const skipped = incoming.length - fresh.length;
+  // Chronologisch einsortieren, damit "letzte Brühung" stimmt
+  const merged = brews.concat(fresh).sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)));
+  try { saveBrews(merged); } catch { msg.textContent = 'Saving failed: storage is not available in this browser.'; return; }
+  renderHome();
+  msg.textContent = `Imported ${fresh.length} new ${fresh.length === 1 ? 'brew' : 'brews'}` +
+    (skipped ? ` (${skipped} skipped: already there or invalid).` : '.');
+}
+
 function initHome() {
   $('btn-home-new').addEventListener('click', startNew);
   $('bean-list').addEventListener('click', (e) => {
@@ -374,6 +437,13 @@ function initHome() {
     if (bean) openBean(bean);
   });
   $('btn-bean-back').addEventListener('click', goHome);
+  $('btn-bean-export').addEventListener('click', () => exportBean(currentBean));
+  $('btn-import').addEventListener('click', () => $('import-file').click());
+  $('import-file').addEventListener('change', async () => {
+    const file = $('import-file').files[0];
+    $('import-file').value = '';
+    if (file) importFile(file);
+  });
 
   // Einzelne Brühung löschen, mit Rückfrage direkt am Eintrag
   $('bean-brews').addEventListener('click', (e) => {

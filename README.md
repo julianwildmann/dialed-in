@@ -8,6 +8,10 @@ Handyoptimierte Web-App, um jede Filterkaffee-Brühung zu dokumentieren.
 2. **Timer:** zeigt die Rezeptschritte mit Zielzeit und Ziel-Wassermenge. Stopp übernimmt die Durchlaufzeit.
 3. **Ergebnis:** Durchlaufzeit, Säure/Süße/Bitterkeit/Körper (1–5), Gesamtnote (1–10), Notiz.
 
+## Austausch zwischen Geräten
+- **Export:** Auf der Bohnen-Seite „Export this bean as file“. Am Handy öffnet sich das Teilen-Menü (z. B. AirDrop), sonst wird eine JSON-Datei heruntergeladen.
+- **Import:** Auf der Startseite „Import brews from file“. Brühungen werden zusammengeführt, bereits vorhandene (gleiche ID) werden übersprungen.
+
 ## Technik
 Reines HTML + JavaScript, kein Build, keine Abhängigkeiten. Läuft statisch (z. B. GitHub Pages).
 Daten liegen ausschließlich im `localStorage` des Browsers auf dem Gerät. Kein Server, keine Cloud, kein Tracking.

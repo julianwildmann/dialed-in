@@ -40,12 +40,17 @@
   <section id="view-home">
     <button id="btn-home-new" type="button">Start with a new bean</button>
     <div id="bean-list"></div>
+    <button id="btn-import" type="button">Import brews from file</button>
+    <input id="import-file" type="file" accept=".json,application/json" hidden>
+    <p id="import-msg" class="hint" hidden></p>
   </section>
 
   <!-- Bohnen-Seite: alle Brühungen einer Bohne -->
   <section id="view-bean" hidden>
     <div class="bar"><button id="btn-bean-back" type="button">← Start</button><h2 id="bean-title"></h2></div>
     <button id="btn-bean-refine" type="button">Repeat last brew</button>
+    <button id="btn-bean-export" type="button">Export this bean as file</button>
+    <p id="export-msg" class="hint" hidden></p>
     <button id="btn-bean-delete" type="button">Delete this bean</button>
     <div id="bean-delete-confirm" hidden>
       <p id="bean-delete-text"></p>
