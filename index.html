@@ -5,25 +5,34 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Dialed In – Brew Log</title>
   <style>
-    /* Bewusst minimal: nur Lesbarkeit und Bedienbarkeit am Handy, kein Design. */
-    body { font-family: system-ui, sans-serif; margin: 0 auto; padding: 12px; max-width: 520px; font-size: 17px; line-height: 1.4; }
-    label { display: block; margin: 12px 0 4px; font-weight: 600; }
-    input, select, textarea, button { font-size: 17px; width: 100%; box-sizing: border-box; padding: 10px; }
-    button { margin-top: 16px; }
-    .hint { font-size: 14px; color: #555; margin: 2px 0 0; }
+    /* Bewusst minimal, kein Design. Ziel: jeder Schritt passt in den Handy-Viewport. */
+    body { font-family: system-ui, sans-serif; margin: 0 auto; padding: 8px 12px; max-width: 520px; font-size: 16px; line-height: 1.3; }
+    h2 { font-size: 20px; margin: 0; }
+    label, .lbl { display: block; margin: 6px 0 2px; font-weight: 600; font-size: 14px; }
+    input, select, textarea, button { font-size: 16px; width: 100%; box-sizing: border-box; padding: 7px; }
+    button { margin-top: 8px; }
+    .hint { font-size: 13px; color: #555; margin: 2px 0 0; }
     .row { display: flex; gap: 8px; }
-    .row > * { flex: 1; }
-    .big { font-size: 56px; font-weight: 700; text-align: center; margin: 8px 0; font-variant-numeric: tabular-nums; }
-    .step { border: 1px solid #ccc; padding: 8px; margin: 6px 0; }
+    .row > * { flex: 1; min-width: 0; }
+    .row > .wide { flex: 2; }
+    .bar { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+    .bar button { width: auto; margin: 0; padding: 4px 8px; font-size: 14px; }
+    .out { padding: 7px 0; font-weight: 700; }
+    .big { font-size: 52px; font-weight: 700; text-align: center; margin: 0; font-variant-numeric: tabular-nums; }
+    #current-step { text-align: center; font-size: 18px; margin: 2px 0; min-height: 1.3em; }
+    .step { border: 1px solid #ccc; padding: 4px 8px; margin: 4px 0; font-size: 15px; }
     .step.current { border: 3px solid #000; }
     .step.done { color: #888; }
-    .scale { display: flex; gap: 4px; }
-    .scale label { position: relative; flex: 1; margin: 0; font-weight: 400; text-align: center; border: 1px solid #ccc; padding: 8px 0; }
+    .summary { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8px; font-size: 13px; color: #333; margin-top: 6px; }
+    .srow { display: flex; align-items: center; gap: 6px; margin: 4px 0; }
+    .srow > span { width: 82px; flex: none; font-size: 14px; font-weight: 600; }
+    .scale { display: flex; gap: 3px; flex: 1; }
+    .scale label { position: relative; flex: 1; margin: 0; font-weight: 400; font-size: 15px; text-align: center; border: 1px solid #ccc; padding: 7px 0; }
     .scale input { position: absolute; opacity: 0; width: 1px; height: 1px; }
     .scale input:checked + span { font-weight: 700; text-decoration: underline; }
+    .entry { border: 1px solid #ccc; padding: 6px 8px; margin: 6px 0; font-size: 14px; }
+    .entry button { width: auto; padding: 4px 8px; font-size: 14px; margin: 6px 6px 0 0; }
     [hidden] { display: none !important; }
-    table { width: 100%; border-collapse: collapse; font-size: 14px; }
-    td, th { border-bottom: 1px solid #ddd; padding: 4px; text-align: left; vertical-align: top; }
   </style>
 </head>
 <body>
@@ -35,8 +44,7 @@
 
   <!-- Bohnen-Seite: alle Brühungen einer Bohne -->
   <section id="view-bean" hidden>
-    <button id="btn-bean-back" type="button">← Back to start</button>
-    <h2 id="bean-title"></h2>
+    <div class="bar"><button id="btn-bean-back" type="button">← Start</button><h2 id="bean-title"></h2></div>
     <button id="btn-bean-refine" type="button">Repeat last brew</button>
     <button id="btn-bean-delete" type="button">Delete this bean</button>
     <div id="bean-delete-confirm" hidden>
@@ -49,27 +57,33 @@
 
   <!-- Schritt 1: Setup -->
   <section id="view-setup" hidden>
-    <h2>Setup</h2>
-    <button id="btn-back-home" type="button">← Back to start</button>
-    <p id="refine-info" hidden></p>
+    <div class="bar"><button id="btn-back-home" type="button">← Start</button><h2>Setup</h2></div>
+    <p id="refine-info" class="hint" hidden></p>
     <form id="setup-form">
-      <label for="method">Brewer</label>
-      <select id="method" required>
-        <option value="V60">V60</option>
-      </select>
-
-      <label for="recipe">Recipe</label>
-      <select id="recipe" required></select>
-      <p class="hint" id="recipe-desc"></p>
-
-      <div id="filter-wrap">
-        <label for="filter">Paper (optional)</label>
-        <select id="filter-pick" hidden></select>
-        <input id="filter" type="text" placeholder="e.g. Hario Tabbed">
+      <div class="row">
+        <div>
+          <label for="method">Brewer</label>
+          <select id="method" required>
+            <option value="V60">V60</option>
+          </select>
+        </div>
+        <div class="wide">
+          <label for="recipe">Recipe</label>
+          <select id="recipe" required></select>
+        </div>
       </div>
 
-      <label for="bean">Bean</label>
-      <input id="bean" type="text" required placeholder="e.g. Ethiopia Guji, Roaster X">
+      <div class="row">
+        <div id="filter-wrap">
+          <label for="filter">Paper</label>
+          <select id="filter-pick" hidden></select>
+          <input id="filter" type="text" placeholder="optional">
+        </div>
+        <div>
+          <label for="bean">Bean</label>
+          <input id="bean" type="text" required placeholder="e.g. Guji">
+        </div>
+      </div>
 
       <div class="row">
         <div>
@@ -80,19 +94,26 @@
           <label for="ratio">Ratio 1:</label>
           <input id="ratio" type="number" inputmode="decimal" min="1" step="any" required>
         </div>
+        <div>
+          <span class="lbl">Water</span>
+          <div class="out"><span id="water-out">–</span> g</div>
+        </div>
       </div>
-      <p class="hint">Water: <strong id="water-out">–</strong> g</p>
 
-      <label for="grind">Grinder setting</label>
-      <input id="grind" type="number" inputmode="decimal" min="0" step="any" required>
+      <div class="row">
+        <div>
+          <label for="grind">Grinder setting</label>
+          <input id="grind" type="number" inputmode="decimal" min="0" step="any" required>
+        </div>
+        <div>
+          <label for="temp">Temp (°C)</label>
+          <input id="temp" type="number" inputmode="decimal" min="50" max="100" step="0.5" required>
+        </div>
+      </div>
       <p class="hint" id="grind-hint"></p>
-
-      <label for="temp">Water temperature (°C)</label>
-      <input id="temp" type="number" inputmode="decimal" min="50" max="100" step="0.5" required>
 
       <label for="brew-name">Brew name</label>
       <input id="brew-name" type="text" required>
-      <p class="hint">Suggested from coffee and recipe. You can change it.</p>
 
       <button type="submit">Continue to timer</button>
     </form>
@@ -100,16 +121,13 @@
 
   <!-- Schritt 2: Rezept-Timer -->
   <section id="view-timer" hidden>
-    <h2>Timer</h2>
-    <button id="btn-back-setup" type="button">← Back to setup</button>
+    <div class="bar"><button id="btn-back-setup" type="button">← Setup</button><h2>Timer</h2></div>
     <div class="big" id="elapsed">0:00</div>
-    <p id="current-step" style="text-align:center;font-size:20px;"></p>
+    <p id="current-step"></p>
     <button id="btn-start" type="button">Start</button>
     <button id="btn-stop" type="button" hidden>Stop (drawdown finished)</button>
     <div id="steps"></div>
-
-    <h3>Setup summary</h3>
-    <p id="timer-summary"></p>
+    <div class="summary" id="timer-summary"></div>
   </section>
 
   <!-- Schritt 3: Ergebnis -->
@@ -119,19 +137,14 @@
       <label for="drawdown">Total brew time (m:ss)</label>
       <input id="drawdown" type="text" inputmode="numeric" pattern="\d{1,2}:[0-5]\d" placeholder="3:30" required>
 
-      <label>Acidity</label>
-      <div class="scale" data-name="acidity" data-max="5"></div>
-      <label>Sweetness</label>
-      <div class="scale" data-name="sweetness" data-max="5"></div>
-      <label>Bitterness</label>
-      <div class="scale" data-name="bitterness" data-max="5"></div>
-      <label>Body</label>
-      <div class="scale" data-name="body" data-max="5"></div>
-      <label>Overall</label>
-      <div class="scale" data-name="overall" data-max="10"></div>
+      <div class="srow"><span>Acidity</span><div class="scale" data-name="acidity" data-max="5"></div></div>
+      <div class="srow"><span>Sweetness</span><div class="scale" data-name="sweetness" data-max="5"></div></div>
+      <div class="srow"><span>Bitterness</span><div class="scale" data-name="bitterness" data-max="5"></div></div>
+      <div class="srow"><span>Body</span><div class="scale" data-name="body" data-max="5"></div></div>
+      <div class="srow"><span>Overall</span><div class="scale" data-name="overall" data-max="10"></div></div>
 
       <label for="note">Notes</label>
-      <textarea id="note" rows="3"></textarea>
+      <textarea id="note" rows="2"></textarea>
 
       <button type="submit">Save brew</button>
     </form>
@@ -143,8 +156,6 @@
     <p>This brew is stored only in this browser on this device.</p>
     <button id="btn-new" type="button">Back to start</button>
   </section>
-
-
 
   <script src="app.js"></script>
 </body>

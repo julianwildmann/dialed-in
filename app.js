@@ -185,7 +185,6 @@ function fillRecipeOptions() {
 
 function applyRecipe() {
   const r = currentRecipe();
-  $('recipe-desc').textContent = r.description;
   $('dose').value = r.dose;
   $('ratio').value = r.ratio;
   $('temp').value = r.temp;
@@ -357,9 +356,13 @@ function openBean(bean) {
   const lines = (arr) => arr.map(escapeHtml).join('<br>');
   $('bean-brews').innerHTML = beanBrews(bean).slice().reverse().map((b) => {
     const d = detailLines(b);
-    return `<div class="step"><strong>${escapeHtml(fmtDay(b.createdAt))} · ${escapeHtml(b.name || b.setup.recipeName)}</strong>` +
+    const id = escapeHtml(b.id);
+    return `<div class="entry"><strong>${escapeHtml(fmtDay(b.createdAt))} · ${escapeHtml(b.name || b.setup.recipeName)}</strong>` +
       (d.refined.length ? `<br><em>${lines(d.refined)}</em>` : '') +
-      `<br>${lines(d.setup)}<br><br>${lines(d.result)}</div>`;
+      `<br>${lines(d.setup)}<br><br>${lines(d.result)}` +
+      `<br><button type="button" data-del="${id}">Delete this brew</button>` +
+      `<span data-confirm="${id}" hidden>Delete this brew? This cannot be undone. ` +
+      `<button type="button" data-del-yes="${id}">Yes, delete</button><button type="button" data-del-no="${id}">Cancel</button></span></div>`;
   }).join('');
   showView('bean');
 }
@@ -371,6 +374,23 @@ function initHome() {
     if (bean) openBean(bean);
   });
   $('btn-bean-back').addEventListener('click', goHome);
+
+  // Einzelne Brühung löschen, mit Rückfrage direkt am Eintrag
+  $('bean-brews').addEventListener('click', (e) => {
+    const d = e.target.dataset || {};
+    const box = e.target.closest('.entry');
+    if (d.del) {
+      e.target.hidden = true;
+      box.querySelector('[data-confirm]').hidden = false;
+    } else if (d.delNo) {
+      box.querySelector('[data-confirm]').hidden = true;
+      box.querySelector('[data-del]').hidden = false;
+    } else if (d.delYes) {
+      try { saveBrews(loadBrews().filter((b) => b.id !== d.delYes)); } catch { /* Speicher blockiert */ }
+      if (beanBrews(currentBean).length) openBean(currentBean);
+      else goHome();
+    }
+  });
   $('btn-bean-refine').addEventListener('click', () => {
     const brews = beanBrews(currentBean);
     if (brews.length) startRefine(brews[brews.length - 1].id);
@@ -408,7 +428,10 @@ let wakeLock = null;
 
 function prepareTimer() {
   const s = brew.setup;
-  $('timer-summary').innerHTML = setupLines(s).map(escapeHtml).join('<br>');
+  // Kompakt: Rezept steht schon in den Schritten, kurze Labels
+  $('timer-summary').innerHTML = setupLines(s)
+    .filter((l) => !l.startsWith('Recipe:'))
+    .map((l) => `<div>${escapeHtml(l.replace('Water temperature', 'Temp').replace('Grinder setting', 'Grinder'))}</div>`).join('');
   $('elapsed').textContent = '0:00';
   $('current-step').textContent = '';
   $('btn-start').hidden = false;
