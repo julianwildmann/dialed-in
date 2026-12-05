@@ -857,6 +857,8 @@ function tick() {
   $('elapsed').textContent = fmtTime(sec);
   const idx = stepIndexAt(sec);
   if (idx !== lastStepIdx) {
+    // Gong nur beim Wechsel zu einem neuen Rezeptschritt (nicht beim Start, nicht beim Ablaufen)
+    if (lastStepIdx >= 0 && idx > lastStepIdx && idx < brew.steps.length) playGong();
     lastStepIdx = idx;
     renderSteps(idx);
     if (navigator.vibrate) navigator.vibrate(200);
@@ -891,6 +893,42 @@ function showNow(sec) {
   $('now-fill').style.width = (frac * 100).toFixed(1) + '%';
 }
 
+// ---------------------------------------------------------------------------
+// Weicher Gong beim Beginn des nächsten Rezeptschritts. Wird mit der Web Audio
+// API erzeugt (keine Audiodatei). iOS erlaubt Ton erst nach einem Tippen,
+// deshalb wird der Audio-Kontext beim Tippen auf "Start" entsperrt.
+// ---------------------------------------------------------------------------
+let audioCtx = null;
+
+function unlockAudio() {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+  } catch { audioCtx = null; }
+}
+
+function playGong() {
+  if (!audioCtx) return;
+  const t = audioCtx.currentTime;
+  const out = audioCtx.createGain();
+  out.gain.value = 0.35;
+  out.connect(audioCtx.destination);
+  // Grundton mit leicht unharmonischen Obertönen, weicher Anschlag, langes Ausklingen
+  const partials = [[196, 1, 3.2], [196 * 2.01, 0.45, 2.4], [196 * 2.76, 0.3, 1.8], [196 * 5.4, 0.12, 1.0]];
+  for (const [freq, level, decay] of partials) {
+    const osc = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(level, t + 0.03);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + decay);
+    osc.connect(g).connect(out);
+    osc.start(t);
+    osc.stop(t + decay + 0.1);
+  }
+}
+
 async function requestWakeLock() {
   try {
     if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen');
@@ -903,6 +941,7 @@ function releaseWakeLock() {
 
 function initTimer() {
   $('btn-start').addEventListener('click', () => {
+    unlockAudio();
     startTs = Date.now();
     $('btn-start').hidden = true;
     $('btn-stop').hidden = false;
