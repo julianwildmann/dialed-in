@@ -57,8 +57,6 @@
       <label for="method">Brewer</label>
       <select id="method" required>
         <option value="V60">V60</option>
-        <option value="Switch">Switch</option>
-        <option value="Aeropress">Aeropress</option>
       </select>
 
       <label for="recipe">Recipe</label>
@@ -81,7 +79,7 @@
         </div>
         <div>
           <label for="ratio">Ratio 1:</label>
-          <input id="ratio" type="number" inputmode="decimal" min="1" step="0.5" required>
+          <input id="ratio" type="number" inputmode="decimal" min="1" step="any" required>
         </div>
       </div>
       <p class="hint">Water: <strong id="water-out">–</strong> g</p>

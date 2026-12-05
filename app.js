@@ -5,19 +5,22 @@
 // Ziel-Wassermengen sind als Anteil der Gesamtwassermenge hinterlegt, damit
 // die Schritte mitskalieren, wenn Kaffeemenge oder Verhältnis geändert werden.
 // ---------------------------------------------------------------------------
+// brewers: für welche Brühgeräte das Rezept auswählbar ist.
 const RECIPES = [
   {
-    id: 'v60-suesse',
-    name: 'V60 – Sweetness focus (4:6 style)',
-    description: '20 g coffee, 300 g water (1:15), 92 °C, medium-coarse. Small first pours emphasise sweetness. Target total time approx. 3:30.',
-    method: 'V60',
+    // Tetsu Kasuya, World Brewers Cup 2016. Erste 40 % steuern Süße/Säure:
+    // kleinerer erster Aufguss (50/70 statt 60/60) = mehr Süße.
+    id: 'v60-kasuya-46',
+    name: 'Tetsu Kasuya 4:6',
+    description: '20 g coffee, 300 g water (1:15), 92 °C, coarse. Five pours every 45 s. First pour smaller (50/70 instead of 60/60) for more sweetness. Target total time approx. 3:30.',
+    brewers: ['V60'],
     dose: 20,
     ratio: 15,
     temp: 92,
-    grindHint: 'Recipe suggests: medium-coarse',
+    grindHint: 'Recipe suggests: coarse',
     targetTime: 210,
     steps: [
-      { at: 0,   share: 50 / 300,  text: 'Bloom' },
+      { at: 0,   share: 50 / 300,  text: 'Pour 1', note: 'small pour for sweetness' },
       { at: 45,  share: 120 / 300, text: 'Pour 2' },
       { at: 90,  share: 180 / 300, text: 'Pour 3' },
       { at: 135, share: 240 / 300, text: 'Pour 4' },
@@ -25,10 +28,28 @@ const RECIPES = [
     ],
   },
   {
+    // James Hoffmann, "The Ultimate V60 Technique"
+    id: 'v60-hoffmann',
+    name: 'James Hoffmann Ultimate V60',
+    description: '30 g coffee, 500 g water (approx. 1:16.7), water just off the boil (~100 °C), medium-fine. Bloom, two main pours, stir and swirl. Target total time approx. 3:30.',
+    brewers: ['V60'],
+    dose: 30,
+    ratio: 16.67,
+    temp: 100,
+    grindHint: 'Recipe suggests: medium-fine',
+    targetTime: 210,
+    steps: [
+      { at: 0,   share: 60 / 500,  text: 'Bloom', note: 'swirl' },
+      { at: 45,  share: 300 / 500, text: 'Main pour 1', note: 'finish by 1:15' },
+      { at: 75,  share: 1,         text: 'Main pour 2', note: 'finish by 1:45' },
+      { at: 105, share: null,      text: 'Stir gently, then swirl' },
+    ],
+  },
+  {
     id: 'v60-double-bloom',
-    name: 'V60 – Double bloom',
+    name: 'Double bloom',
     description: '20 g coffee, 300 g water (1:15), 93 °C, medium. Two short blooms, then one steady main pour. Target total time approx. 3:15.',
-    method: 'V60',
+    brewers: ['V60'],
     dose: 20,
     ratio: 15,
     temp: 93,
@@ -156,10 +177,16 @@ function initPickers() {
   }
 }
 
+// Nur Rezepte des gewählten Brühgeräts anbieten
+function fillRecipeOptions() {
+  const method = $('method').value;
+  $('recipe').innerHTML = RECIPES.filter((r) => r.brewers.includes(method))
+    .map((r) => `<option value="${r.id}">${escapeHtml(r.name)}</option>`).join('');
+}
+
 function applyRecipe() {
   const r = currentRecipe();
   $('recipe-desc').textContent = r.description;
-  $('method').value = r.method;
   $('dose').value = r.dose;
   $('ratio').value = r.ratio;
   $('temp').value = r.temp;
@@ -170,14 +197,9 @@ function applyRecipe() {
 }
 
 function initSetup() {
-  for (const r of RECIPES) {
-    const o = document.createElement('option');
-    o.value = r.id;
-    o.textContent = r.name;
-    $('recipe').appendChild(o);
-  }
+  fillRecipeOptions();
   $('recipe').addEventListener('change', applyRecipe);
-  $('method').addEventListener('change', updateFilterVisibility);
+  $('method').addEventListener('change', () => { fillRecipeOptions(); applyRecipe(); updateFilterVisibility(); });
   $('bean').addEventListener('input', updateName);
   $('brew-name').addEventListener('input', () => {
     nameTouched = $('brew-name').value.trim() !== '';
@@ -256,7 +278,7 @@ function setPicker(field, value) {
 function startNew() {
   refineParent = null;
   nameTouched = false;
-  $('recipe').value = RECIPES[0].id;
+  fillRecipeOptions();
   $('grind').value = '';
   applyRecipe();
   refreshPickers();
@@ -272,9 +294,10 @@ function startRefine(id) {
   if (!parent) return;
   const s = parent.setup;
   refineParent = parent;
-  if (RECIPES.some((r) => r.id === s.recipeId)) $('recipe').value = s.recipeId;
+  if ([...$('method').options].some((o) => o.value === s.method)) $('method').value = s.method;
+  fillRecipeOptions();
+  if ([...$('recipe').options].some((o) => o.value === s.recipeId)) $('recipe').value = s.recipeId;
   applyRecipe();
-  $('method').value = s.method;
   $('dose').value = s.dose;
   $('ratio').value = s.ratio;
   $('temp').value = s.temp;
