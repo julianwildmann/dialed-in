@@ -37,8 +37,7 @@
   <section id="view-bean" hidden>
     <button id="btn-bean-back" type="button">← Back to start</button>
     <h2 id="bean-title"></h2>
-    <button id="btn-bean-refine" type="button">Refine last brew</button>
-    <button id="btn-bean-copy" type="button">Copy bean log (for Claude)</button>
+    <button id="btn-bean-refine" type="button">Repeat last brew</button>
     <button id="btn-bean-delete" type="button">Delete this bean</button>
     <div id="bean-delete-confirm" hidden>
       <p id="bean-delete-text"></p>
@@ -142,16 +141,10 @@
   <section id="view-saved" hidden>
     <h2>Saved</h2>
     <p>This brew is stored only in this browser on this device.</p>
-    <button id="btn-copy-last" type="button">Copy bean log (for Claude)</button>
     <button id="btn-new" type="button">Back to start</button>
   </section>
 
 
-  <div id="copy-fallback" hidden>
-    <p class="hint">Your browser blocked copying. Select the text below and copy it:</p>
-    <textarea id="copy-text" rows="12" readonly></textarea>
-    <button id="btn-copy-close" type="button">Close</button>
-  </div>
 
   <script src="app.js"></script>
 </body>

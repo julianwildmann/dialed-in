@@ -104,7 +104,6 @@ function showView(name) {
 
 // Aktuelle Brühung (nur im Speicher, bis sie gespeichert wird)
 let brew = null;
-let lastSaved = null;
 // Brühung, die gerade verfeinert wird (null bei neuer Brühung)
 let refineParent = null;
 
@@ -311,7 +310,7 @@ function startRefine(id) {
   nameTouched = true;
   updateFilterVisibility();
   updateWater();
-  $('refine-info').textContent = `Refining "${parent.name || s.recipeName}" from ${fmtDay(parent.createdAt)}. Change one variable.`;
+  $('refine-info').textContent = `Repeating "${parent.name || s.recipeName}" from ${fmtDay(parent.createdAt)}. Change one variable.`;
   $('refine-info').hidden = false;
   showView('setup');
 }
@@ -376,7 +375,6 @@ function initHome() {
     const brews = beanBrews(currentBean);
     if (brews.length) startRefine(brews[brews.length - 1].id);
   });
-  $('btn-bean-copy').addEventListener('click', (e) => copyText(beanLogText(currentBean), e.target));
   $('btn-back-home').addEventListener('click', goHome);
 
   // Bohne löschen: entfernt alle Brühungen dieser Bohne, nach Rückfrage auf der Seite
@@ -546,14 +544,12 @@ function initResult() {
     };
     const brews = loadBrews();
     brews.push(brew);
-    try { saveBrews(brews); } catch { /* Speicher blockiert: Protokoll lässt sich trotzdem kopieren */ }
-    lastSaved = brew;
+    try { saveBrews(brews); } catch { /* Speicher blockiert */ }
     brew = null;
     showView('saved');
   });
 
   $('btn-new').addEventListener('click', goHome);
-  $('btn-copy-last').addEventListener('click', (e) => { if (lastSaved) copyText(beanLogText(lastSaved.setup.bean), e.target); });
 }
 
 // ---------------------------------------------------------------------------
@@ -606,57 +602,8 @@ function escapeHtml(s) {
 }
 
 // ---------------------------------------------------------------------------
-// Protokoll als Text kopieren (zum Einfügen in Claude)
-// ---------------------------------------------------------------------------
-function protocolText(b) {
-  const d = detailLines(b);
-  const dash = (arr) => arr.map((l) => '- ' + l);
-  return [
-    `Brew log: ${b.name || b.setup.recipeName}`,
-    `Date: ${fmtDay(b.createdAt)}`,
-    ...d.refined,
-    '',
-    'Setup',
-    ...dash(d.setup),
-    '',
-    'Recipe steps',
-    ...b.steps.map((st) => `- ${fmtTime(st.at)} ${stepLabel(st)}`),
-    `- then let it drain, target approx. ${fmtTime(b.targetTime)}`,
-    '',
-    'Result',
-    ...dash(d.result),
-  ].join('\n');
-}
-
-// Alle Brühungen einer Bohne, chronologisch, als ein Text für Claude
-function beanLogText(bean) {
-  const brews = beanBrews((bean || '').trim() || 'Unnamed bean');
-  return [`Bean log: ${bean}`, `Brews: ${brews.length} (oldest first)`, '', brews.map(protocolText).join('\n\n---\n\n')].join('\n');
-}
-
-async function copyText(text, button) {
-  try {
-    await navigator.clipboard.writeText(text);
-    const old = button.textContent;
-    button.textContent = 'Copied ✓';
-    setTimeout(() => { button.textContent = old; }, 2000);
-  } catch {
-    // Fallback, falls der Browser die Zwischenablage blockiert
-    $('copy-text').value = text;
-    $('copy-fallback').hidden = false;
-    $('copy-fallback').scrollIntoView();
-    $('copy-text').select();
-  }
-}
-
-function initCopy() {
-  $('btn-copy-close').addEventListener('click', () => { $('copy-fallback').hidden = true; });
-}
-
-// ---------------------------------------------------------------------------
 initSetup();
 initHome();
 initTimer();
 initResult();
-initCopy();
 renderHome();
