@@ -20,11 +20,11 @@ const RECIPES = [
     grindHint: 'Recipe suggests: coarse',
     targetTime: 210,
     steps: [
-      { at: 0,   share: 50 / 300,  text: 'Pour 1', note: 'small pour for sweetness' },
-      { at: 45,  share: 120 / 300, text: 'Pour 2' },
-      { at: 90,  share: 180 / 300, text: 'Pour 3' },
-      { at: 135, share: 240 / 300, text: 'Pour 4' },
-      { at: 180, share: 1,         text: 'Pour 5' },
+      { at: 0,   share: 50 / 300,  text: 'Small pour for sweetness' },
+      { at: 45,  share: 120 / 300, text: 'Pour' },
+      { at: 90,  share: 180 / 300, text: 'Pour' },
+      { at: 135, share: 240 / 300, text: 'Pour' },
+      { at: 180, share: 1,         text: 'Pour' },
     ],
   },
   {
@@ -40,8 +40,8 @@ const RECIPES = [
     targetTime: 210,
     steps: [
       { at: 0,   share: 60 / 500,  text: 'Bloom', note: 'swirl' },
-      { at: 45,  share: 300 / 500, text: 'Main pour 1', note: 'finish by 1:15' },
-      { at: 75,  share: 1,         text: 'Main pour 2', note: 'finish by 1:45' },
+      { at: 45,  share: 300 / 500, text: 'Main pour', note: 'finish by 1:15' },
+      { at: 75,  share: 1,         text: 'Main pour', note: 'finish by 1:45' },
       { at: 105, share: null,      text: 'Stir gently, then swirl' },
     ],
   },
@@ -65,8 +65,13 @@ const RECIPES = [
 ];
 
 // Anzeige eines Schritts; share: null bedeutet "kein Aufguss" (z. B. nur Swirl)
+// Titel ohne Nummer ("Pour 2" → "Pour"), auch für ältere gespeicherte Brühungen
+function stepTitle(st) {
+  return st.text.replace(/\s+\d+$/, '');
+}
+
 function stepLabel(st) {
-  return st.text + (st.target != null ? `: pour to ${st.target} g` : '') + (st.note ? `, ${st.note}` : '');
+  return stepTitle(st) + (st.target != null ? `: ${st.target} g` : '') + (st.note ? ` · ${st.note}` : '');
 }
 
 const STORAGE_KEY = 'dialedIn.brews.v1';
@@ -190,7 +195,7 @@ function applyRecipe() {
   $('dose').value = r.dose;
   $('ratio').value = r.ratio;
   $('temp').value = r.temp;
-  $('grind-hint').textContent = r.grindHint;
+  $('grind-hint').textContent = '· ' + r.grindHint.replace('Recipe suggests: ', '');
   updateFilterVisibility();
   updateWater();
 }
@@ -200,11 +205,34 @@ function initSetup() {
   fillRecipeOptions();
   $('recipe').addEventListener('change', applyRecipe);
   $('method').addEventListener('change', () => { fillRecipeOptions(); applyRecipe(); updateFilterVisibility(); });
+  // +/- Knöpfe: Wert um data-d ändern, innerhalb von min/max, ohne Rundungsfehler
+  $('setup-form').addEventListener('click', (e) => {
+    const btn = e.target.closest('.stepper button');
+    if (!btn) return;
+    const inp = $(btn.dataset.for);
+    const d = Number(btn.dataset.d);
+    let v = (parseFloat(inp.value) || 0) + d;
+    if (inp.min !== '') v = Math.max(Number(inp.min), v);
+    if (inp.max !== '') v = Math.min(Number(inp.max), v);
+    inp.value = Math.round(v * 100) / 100;
+    inp.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  $('setup-form').addEventListener('input', markChanges);
+  $('setup-form').addEventListener('change', markChanges);
   $('dose').addEventListener('input', updateWater);
   $('ratio').addEventListener('input', updateWater);
 
   $('setup-form').addEventListener('submit', (e) => {
     e.preventDefault();
+    // Eigene Prüfung, weil die Felder hinter der Rezeptkarte unsichtbar sind
+    const missing = !$('bean').value.trim() ? 'bean' : ['dose', 'ratio', 'grind', 'temp'].find((id) => !(parseFloat($(id).value) >= 0));
+    if (missing) {
+      $('setup-msg').textContent = missing === 'bean' ? 'Which bean? Please enter a name.' : `Please set ${CHIP_BY_ID[missing].label.toLowerCase()}.`;
+      $('setup-msg').hidden = false;
+      if (missing === 'bean') $('bean').focus(); else openSheet(missing);
+      return;
+    }
+    $('setup-msg').hidden = true;
     const r = currentRecipe();
     const water = waterAmount();
     const method = $('method').value;
@@ -247,6 +275,127 @@ function initSetup() {
 }
 
 // ---------------------------------------------------------------------------
+// Rezeptkarte: das Setup als Chips. Antippen öffnet unten einen großen
+// Regler (Zahl mit +/-, Auswahlliste oder Text). Die Werte landen in den
+// unsichtbaren Formularfeldern, damit Refine, Diff und Speichern gleich bleiben.
+// ---------------------------------------------------------------------------
+const CHIPS = [
+  { id: 'recipe', label: 'Recipe', kind: 'select', cls: 'span2' },
+  { id: 'dose', label: 'Coffee', kind: 'number', d: 1, show: (v) => `${v} g` },
+  { id: 'ratio', label: 'Ratio', kind: 'number', d: 1, show: (v) => `1:${v} · ${waterAmount() ?? '–'} g` },
+  { id: 'grind', label: 'Clicks', kind: 'number', d: 1, show: (v) => v },
+  { id: 'temp', label: 'Temp', kind: 'number', d: 1, show: (v) => `${v} °C` },
+  { id: 'filter', label: 'Paper', kind: 'paper' },
+  { id: 'method', label: 'Brewer', kind: 'select' },
+  { id: 'origin', label: 'Origin', kind: 'select', small: true },
+  { id: 'altitude', label: 'Altitude', kind: 'text', small: true },
+  { id: 'process', label: 'Process', kind: 'select', small: true },
+  { id: 'roast', label: 'Roast', kind: 'select', small: true },
+];
+const CHIP_BY_ID = Object.fromEntries(CHIPS.map((c) => [c.id, c]));
+
+function chipValue(c) {
+  const el = $(c.id);
+  if (c.kind === 'select') return el.value ? el.options[el.selectedIndex].text : '';
+  const v = el.value.trim();
+  return v && c.show ? c.show(v) : v;
+}
+
+function renderCard() {
+  const chip = (c) => {
+    const v = chipValue(c);
+    const cls = ['chip', c.cls || '', $(c.id).classList.contains('changed') ? 'changed' : '', !v && c.kind === 'number' ? 'missing' : ''].join(' ');
+    return `<button type="button" class="${cls}" data-chip="${c.id}"><span class="cl">${escapeHtml(c.label)}</span><span class="cv">${escapeHtml(v || (c.small ? '+' : c.kind === 'number' ? 'set' : '–'))}</span></button>`;
+  };
+  // Nur neu aufbauen, wenn sich etwas geändert hat: sonst geht ein Tap verloren,
+  // wenn das Bohnen-Feld beim Antippen eines Chips den Fokus verliert.
+  const set = (el, html) => { if (el.innerHTML !== html) el.innerHTML = html; };
+  set($('card'), CHIPS.filter((c) => !c.small && !(c.id === 'filter' && $('filter-wrap').hidden)).map(chip).join(''));
+  set($('card-bean'), CHIPS.filter((c) => c.small).map(chip).join(''));
+}
+
+let sheetChip = null;
+
+// Wert ins echte Feld schreiben und dieselben Events auslösen wie bei einer Eingabe
+function setField(id, value, type = 'input') {
+  $(id).value = value;
+  $(id).dispatchEvent(new Event(type, { bubbles: true }));
+}
+
+function openSheet(id) {
+  const c = CHIP_BY_ID[id];
+  sheetChip = c;
+  $('sheet-label').textContent = c.label + (id === 'grind' && $('grind-hint').textContent ? ` ${$('grind-hint').textContent}` : '');
+  const body = $('sheet-body');
+  if (c.kind === 'number') {
+    body.innerHTML = `<div class="sheet-num"><button type="button" data-step="-1" aria-label="less">−</button>` +
+      `<input id="sheet-num" type="number" inputmode="decimal" value="${escapeHtml($(id).value)}"><button type="button" data-step="1" aria-label="more">+</button></div>` +
+      (id === 'ratio' ? `<p class="hint" id="sheet-extra">Water: ${waterAmount() ?? '–'} g</p>` : '');
+  } else if (c.kind === 'select') {
+    body.innerHTML = '<div class="sheet-opts">' + [...$(id).options].map((o) =>
+      `<button type="button" data-val="${escapeHtml(o.value)}" class="${o.value === $(id).value ? 'sel' : ''}">${escapeHtml(o.text)}</button>`).join('') + '</div>';
+  } else if (c.kind === 'paper') {
+    const prev = [...$('filter-pick').options].filter((o) => o.value !== NEW && !$('filter-pick').hidden).map((o) => o.value);
+    body.innerHTML = '<div class="sheet-opts">' + prev.map((v) =>
+      `<button type="button" data-val="${escapeHtml(v)}" class="${v === $('filter').value ? 'sel' : ''}">${escapeHtml(v)}</button>`).join('') + '</div>' +
+      `<input id="sheet-text" type="text" placeholder="${prev.length ? 'or type a new paper' : 'e.g. Hario tabbed'}" value="${prev.includes($('filter').value) ? '' : escapeHtml($('filter').value)}">`;
+  } else {
+    body.innerHTML = `<input id="sheet-text" type="text" placeholder="e.g. 1900 m" value="${escapeHtml($(id).value)}">`;
+  }
+  $('sheet').hidden = false;
+}
+
+function closeSheet() {
+  $('sheet').hidden = true;
+  $('setup-msg').hidden = true;
+  sheetChip = null;
+  markChanges();
+}
+
+function initCard() {
+  $('card').addEventListener('click', (e) => { const b = e.target.closest('[data-chip]'); if (b) openSheet(b.dataset.chip); });
+  $('card-bean').addEventListener('click', (e) => { const b = e.target.closest('[data-chip]'); if (b) openSheet(b.dataset.chip); });
+  $('sheet-done').addEventListener('click', closeSheet);
+  // Tippen auf den abgedunkelten Bereich schließt den Regler
+  $('sheet').addEventListener('click', (e) => { if (e.target === $('sheet')) closeSheet(); });
+  $('sheet-body').addEventListener('click', (e) => {
+    const c = sheetChip;
+    if (!c) return;
+    const step = e.target.closest('[data-step]');
+    if (step) {
+      const inp = $(c.id);
+      const cur = parseFloat(inp.value) || 0, dir = Number(step.dataset.step);
+      // Ganze Schritte rasten auf ganze Zahlen ein (16.67 + 1 → 17)
+      let v = Number.isInteger(c.d) ? (dir > 0 ? Math.floor(cur) + c.d : Math.ceil(cur) - c.d) : cur + dir * c.d;
+      if (inp.min !== '') v = Math.max(Number(inp.min), v);
+      if (inp.max !== '') v = Math.min(Number(inp.max), v);
+      v = Math.round(v * 100) / 100;
+      setField(c.id, v);
+      $('sheet-num').value = v;
+      if ($('sheet-extra')) $('sheet-extra').textContent = `Water: ${waterAmount() ?? '–'} g`;
+      return;
+    }
+    const opt = e.target.closest('[data-val]');
+    if (opt) {
+      if (c.kind === 'paper') { setPicker('filter', opt.dataset.val); markChanges(); }
+      else setField(c.id, opt.dataset.val, 'change');
+      closeSheet();
+    }
+  });
+  $('sheet-body').addEventListener('input', (e) => {
+    const c = sheetChip;
+    if (!c) return;
+    if (e.target.id === 'sheet-num') {
+      setField(c.id, e.target.value);
+      if ($('sheet-extra')) $('sheet-extra').textContent = `Water: ${waterAmount() ?? '–'} g`;
+    } else if (e.target.id === 'sheet-text') {
+      if (c.kind === 'paper') setPicker('filter', e.target.value.trim());
+      else setField(c.id, e.target.value);
+    }
+  });
+}
+
+// ---------------------------------------------------------------------------
 // Startseite: neue Brühung oder bestehende verfeinern
 // ---------------------------------------------------------------------------
 const DIFF_FIELDS = [
@@ -271,6 +420,45 @@ function diffSetup(before, after) {
     .map(([key, label, unit]) => `${label}: ${show(key, before[key], unit)} → ${show(key, after[key], unit)}`);
 }
 
+// ---------------------------------------------------------------------------
+// Refine: Felder, die sich gegenüber der letzten Brühung geändert haben,
+// werden farbig markiert; darüber steht live, was geändert wurde.
+// ---------------------------------------------------------------------------
+const CHANGE_FIELDS = { recipe: 'recipeId', method: 'method', filter: 'filter', dose: 'dose', ratio: 'ratio',
+  grind: 'grind', temp: 'temp', origin: 'origin', altitude: 'altitude', process: 'process', roast: 'roast' };
+
+function formSetup() {
+  const r = currentRecipe();
+  return {
+    recipeId: r.id, recipeName: r.name, method: $('method').value, bean: $('bean').value.trim(), filter: $('filter').value.trim(),
+    origin: $('origin').value, altitude: $('altitude').value.trim(), process: $('process').value, roast: $('roast').value,
+    dose: $('dose').value, ratio: $('ratio').value, grind: $('grind').value.trim(), temp: $('temp').value,
+  };
+}
+
+function sameValue(a, b) {
+  const na = parseFloat(a), nb = parseFloat(b);
+  if (!isNaN(na) && !isNaN(nb) && String(na) === String(a).trim() && String(nb) === String(b).trim()) return na === nb;
+  return String(a ?? '').trim() === String(b ?? '').trim();
+}
+
+function markChanges() {
+  const before = refineParent && refineParent.setup;
+  const now = formSetup();
+  for (const [id, key] of Object.entries(CHANGE_FIELDS)) {
+    const changed = !!before && !sameValue(before[key], now[key]);
+    $(id).classList.toggle('changed', changed);
+    if (id === 'filter') $('filter-pick').classList.toggle('changed', changed);
+  }
+  renderCard();
+  if (!before) return;
+  const diff = diffSetup(before, now);
+  const n = diff.length;
+  const msg = $('refine-changes');
+  msg.textContent = n === 0 ? `Last brew: ${fmtDay(refineParent.createdAt)}. Change one variable.`
+    : `${n} ${n === 1 ? 'change' : 'changes'}: ${diff.join('; ')}` + (n > 1 ? ' – tip: change only one variable.' : '');
+}
+
 function setPicker(field, value) {
   const sel = $(field + '-pick'), inp = $(field);
   const has = !sel.hidden && [...sel.options].some((o) => o.value === value);
@@ -289,6 +477,8 @@ function startNew() {
   $('bean').readOnly = false;
   setBeanInfo(null);
   $('refine-info').hidden = true;
+  $('refine-changes').hidden = true;
+  markChanges();
   showView('setup');
 }
 
@@ -313,8 +503,10 @@ function startRefine(id) {
   setBeanInfo(s);
   updateFilterVisibility();
   updateWater();
-  $('refine-info').textContent = `Refining "${parent.name || s.recipeName}" from ${fmtDay(parent.createdAt)}. Change one variable.`;
-  $('refine-info').hidden = false;
+  $('refine-info').textContent = `Refining your brew from ${fmtDay(parent.createdAt)}. Change one variable.`;
+  $('refine-info').hidden = true;
+  $('refine-changes').hidden = false;
+  markChanges();
   showView('setup');
 }
 
@@ -339,12 +531,16 @@ function beanBrews(bean) {
 let currentBean = null;
 
 function renderHome() {
-  const map = brewsByBean();
-  const box = $('bean-list');
-  if (!map.size) { box.innerHTML = '<p class="hint">No beans yet. Start with a new bean.</p>'; return; }
-  box.innerHTML = [...map].map(([bean, brews]) =>
-    `<button type="button" data-bean="${escapeHtml(bean)}">Continue with ${escapeHtml(bean)} (${brews.length} ${brews.length === 1 ? 'brew' : 'brews'}, last ${escapeHtml(fmtDay(brews[brews.length - 1].createdAt))})</button>`
-  ).join('');
+  const grid = $('bean-grid');
+  grid.querySelectorAll('[data-bean]').forEach((el) => el.remove());
+  for (const bean of brewsByBean().keys()) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'tile';
+    b.dataset.bean = bean;
+    b.textContent = bean;
+    grid.appendChild(b);
+  }
 }
 
 function goHome() {
@@ -435,7 +631,7 @@ async function importFile(file) {
 
 function initHome() {
   $('btn-home-new').addEventListener('click', startNew);
-  $('bean-list').addEventListener('click', (e) => {
+  $('bean-grid').addEventListener('click', (e) => {
     const bean = e.target.dataset && e.target.dataset.bean;
     if (bean) openBean(bean);
   });
@@ -502,11 +698,12 @@ let wakeLock = null;
 function prepareTimer() {
   const s = brew.setup;
   $('elapsed').textContent = '0:00';
-  $('current-step').textContent = '';
+  showNow(0);
   $('btn-start').hidden = false;
   $('btn-stop').hidden = true;
+  $('stop-confirm').hidden = true;
   lastStepIdx = -1;
-  renderSteps(-1);
+  renderSteps(0);
 }
 
 function renderSteps(currentIdx) {
@@ -543,14 +740,36 @@ function tick() {
     renderSteps(idx);
     if (navigator.vibrate) navigator.vibrate(200);
   }
-  if (idx < brew.steps.length) {
-    const st = brew.steps[idx];
-    const next = brew.steps[idx + 1];
-    const nextTxt = next ? ` · next step in ${fmtTime(next.at - sec + 1)}` : '';
-    $('current-step').textContent = `Now: ${stepLabel(st)}${nextTxt}`;
+  showNow(sec);
+}
+
+// Großanzeige: aktueller Schritt, Zielmenge, Countdown zum nächsten Schritt.
+// Vor dem Start (sec = 0) zeigt sie den ersten Schritt.
+function showNow(sec) {
+  const idx = stepIndexAt(sec);
+  const steps = brew.steps;
+  const drainStart = steps[steps.length - 1].at + 30;
+  let from, to;
+  if (idx < steps.length) {
+    const st = steps[idx];
+    const next = steps[idx + 1];
+    $('now-text').textContent = stepTitle(st);
+    $('now-target').textContent = st.target != null ? `${st.target} g` : '';
+    $('now-note').textContent = st.note || '';
+    from = st.at;
+    to = next ? next.at : drainStart;
+    $('now-next').textContent = next ? `next in ${fmtTime(Math.ceil(to - sec))}` : `drain in ${fmtTime(Math.ceil(to - sec))}`;
   } else {
-    $('current-step').textContent = `Let it drain. Press stop when finished (target approx. ${fmtTime(brew.targetTime)}).`;
+    $('now-text').textContent = 'Let it drain';
+    $('now-target').textContent = '';
+    $('now-note').textContent = '';
+    from = drainStart;
+    to = Math.max(brew.targetTime, drainStart + 1);
+    $('now-next').textContent = `target approx. ${fmtTime(brew.targetTime)}`;
   }
+  // Ladebalken: wie viel Zeit bis zum nächsten Schritt schon vergangen ist
+  const frac = Math.min(1, Math.max(0, (sec - from) / (to - from)));
+  $('now-fill').style.width = (frac * 100).toFixed(1) + '%';
 }
 
 async function requestWakeLock() {
@@ -573,22 +792,46 @@ function initTimer() {
     tickHandle = setInterval(tick, 250);
   });
 
+  // Stopp vor der Ablaufphase: erst nachfragen
   $('btn-stop').addEventListener('click', () => {
+    const sec = (Date.now() - startTs) / 1000;
+    if (stepIndexAt(sec) < brew.steps.length) { $('stop-confirm').hidden = false; return; }
+    stopTimer();
+  });
+  $('btn-stop-yes').addEventListener('click', () => stopTimer());
+  $('btn-stop-no').addEventListener('click', () => { $('stop-confirm').hidden = true; });
+
+  const stopTimer = () => {
+    $('stop-confirm').hidden = true;
     clearInterval(tickHandle);
     tickHandle = null;
     releaseWakeLock();
+    $('cancel-confirm').hidden = true;
     const sec = Math.round((Date.now() - startTs) / 1000);
     brew.drawdownFromTimer = sec;
     prepareResult(sec);
     showView('result');
-  });
+  };
 
-  // Zurück: laufenden Timer abbrechen, Eingaben im Setup bleiben erhalten.
-  $('btn-back-setup').addEventListener('click', () => {
+  // Zurück: vor dem Start sofort, bei laufendem Timer erst nach Rückfrage.
+  // Eingaben im Setup bleiben erhalten.
+  const backToSetup = () => {
     clearInterval(tickHandle);
     tickHandle = null;
     releaseWakeLock();
+    $('cancel-confirm').hidden = true;
     showView('setup');
+  };
+  $('btn-back-setup').addEventListener('click', () => {
+    if (tickHandle) $('cancel-confirm').hidden = false;
+    else backToSetup();
+  });
+  $('btn-cancel-yes').addEventListener('click', backToSetup);
+  $('btn-cancel-no').addEventListener('click', () => { $('cancel-confirm').hidden = true; });
+
+  // Seite schließen/neu laden (z. B. Wisch-Geste zurück) bei laufendem Timer: Browser fragt nach.
+  window.addEventListener('beforeunload', (e) => {
+    if (tickHandle) { e.preventDefault(); e.returnValue = ''; }
   });
 
   document.addEventListener('visibilitychange', () => {
@@ -599,39 +842,55 @@ function initTimer() {
 // ---------------------------------------------------------------------------
 // Schritt 3: Ergebnis erfassen
 // ---------------------------------------------------------------------------
-function buildScales() {
-  document.querySelectorAll('.scale').forEach((box) => {
-    const name = box.dataset.name;
-    const max = Number(box.dataset.max);
-    for (let i = 1; i <= max; i++) {
-      const l = document.createElement('label');
-      l.innerHTML = `<input type="radio" name="${name}" value="${i}" required><span>${i}</span>`;
-      box.appendChild(l);
-    }
-  });
+// Bewertungen per Slider. Startwert: Mitte der Skala bzw. beim Refine das
+// Ergebnis der letzten Brühung.
+const SCALES = { overall: 10, acidity: 5, sweetness: 5, bitterness: 5, body: 5 };
+
+function setScale(name, value) {
+  $('r-' + name).value = value;
+  $('o-' + name).textContent = value;
+}
+
+function initScales() {
+  for (const name of Object.keys(SCALES)) {
+    $('r-' + name).addEventListener('input', () => { $('o-' + name).textContent = $('r-' + name).value; markScale(name); });
+  }
 }
 
 function prepareResult(sec) {
   $('result-form').reset();
   $('drawdown').value = fmtTime(sec);
+  const last = refineParent && refineParent.result;
+  for (const [name, max] of Object.entries(SCALES)) {
+    const v = last && last[name] != null ? last[name] : Math.ceil(max / 2);
+    setScale(name, v);
+    markScale(name);
+  }
+  $('result-last').hidden = !last;
 }
 
-function radioValue(name) {
-  const el = document.querySelector(`input[name="${name}"]:checked`);
-  return el ? Number(el.value) : null;
+// Beim Refine: Bewertung, die vom letzten Ergebnis abweicht, farbig markieren
+function markScale(name) {
+  const last = refineParent && refineParent.result;
+  const changed = !!last && last[name] != null && Number($('r-' + name).value) !== last[name];
+  $('r-' + name).closest('.srow').classList.toggle('changed', changed);
+}
+
+function scaleValue(name) {
+  return Number($('r-' + name).value);
 }
 
 function initResult() {
-  buildScales();
+  initScales();
   $('result-form').addEventListener('submit', (e) => {
     e.preventDefault();
     brew.result = {
       drawdown: parseTime($('drawdown').value),
-      acidity: radioValue('acidity'),
-      sweetness: radioValue('sweetness'),
-      bitterness: radioValue('bitterness'),
-      body: radioValue('body'),
-      overall: radioValue('overall'),
+      acidity: scaleValue('acidity'),
+      sweetness: scaleValue('sweetness'),
+      bitterness: scaleValue('bitterness'),
+      body: scaleValue('body'),
+      overall: scaleValue('overall'),
       note: $('note').value.trim(),
     };
     const brews = loadBrews();
@@ -697,6 +956,7 @@ function escapeHtml(s) {
 
 // ---------------------------------------------------------------------------
 initSetup();
+initCard();
 initHome();
 initTimer();
 initResult();
