@@ -20,11 +20,11 @@ const RECIPES = [
     grindHint: 'Recipe suggests: coarse',
     targetTime: 210,
     steps: [
-      { at: 0,   share: 50 / 300,  text: 'Pour 1', note: 'small pour for sweetness' },
-      { at: 45,  share: 120 / 300, text: 'Pour 2' },
-      { at: 90,  share: 180 / 300, text: 'Pour 3' },
-      { at: 135, share: 240 / 300, text: 'Pour 4' },
-      { at: 180, share: 1,         text: 'Pour 5' },
+      { at: 0,   share: 50 / 300,  text: 'Small pour for sweetness' },
+      { at: 45,  share: 120 / 300, text: 'Pour' },
+      { at: 90,  share: 180 / 300, text: 'Pour' },
+      { at: 135, share: 240 / 300, text: 'Pour' },
+      { at: 180, share: 1,         text: 'Pour' },
     ],
   },
   {
@@ -40,8 +40,8 @@ const RECIPES = [
     targetTime: 210,
     steps: [
       { at: 0,   share: 60 / 500,  text: 'Bloom', note: 'swirl' },
-      { at: 45,  share: 300 / 500, text: 'Main pour 1', note: 'finish by 1:15' },
-      { at: 75,  share: 1,         text: 'Main pour 2', note: 'finish by 1:45' },
+      { at: 45,  share: 300 / 500, text: 'Main pour', note: 'finish by 1:15' },
+      { at: 75,  share: 1,         text: 'Main pour', note: 'finish by 1:45' },
       { at: 105, share: null,      text: 'Stir gently, then swirl' },
     ],
   },
@@ -65,8 +65,13 @@ const RECIPES = [
 ];
 
 // Anzeige eines Schritts; share: null bedeutet "kein Aufguss" (z. B. nur Swirl)
+// Titel ohne Nummer ("Pour 2" → "Pour"), auch für ältere gespeicherte Brühungen
+function stepTitle(st) {
+  return st.text.replace(/\s+\d+$/, '');
+}
+
 function stepLabel(st) {
-  return st.text + (st.target != null ? `: pour to ${st.target} g` : '') + (st.note ? `, ${st.note}` : '');
+  return stepTitle(st) + (st.target != null ? `: ${st.target} g` : '') + (st.note ? ` · ${st.note}` : '');
 }
 
 const STORAGE_KEY = 'dialedIn.brews.v1';
@@ -302,8 +307,11 @@ function renderCard() {
     const cls = ['chip', c.cls || '', $(c.id).classList.contains('changed') ? 'changed' : '', !v && c.kind === 'number' ? 'missing' : ''].join(' ');
     return `<button type="button" class="${cls}" data-chip="${c.id}"><span class="cl">${escapeHtml(c.label)}</span><span class="cv">${escapeHtml(v || (c.small ? '+' : c.kind === 'number' ? 'set' : '–'))}</span></button>`;
   };
-  $('card').innerHTML = CHIPS.filter((c) => !c.small && !(c.id === 'filter' && $('filter-wrap').hidden)).map(chip).join('');
-  $('card-bean').innerHTML = CHIPS.filter((c) => c.small).map(chip).join('');
+  // Nur neu aufbauen, wenn sich etwas geändert hat: sonst geht ein Tap verloren,
+  // wenn das Bohnen-Feld beim Antippen eines Chips den Fokus verliert.
+  const set = (el, html) => { if (el.innerHTML !== html) el.innerHTML = html; };
+  set($('card'), CHIPS.filter((c) => !c.small && !(c.id === 'filter' && $('filter-wrap').hidden)).map(chip).join(''));
+  set($('card-bean'), CHIPS.filter((c) => c.small).map(chip).join(''));
 }
 
 let sheetChip = null;
@@ -447,7 +455,7 @@ function markChanges() {
   const diff = diffSetup(before, now);
   const n = diff.length;
   const msg = $('refine-changes');
-  msg.textContent = n === 0 ? 'Nothing changed yet.'
+  msg.textContent = n === 0 ? `Last brew: ${fmtDay(refineParent.createdAt)}. Change one variable.`
     : `${n} ${n === 1 ? 'change' : 'changes'}: ${diff.join('; ')}` + (n > 1 ? ' – tip: change only one variable.' : '');
 }
 
@@ -496,7 +504,7 @@ function startRefine(id) {
   updateFilterVisibility();
   updateWater();
   $('refine-info').textContent = `Refining your brew from ${fmtDay(parent.createdAt)}. Change one variable.`;
-  $('refine-info').hidden = false;
+  $('refine-info').hidden = true;
   $('refine-changes').hidden = false;
   markChanges();
   showView('setup');
@@ -693,8 +701,9 @@ function prepareTimer() {
   showNow(0);
   $('btn-start').hidden = false;
   $('btn-stop').hidden = true;
+  $('stop-confirm').hidden = true;
   lastStepIdx = -1;
-  renderSteps(-1);
+  renderSteps(0);
 }
 
 function renderSteps(currentIdx) {
@@ -738,17 +747,29 @@ function tick() {
 // Vor dem Start (sec = 0) zeigt sie den ersten Schritt.
 function showNow(sec) {
   const idx = stepIndexAt(sec);
-  if (idx < brew.steps.length) {
-    const st = brew.steps[idx];
-    const next = brew.steps[idx + 1];
-    $('now-text').textContent = st.text + (st.note ? ` · ${st.note}` : '');
+  const steps = brew.steps;
+  const drainStart = steps[steps.length - 1].at + 30;
+  let from, to;
+  if (idx < steps.length) {
+    const st = steps[idx];
+    const next = steps[idx + 1];
+    $('now-text').textContent = stepTitle(st);
     $('now-target').textContent = st.target != null ? `${st.target} g` : '';
-    $('now-next').textContent = next ? `next in ${fmtTime(Math.ceil(next.at - sec))}` : 'last step';
+    $('now-note').textContent = st.note || '';
+    from = st.at;
+    to = next ? next.at : drainStart;
+    $('now-next').textContent = next ? `next in ${fmtTime(Math.ceil(to - sec))}` : `drain in ${fmtTime(Math.ceil(to - sec))}`;
   } else {
     $('now-text').textContent = 'Let it drain';
     $('now-target').textContent = '';
+    $('now-note').textContent = '';
+    from = drainStart;
+    to = Math.max(brew.targetTime, drainStart + 1);
     $('now-next').textContent = `target approx. ${fmtTime(brew.targetTime)}`;
   }
+  // Ladebalken: wie viel Zeit bis zum nächsten Schritt schon vergangen ist
+  const frac = Math.min(1, Math.max(0, (sec - from) / (to - from)));
+  $('now-fill').style.width = (frac * 100).toFixed(1) + '%';
 }
 
 async function requestWakeLock() {
@@ -771,7 +792,17 @@ function initTimer() {
     tickHandle = setInterval(tick, 250);
   });
 
+  // Stopp vor der Ablaufphase: erst nachfragen
   $('btn-stop').addEventListener('click', () => {
+    const sec = (Date.now() - startTs) / 1000;
+    if (stepIndexAt(sec) < brew.steps.length) { $('stop-confirm').hidden = false; return; }
+    stopTimer();
+  });
+  $('btn-stop-yes').addEventListener('click', () => stopTimer());
+  $('btn-stop-no').addEventListener('click', () => { $('stop-confirm').hidden = true; });
+
+  const stopTimer = () => {
+    $('stop-confirm').hidden = true;
     clearInterval(tickHandle);
     tickHandle = null;
     releaseWakeLock();
@@ -780,7 +811,7 @@ function initTimer() {
     brew.drawdownFromTimer = sec;
     prepareResult(sec);
     showView('result');
-  });
+  };
 
   // Zurück: vor dem Start sofort, bei laufendem Timer erst nach Rückfrage.
   // Eingaben im Setup bleiben erhalten.

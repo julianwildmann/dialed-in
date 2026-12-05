@@ -27,17 +27,25 @@
     .stepper button { width: 44px; flex: none; margin: 0; padding: 0; font-size: 22px; font-weight: 700; }
     .stepper input { flex: 1; min-width: 0; text-align: center; -moz-appearance: textfield; }
     .stepper input::-webkit-inner-spin-button, .stepper input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
-    .big { font-size: 52px; font-weight: 700; text-align: center; margin: 0; font-variant-numeric: tabular-nums; }
-    #now-box { text-align: center; margin: 2px 0 6px; }
+    .big { font-size: 84px; line-height: 1; margin-top: 16px !important; font-weight: 700; text-align: center; margin: 0; font-variant-numeric: tabular-nums; }
+    #now-box { text-align: center; margin: 20px 0 6px; }
     #now-text { font-size: 22px; font-weight: 700; min-height: 1.3em; }
     #now-target { font-size: 48px; font-weight: 700; line-height: 1.1; min-height: 1.1em; font-variant-numeric: tabular-nums; }
-    #now-next { font-size: 22px; min-height: 1.3em; font-variant-numeric: tabular-nums; }
+    #now-note { font-size: 16px; min-height: 1.3em; }
+    #now-next { font-size: 15px; min-height: 1.3em; font-variant-numeric: tabular-nums; }
+    #now-bar { height: 14px; border: 2px solid #000; border-radius: 8px; background: #fff; overflow: hidden; margin: 14px 0 4px; }
+    #now-fill { height: 100%; width: 0; background: #000; transition: width .25s linear; }
+    #stop-confirm p { margin: 0 0 4px; font-weight: 700; }
+    #stop-confirm button { margin: 0 0 8px; }
     .thumb { position: fixed; left: 0; right: 0; bottom: 0; padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); background: #ffd93b; max-width: 520px; margin: 0 auto; box-sizing: border-box; }
     .thumb button { margin: 0; min-height: 72px; font-size: 22px; font-weight: 700; }
     #view-timer { padding-bottom: 96px; }
-    .step { border: 1px solid #000; background: #fff; padding: 3px 8px; margin: 3px 0; font-size: 14px; }
-    .step.current { border: 3px solid #000; }
-    .step.done { color: #777; background: transparent; }
+    /* Schritte ohne Kasten; der aktuelle ist fett mit schwarzem Punkt links */
+    #steps { margin-top: 20px; }
+    .step { position: relative; padding: 5px 0 5px 20px; font-size: 16px; }
+    .step.current { font-weight: 800; }
+    .step.current::before { content: ''; position: absolute; left: 4px; top: 50%; width: 9px; height: 9px; margin-top: -4.5px; border-radius: 50%; background: #000; }
+    .step.done { color: #6b5a12; }
     /* Bewertung per Slider: große Daumen-Fläche, Wert rechts groß */
     .srow { display: flex; align-items: center; gap: 8px; margin: 2px 0; }
     .srow > label { width: 82px; flex: none; margin: 0; font-size: 14px; }
@@ -50,15 +58,15 @@
     .changed { background: #ff8c42 !important; }
     #refine-changes { font-weight: 600; color: #000; }
     /* Startseite: gleich große Kacheln, max. 4 pro Reihe */
-    .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(116px, calc(25% - 6px)), 1fr)); gap: 8px; }
-    .tile { margin: 0; aspect-ratio: 1; font-size: 22px; font-weight: 800; line-height: 1.15; border-width: 3px; border-radius: 16px; padding: 8px; overflow-wrap: anywhere; }
+    .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(130px, calc(25% - 9px)), 1fr)); gap: 8px; }
+    .tile { margin: 0; aspect-ratio: 1; font-size: 22px; font-weight: 800; line-height: 1.15; border-width: 3px; border-radius: 16px; padding: 8px; overflow-wrap: break-word; hyphens: auto; }
     .small-btn { width: auto; min-height: 44px; font-size: 14px; border-width: 1px; margin-top: 24px; display: block; }
     /* Rezeptkarte (Setup) */
     .bean-input { font-size: 24px; font-weight: 700; border: 0; border-bottom: 3px solid #000; border-radius: 0; background: transparent; padding: 6px 2px; margin: 4px 0 8px; }
     .bean-input:read-only { border-bottom-color: transparent; }
     .card { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .card-small { grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 8px; }
-    .chip { margin: 0; min-height: 64px; padding: 6px 10px; text-align: left; display: flex; flex-direction: column; justify-content: center; border-radius: 14px; }
+    .chip { margin: 0; min-height: 58px; padding: 6px 10px; text-align: left; display: flex; flex-direction: column; justify-content: center; border-radius: 14px; }
     .chip .cl { font-size: 13px; }
     .chip .cv { font-size: 22px; font-weight: 800; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .chip.span2 { grid-column: span 2; }
@@ -77,6 +85,32 @@
     .sheet-opts { max-height: 55vh; overflow-y: auto; }
     .sheet-opts button { min-height: 52px; font-size: 18px; margin: 0 0 6px; }
     .sheet-opts button.sel { font-weight: 800; border-width: 4px; }
+    /* Große Handys (Referenz iPhone 17, 402 × 874): mehr Luft, größere Flächen.
+       Kleine Handys behalten die kompakten Maße, damit jeder Schritt in den Viewport passt. */
+    @media (min-height: 750px) {
+      body { padding: 12px 16px; }
+      h2 { margin-bottom: 8px; }
+      .tiles { gap: 12px; }
+      .tile { font-size: 26px; }
+      .bean-input { margin: 8px 0 14px; }
+      .card { gap: 12px; }
+      .card-small { gap: 8px; margin-bottom: 14px; }
+      .chip { min-height: 78px; padding: 8px 12px; }
+      .chip .cl { font-size: 14px; }
+      .chip .cv { font-size: 24px; }
+      .card-small .chip { min-height: 56px; }
+      .card-small .chip .cv { font-size: 15px; }
+      .go { min-height: 64px; margin-top: 18px; }
+      #view-bean button, #view-result button[type=submit] { min-height: 56px; font-size: 18px; margin-top: 12px; }
+      .entry { padding: 10px 12px; margin: 12px 0; font-size: 15px; }
+      #view-result label { margin-top: 12px; }
+      .srow { margin: 12px 0; }
+      .srow > label { width: 104px; margin: 0 !important; font-size: 16px; }
+      .slider { height: 52px; }
+      #drawdown { min-height: 52px; font-size: 20px; }
+      #note { min-height: 96px; }
+      .step { padding: 7px 0 7px 20px; font-size: 17px; }
+    }
     [hidden] { display: none !important; }
   </style>
 </head>
@@ -220,13 +254,19 @@
     <div id="now-box">
       <div id="now-text"></div>
       <div id="now-target"></div>
+      <div id="now-note"></div>
+      <div id="now-bar"><div id="now-fill"></div></div>
       <div id="now-next"></div>
     </div>
     <div id="steps"></div>
     <!-- Start/Stopp unten im Daumenbereich -->
     <div class="thumb">
       <button id="btn-start" type="button">Start</button>
-      <button id="btn-stop" type="button" hidden>Stop (drawdown finished)</button>
+      <div id="stop-confirm" hidden>
+        <p>Not draining yet. Stop the timer anyway?</p>
+        <div class="row"><button id="btn-stop-yes" type="button">Yes, stop</button><button id="btn-stop-no" type="button">Keep brewing</button></div>
+      </div>
+      <button id="btn-stop" type="button" hidden>Stop</button>
     </div>
   </section>
 
