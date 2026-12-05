@@ -19,12 +19,14 @@ const RECIPES = [
     temp: 92,
     grindHint: 'Recipe suggests: coarse',
     targetTime: 210,
+    // Jeder Schritt sagt, was zu tun ist: "Pour … until X g". Der letzte Schritt
+    // bekommt automatisch "then drain, approx. X min" angehängt.
     steps: [
-      { at: 0,   share: 50 / 300,  text: 'Small pour for sweetness' },
-      { at: 45,  share: 120 / 300, text: 'Pour' },
-      { at: 90,  share: 180 / 300, text: 'Pour' },
-      { at: 135, share: 240 / 300, text: 'Pour' },
-      { at: 180, share: 1,         text: 'Pour' },
+      { at: 0,   share: 50 / 300,  text: 'Pour gently in circles', note: 'small first pour for sweetness' },
+      { at: 45,  share: 120 / 300, text: 'Pour in circles' },
+      { at: 90,  share: 180 / 300, text: 'Pour in circles' },
+      { at: 135, share: 240 / 300, text: 'Pour in circles' },
+      { at: 180, share: 1,         text: 'Pour in circles' },
     ],
   },
   {
@@ -39,10 +41,10 @@ const RECIPES = [
     grindHint: 'Recipe suggests: medium-fine',
     targetTime: 210,
     steps: [
-      { at: 0,   share: 60 / 500,  text: 'Bloom', note: 'swirl' },
-      { at: 45,  share: 300 / 500, text: 'Main pour', note: 'finish by 1:15' },
-      { at: 75,  share: 1,         text: 'Main pour', note: 'finish by 1:45' },
-      { at: 105, share: null,      text: 'Stir gently, then swirl' },
+      { at: 0,   share: 60 / 500,  text: 'Pour gently', note: 'wet all grounds, then swirl to bloom' },
+      { at: 45,  share: 300 / 500, text: 'Pour steadily in circles', note: 'finish by 1:15' },
+      { at: 75,  share: 1,         text: 'Pour gently in circles', note: 'finish by 1:45' },
+      { at: 105, share: null,      text: 'Stir gently once, then swirl' },
     ],
   },
   {
@@ -56,27 +58,37 @@ const RECIPES = [
     grindHint: 'Recipe suggests: medium',
     targetTime: 195,
     steps: [
-      { at: 0,   share: 40 / 300, text: 'First bloom', note: 'swirl' },
-      { at: 40,  share: 80 / 300, text: 'Second bloom', note: 'swirl' },
-      { at: 80,  share: 1,        text: 'Main pour', note: 'in one steady pour' },
-      { at: 120, share: null,     text: 'Swirl' },
+      { at: 0,   share: 40 / 300, text: 'Pour gently', note: 'first bloom, then swirl' },
+      { at: 40,  share: 80 / 300, text: 'Pour gently', note: 'second bloom, then swirl' },
+      { at: 80,  share: 1,        text: 'Pour in one steady stream' },
+      { at: 120, share: null,     text: 'Swirl gently' },
     ],
   },
 ];
 
-// Anzeige eines Schritts; share: null bedeutet "kein Aufguss" (z. B. nur Swirl)
-// Titel ohne Nummer ("Pour 2" → "Pour"), auch für ältere gespeicherte Brühungen
+// Anzeige eines Schritts; share: null bedeutet "kein Aufguss" (z. B. nur Swirl).
+// Titel ohne Nummer ("Pour 2" → "Pour"), auch für ältere gespeicherte Brühungen.
 function stepTitle(st) {
   return st.text.replace(/\s+\d+$/, '');
 }
 
-// Vollständige Beschreibung für die Schrittliste, z. B.
-// "Small pour for sweetness: pour to 53 g", "Bloom: pour to 60 g, swirl", "Pour to 128 g"
-function stepLabel(st) {
-  const t = stepTitle(st);
-  const pour = st.target != null ? `pour to ${st.target} g` : '';
-  const main = !pour ? t : t === 'Pour' ? `Pour to ${st.target} g` : `${t}: ${pour}`;
-  return main + (st.note ? `, ${st.note}` : '');
+// Handlung mit Zielmenge, z. B. "Pour in circles until 120 g"
+function stepMain(st) {
+  return stepTitle(st) + (st.target != null ? ` until ${st.target} g` : '');
+}
+
+// Zusatz: Hinweis des Rezepts, beim letzten Schritt plus Ablaufen lassen
+function stepExtra(st, isLast, targetTime) {
+  const parts = [];
+  if (st.note) parts.push(st.note);
+  if (isLast) parts.push(`then drain, approx. ${fmtTime(targetTime)} min`);
+  return parts.join(', ');
+}
+
+// Vollständige Beschreibung für die Schrittliste
+function stepLabel(st, isLast, targetTime) {
+  const extra = stepExtra(st, isLast, targetTime);
+  return stepMain(st) + (extra ? `, ${extra}` : '');
 }
 
 const STORAGE_KEY = 'dialedIn.brews.v1';
@@ -752,17 +764,16 @@ function prepareTimer() {
 function renderSteps(currentIdx) {
   const box = $('steps');
   box.innerHTML = '';
+  const n = brew.steps.length;
+  // Kein eigener Ablauf-Schritt mehr: der letzte Schritt enthält "then drain …"
+  // und bleibt auch in der Ablaufphase markiert.
+  const cur = Math.min(currentIdx, n - 1);
   brew.steps.forEach((st, i) => {
     const d = document.createElement('div');
-    d.className = 'step' + (i === currentIdx ? ' current' : i < currentIdx ? ' done' : '');
-    d.textContent = `${fmtTime(st.at)} ${stepLabel(st)}`;
+    d.className = 'step' + (i === cur ? ' current' : i < cur ? ' done' : '');
+    d.textContent = `${fmtTime(st.at)} ${stepLabel(st, i === n - 1, brew.targetTime)}`;
     box.appendChild(d);
   });
-  const end = document.createElement('div');
-  const finalIdx = brew.steps.length;
-  end.className = 'step' + (currentIdx === finalIdx ? ' current' : '');
-  end.textContent = `then let it drain – target approx. ${fmtTime(brew.targetTime)}`;
-  box.appendChild(end);
 }
 
 function stepIndexAt(sec) {
@@ -796,14 +807,14 @@ function showNow(sec) {
   if (idx < steps.length) {
     const st = steps[idx];
     const next = steps[idx + 1];
-    $('now-text').textContent = stepTitle(st) + (st.target != null ? `: ${st.target} g` : '');
-    $('now-note').textContent = st.note || '';
+    $('now-text').textContent = stepMain(st);
+    $('now-note').textContent = stepExtra(st, idx === steps.length - 1, brew.targetTime);
     from = st.at;
     to = next ? next.at : drainStart;
     $('now-next').textContent = next ? `next in ${fmtTime(Math.ceil(to - sec))}` : `drain in ${fmtTime(Math.ceil(to - sec))}`;
   } else {
     $('now-text').textContent = 'Let it drain';
-    $('now-note').textContent = '';
+    $('now-note').textContent = `approx. ${fmtTime(brew.targetTime)} min`;
     from = drainStart;
     to = Math.max(brew.targetTime, drainStart + 1);
     $('now-next').textContent = `target approx. ${fmtTime(brew.targetTime)}`;
