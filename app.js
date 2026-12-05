@@ -1,0 +1,703 @@
+'use strict';
+
+// ---------------------------------------------------------------------------
+// Rezepte
+// Ziel-Wassermengen sind als Anteil der Gesamtwassermenge hinterlegt, damit
+// die Schritte mitskalieren, wenn Kaffeemenge oder Verhältnis geändert werden.
+// ---------------------------------------------------------------------------
+// brewers: für welche Brühgeräte das Rezept auswählbar ist.
+const RECIPES = [
+  {
+    // Tetsu Kasuya, World Brewers Cup 2016. Erste 40 % steuern Süße/Säure:
+    // kleinerer erster Aufguss (50/70 statt 60/60) = mehr Süße.
+    id: 'v60-kasuya-46',
+    name: 'Tetsu Kasuya 4:6',
+    description: '20 g coffee, 300 g water (1:15), 92 °C, coarse. Five pours every 45 s. First pour smaller (50/70 instead of 60/60) for more sweetness. Target total time approx. 3:30.',
+    brewers: ['V60'],
+    dose: 20,
+    ratio: 15,
+    temp: 92,
+    grindHint: 'Recipe suggests: coarse',
+    targetTime: 210,
+    steps: [
+      { at: 0,   share: 50 / 300,  text: 'Pour 1', note: 'small pour for sweetness' },
+      { at: 45,  share: 120 / 300, text: 'Pour 2' },
+      { at: 90,  share: 180 / 300, text: 'Pour 3' },
+      { at: 135, share: 240 / 300, text: 'Pour 4' },
+      { at: 180, share: 1,         text: 'Pour 5' },
+    ],
+  },
+  {
+    // James Hoffmann, "The Ultimate V60 Technique"
+    id: 'v60-hoffmann',
+    name: 'James Hoffmann Ultimate V60',
+    description: '30 g coffee, 500 g water (approx. 1:16.7), 100 °C, medium-fine. Bloom, two main pours, stir and swirl. Target total time approx. 3:30.',
+    brewers: ['V60'],
+    dose: 30,
+    ratio: 16.67,
+    temp: 100,
+    grindHint: 'Recipe suggests: medium-fine',
+    targetTime: 210,
+    steps: [
+      { at: 0,   share: 60 / 500,  text: 'Bloom', note: 'swirl' },
+      { at: 45,  share: 300 / 500, text: 'Main pour 1', note: 'finish by 1:15' },
+      { at: 75,  share: 1,         text: 'Main pour 2', note: 'finish by 1:45' },
+      { at: 105, share: null,      text: 'Stir gently, then swirl' },
+    ],
+  },
+  {
+    id: 'v60-double-bloom',
+    name: 'Double bloom',
+    description: '20 g coffee, 300 g water (1:15), 93 °C, medium. Two short blooms, then one steady main pour. Target total time approx. 3:15.',
+    brewers: ['V60'],
+    dose: 20,
+    ratio: 15,
+    temp: 93,
+    grindHint: 'Recipe suggests: medium',
+    targetTime: 195,
+    steps: [
+      { at: 0,   share: 40 / 300, text: 'First bloom', note: 'swirl' },
+      { at: 40,  share: 80 / 300, text: 'Second bloom', note: 'swirl' },
+      { at: 80,  share: 1,        text: 'Main pour', note: 'in one steady pour' },
+      { at: 120, share: null,     text: 'Swirl' },
+    ],
+  },
+];
+
+// Anzeige eines Schritts; share: null bedeutet "kein Aufguss" (z. B. nur Swirl)
+function stepLabel(st) {
+  return st.text + (st.target != null ? `: pour to ${st.target} g` : '') + (st.note ? `, ${st.note}` : '');
+}
+
+const STORAGE_KEY = 'dialedIn.brews.v1';
+
+// ---------------------------------------------------------------------------
+// Hilfsfunktionen
+// ---------------------------------------------------------------------------
+const $ = (id) => document.getElementById(id);
+
+function fmtTime(sec) {
+  sec = Math.max(0, Math.floor(sec));
+  return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
+}
+
+function parseTime(str) {
+  const m = /^(\d{1,2}):([0-5]\d)$/.exec(str.trim());
+  return m ? Number(m[1]) * 60 + Number(m[2]) : null;
+}
+
+function loadBrews() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; }
+  catch { return []; }
+}
+
+function saveBrews(brews) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(brews));
+}
+
+function showView(name) {
+  for (const v of ['home', 'bean', 'setup', 'timer', 'result']) {
+    $('view-' + v).hidden = v !== name;
+  }
+  window.scrollTo(0, 0);
+}
+
+// Aktuelle Brühung (nur im Speicher, bis sie gespeichert wird)
+let brew = null;
+// Brühung, die gerade verfeinert wird (null bei neuer Brühung)
+let refineParent = null;
+
+// ---------------------------------------------------------------------------
+// Schritt 1: Brühung anlegen
+// ---------------------------------------------------------------------------
+function currentRecipe() {
+  return RECIPES.find((r) => r.id === $('recipe').value);
+}
+
+function waterAmount() {
+  const dose = parseFloat($('dose').value);
+  const ratio = parseFloat($('ratio').value);
+  return dose > 0 && ratio > 0 ? Math.round(dose * ratio) : null;
+}
+
+function updateWater() {
+  const w = waterAmount();
+  $('water-out').textContent = w ?? '–';
+}
+
+function updateFilterVisibility() {
+  $('filter-wrap').hidden = $('method').value === 'Aeropress';
+}
+
+// Optionale Bohnen-Infos: Herkunftsländer (gängige Kaffee-Anbauländer)
+const ORIGINS = ['Bolivia', 'Brazil', 'Burundi', 'China', 'Colombia', 'Costa Rica', 'DR Congo', 'Ecuador',
+  'El Salvador', 'Ethiopia', 'Guatemala', 'Honduras', 'India', 'Indonesia', 'Jamaica', 'Kenya', 'Mexico',
+  'Myanmar', 'Nicaragua', 'Panama', 'Papua New Guinea', 'Peru', 'Rwanda', 'Tanzania', 'Thailand', 'Uganda',
+  'Vietnam', 'Yemen', 'Blend / multiple'];
+const BEAN_INFO = ['origin', 'altitude', 'process', 'roast'];
+
+function setBeanInfo(s) {
+  for (const f of BEAN_INFO) $(f).value = (s && s[f]) || '';
+}
+
+// Name einer Brühung wird automatisch aus Bohne + Rezept gebildet.
+function brewName() {
+  return `${$('bean').value.trim() || 'Bean'} · ${currentRecipe().name}`;
+}
+
+// ---------------------------------------------------------------------------
+// Papier: früher genutzte Werte im Dropdown, zuletzt genutzter ist
+// vorausgewählt; "+ New …" blendet das Textfeld zum Eintippen ein.
+// ---------------------------------------------------------------------------
+const PICKERS = { filter: '+ New paper…' };
+const NEW = '__new__';
+
+function refreshPicker(field) {
+  const sel = $(field + '-pick'), inp = $(field);
+  const vals = [...new Set(loadBrews().reverse().map((b) => (b.setup[field] || '').trim()).filter(Boolean))];
+  if (!vals.length) { sel.hidden = true; inp.hidden = false; return; }
+  sel.innerHTML = vals.map((v) => `<option>${escapeHtml(v)}</option>`).join('') +
+    `<option value="${NEW}">${escapeHtml(PICKERS[field])}</option>`;
+  sel.hidden = false;
+  sel.value = vals[0];
+  inp.value = vals[0];
+  inp.hidden = true;
+}
+
+function refreshPickers() {
+  Object.keys(PICKERS).forEach(refreshPicker);
+}
+
+function initPickers() {
+  for (const field of Object.keys(PICKERS)) {
+    const sel = $(field + '-pick'), inp = $(field);
+    sel.addEventListener('change', () => {
+      if (sel.value === NEW) { inp.value = ''; inp.hidden = false; inp.focus(); }
+      else { inp.value = sel.value; inp.hidden = true; }
+    });
+  }
+}
+
+// Nur Rezepte des gewählten Brühgeräts anbieten
+function fillRecipeOptions() {
+  const method = $('method').value;
+  $('recipe').innerHTML = RECIPES.filter((r) => r.brewers.includes(method))
+    .map((r) => `<option value="${r.id}">${escapeHtml(r.name)}</option>`).join('');
+}
+
+function applyRecipe() {
+  const r = currentRecipe();
+  $('dose').value = r.dose;
+  $('ratio').value = r.ratio;
+  $('temp').value = r.temp;
+  $('grind-hint').textContent = r.grindHint;
+  updateFilterVisibility();
+  updateWater();
+}
+
+function initSetup() {
+  $('origin').innerHTML = '<option value="">–</option>' + ORIGINS.map((o) => `<option>${o}</option>`).join('');
+  fillRecipeOptions();
+  $('recipe').addEventListener('change', applyRecipe);
+  $('method').addEventListener('change', () => { fillRecipeOptions(); applyRecipe(); updateFilterVisibility(); });
+  $('dose').addEventListener('input', updateWater);
+  $('ratio').addEventListener('input', updateWater);
+
+  $('setup-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const r = currentRecipe();
+    const water = waterAmount();
+    const method = $('method').value;
+    brew = {
+      // Zeit + Zufall, damit IDs auch zwischen zwei Geräten eindeutig sind (wichtig für Import)
+      id: Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8),
+      name: brewName(),
+      createdAt: new Date().toISOString(),
+      setup: {
+        recipeId: r.id,
+        recipeName: r.name,
+        method,
+        filter: method === 'Aeropress' ? '' : $('filter').value.trim(),
+        bean: $('bean').value.trim(),
+        origin: $('origin').value,
+        altitude: $('altitude').value.trim(),
+        process: $('process').value,
+        roast: $('roast').value,
+        dose: parseFloat($('dose').value),
+        ratio: parseFloat($('ratio').value),
+        water,
+        grind: $('grind').value.trim(),
+        temp: parseFloat($('temp').value),
+      },
+      steps: r.steps.map((s) => ({ at: s.at, target: s.share == null ? null : Math.round(water * s.share), text: s.text, note: s.note || '' })),
+      targetTime: r.targetTime,
+      result: null,
+    };
+    if (refineParent) {
+      brew.refinedFrom = { id: refineParent.id, name: refineParent.name, createdAt: refineParent.createdAt };
+      brew.changes = diffSetup(refineParent.setup, brew.setup);
+    }
+    prepareTimer();
+    showView('timer');
+  });
+
+  initPickers();
+  applyRecipe();
+  refreshPickers();
+}
+
+// ---------------------------------------------------------------------------
+// Startseite: neue Brühung oder bestehende verfeinern
+// ---------------------------------------------------------------------------
+const DIFF_FIELDS = [
+  ['recipeName', 'Recipe', ''],
+  ['method', 'Brewer', ''],
+  ['filter', 'Paper', ''],
+  ['bean', 'Bean', ''],
+  ['origin', 'Origin', ''],
+  ['altitude', 'Altitude', ''],
+  ['process', 'Processing', ''],
+  ['roast', 'Roast', ''],
+  ['dose', 'Dose', ' g'],
+  ['ratio', 'Ratio', ''],
+  ['grind', 'Grinder setting', ''],
+  ['temp', 'Water temperature', ' °C'],
+];
+
+function diffSetup(before, after) {
+  const show = (key, val, unit) => (val == null || val === '' ? '–' : (key === 'ratio' ? '1:' + val : val + unit));
+  return DIFF_FIELDS
+    .filter(([key]) => String(before[key] ?? '') !== String(after[key] ?? ''))
+    .map(([key, label, unit]) => `${label}: ${show(key, before[key], unit)} → ${show(key, after[key], unit)}`);
+}
+
+function setPicker(field, value) {
+  const sel = $(field + '-pick'), inp = $(field);
+  const has = !sel.hidden && [...sel.options].some((o) => o.value === value);
+  if (value && has) { sel.value = value; inp.hidden = true; }
+  else if (!sel.hidden) { sel.value = NEW; inp.hidden = false; }
+  inp.value = value || '';
+}
+
+function startNew() {
+  refineParent = null;
+  fillRecipeOptions();
+  $('grind').value = '';
+  applyRecipe();
+  refreshPickers();
+  $('bean').value = '';
+  $('bean').readOnly = false;
+  setBeanInfo(null);
+  $('refine-info').hidden = true;
+  showView('setup');
+}
+
+function startRefine(id) {
+  const parent = loadBrews().find((b) => b.id === id);
+  if (!parent) return;
+  const s = parent.setup;
+  refineParent = parent;
+  if ([...$('method').options].some((o) => o.value === s.method)) $('method').value = s.method;
+  fillRecipeOptions();
+  if ([...$('recipe').options].some((o) => o.value === s.recipeId)) $('recipe').value = s.recipeId;
+  applyRecipe();
+  $('dose').value = s.dose;
+  $('ratio').value = s.ratio;
+  $('temp').value = s.temp;
+  $('grind').value = s.grind;
+  refreshPickers();
+  setPicker('filter', s.filter);
+  // Die Bohne bleibt beim Verfeinern fest: Protokolle gehören immer zu einer Bohne.
+  $('bean').value = s.bean;
+  $('bean').readOnly = true;
+  setBeanInfo(s);
+  updateFilterVisibility();
+  updateWater();
+  $('refine-info').textContent = `Refining "${parent.name || s.recipeName}" from ${fmtDay(parent.createdAt)}. Change one variable.`;
+  $('refine-info').hidden = false;
+  showView('setup');
+}
+
+// ---------------------------------------------------------------------------
+// Startseite und Bohnen-Seite
+// ---------------------------------------------------------------------------
+function brewsByBean() {
+  // Map Bohne -> Brühungen (älteste zuerst), Bohnen sortiert nach letzter Nutzung
+  const map = new Map();
+  for (const b of loadBrews().reverse()) {
+    const bean = (b.setup.bean || '').trim() || 'Unnamed bean';
+    if (!map.has(bean)) map.set(bean, []);
+    map.get(bean).unshift(b);
+  }
+  return map;
+}
+
+function beanBrews(bean) {
+  return brewsByBean().get(bean) || [];
+}
+
+let currentBean = null;
+
+function renderHome() {
+  const map = brewsByBean();
+  const box = $('bean-list');
+  if (!map.size) { box.innerHTML = '<p class="hint">No beans yet. Start with a new bean.</p>'; return; }
+  box.innerHTML = [...map].map(([bean, brews]) =>
+    `<button type="button" data-bean="${escapeHtml(bean)}">Continue with ${escapeHtml(bean)} (${brews.length} ${brews.length === 1 ? 'brew' : 'brews'}, last ${escapeHtml(fmtDay(brews[brews.length - 1].createdAt))})</button>`
+  ).join('');
+}
+
+function goHome() {
+  $('import-msg').hidden = true;
+  renderHome();
+  showView('home');
+}
+
+function openBean(bean) {
+  currentBean = bean;
+  $('bean-title').textContent = bean;
+  $('bean-delete-confirm').hidden = true;
+  $('btn-bean-delete').hidden = false;
+  $('export-msg').hidden = true;
+  const lines = (arr) => arr.map(escapeHtml).join('<br>');
+  $('bean-brews').innerHTML = beanBrews(bean).slice().reverse().map((b) => {
+    const d = detailLines(b);
+    const id = escapeHtml(b.id);
+    return `<div class="entry"><strong>${escapeHtml(fmtDay(b.createdAt))} · ${escapeHtml(b.name || b.setup.recipeName)}</strong>` +
+      (d.refined.length ? `<br><em>${lines(d.refined)}</em>` : '') +
+      `<br>${lines(d.setup)}<br><br>${lines(d.result)}` +
+      `<br><button type="button" data-del="${id}">Delete this brew</button>` +
+      `<span data-confirm="${id}" hidden>Delete this brew? This cannot be undone. ` +
+      `<button type="button" data-del-yes="${id}">Yes, delete</button><button type="button" data-del-no="${id}">Cancel</button></span></div>`;
+  }).join('');
+  showView('bean');
+}
+
+// ---------------------------------------------------------------------------
+// Export / Import als Datei (zum Austausch zwischen Geräten, z. B. per AirDrop)
+// ---------------------------------------------------------------------------
+async function exportBean(bean) {
+  const data = { app: 'dialed-in', version: 1, exportedAt: new Date().toISOString(), bean, brews: beanBrews(bean) };
+  const slug = bean.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'bean';
+  const name = `dialed-in-${slug}-${new Date().toISOString().slice(0, 10)}.json`;
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const msg = $('export-msg');
+  msg.hidden = false;
+  // Handy: Teilen-Menü mit Datei, sonst normaler Download
+  try {
+    const file = new File([blob], name, { type: 'application/json' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ files: [file], title: `Dialed In – ${bean}` });
+      msg.textContent = 'Shared.';
+      return;
+    }
+  } catch (e) {
+    if (e && e.name === 'AbortError') { msg.hidden = true; return; }
+  }
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  msg.textContent = `Downloaded ${name}.`;
+}
+
+function isBrew(b) {
+  return b && typeof b.id === 'string' && b.setup && typeof b.setup === 'object' && b.result && Array.isArray(b.steps);
+}
+
+async function importFile(file) {
+  const msg = $('import-msg');
+  msg.hidden = false;
+  let incoming;
+  try {
+    const data = JSON.parse(await file.text());
+    incoming = Array.isArray(data) ? data : data.brews;
+    if (!Array.isArray(incoming)) throw new Error();
+  } catch {
+    msg.textContent = 'This file could not be read. Please choose a Dialed In export file.';
+    return;
+  }
+  const brews = loadBrews();
+  const known = new Set(brews.map((b) => b.id));
+  const fresh = incoming.filter((b) => isBrew(b) && !known.has(b.id));
+  const skipped = incoming.length - fresh.length;
+  // Chronologisch einsortieren, damit "letzte Brühung" stimmt
+  const merged = brews.concat(fresh).sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)));
+  try { saveBrews(merged); } catch { msg.textContent = 'Saving failed: storage is not available in this browser.'; return; }
+  renderHome();
+  msg.textContent = `Imported ${fresh.length} new ${fresh.length === 1 ? 'brew' : 'brews'}` +
+    (skipped ? ` (${skipped} skipped: already there or invalid).` : '.');
+}
+
+function initHome() {
+  $('btn-home-new').addEventListener('click', startNew);
+  $('bean-list').addEventListener('click', (e) => {
+    const bean = e.target.dataset && e.target.dataset.bean;
+    if (bean) openBean(bean);
+  });
+  $('btn-bean-back').addEventListener('click', goHome);
+  $('btn-bean-export').addEventListener('click', () => exportBean(currentBean));
+  $('btn-import').addEventListener('click', () => $('import-file').click());
+  $('import-file').addEventListener('change', async () => {
+    const file = $('import-file').files[0];
+    $('import-file').value = '';
+    if (file) importFile(file);
+  });
+
+  // Einzelne Brühung löschen, mit Rückfrage direkt am Eintrag
+  $('bean-brews').addEventListener('click', (e) => {
+    const d = e.target.dataset || {};
+    const box = e.target.closest('.entry');
+    if (d.del) {
+      e.target.hidden = true;
+      box.querySelector('[data-confirm]').hidden = false;
+    } else if (d.delNo) {
+      box.querySelector('[data-confirm]').hidden = true;
+      box.querySelector('[data-del]').hidden = false;
+    } else if (d.delYes) {
+      try { saveBrews(loadBrews().filter((b) => b.id !== d.delYes)); } catch { /* Speicher blockiert */ }
+      if (beanBrews(currentBean).length) openBean(currentBean);
+      else goHome();
+    }
+  });
+  $('btn-bean-refine').addEventListener('click', () => {
+    const brews = beanBrews(currentBean);
+    if (brews.length) startRefine(brews[brews.length - 1].id);
+  });
+  $('btn-back-home').addEventListener('click', goHome);
+
+  // Bohne löschen: entfernt alle Brühungen dieser Bohne, nach Rückfrage auf der Seite
+  $('btn-bean-delete').addEventListener('click', () => {
+    const n = beanBrews(currentBean).length;
+    $('bean-delete-text').textContent = `Delete "${currentBean}" and its ${n} ${n === 1 ? 'brew' : 'brews'}? This cannot be undone.`;
+    $('bean-delete-confirm').hidden = false;
+    $('btn-bean-delete').hidden = true;
+  });
+  $('btn-bean-delete-no').addEventListener('click', () => {
+    $('bean-delete-confirm').hidden = true;
+    $('btn-bean-delete').hidden = false;
+  });
+  $('btn-bean-delete-yes').addEventListener('click', () => {
+    const key = (b) => (b.setup.bean || '').trim() || 'Unnamed bean';
+    try { saveBrews(loadBrews().filter((b) => key(b) !== currentBean)); } catch { /* Speicher blockiert */ }
+    currentBean = null;
+    goHome();
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Schritt 2: Rezept-Timer
+// Zeit wird aus Date.now() berechnet, damit sie auch stimmt, wenn der Browser
+// den Tab kurz pausiert.
+// ---------------------------------------------------------------------------
+let startTs = null;
+let tickHandle = null;
+let lastStepIdx = -1;
+let wakeLock = null;
+
+function prepareTimer() {
+  const s = brew.setup;
+  $('elapsed').textContent = '0:00';
+  $('current-step').textContent = '';
+  $('btn-start').hidden = false;
+  $('btn-stop').hidden = true;
+  lastStepIdx = -1;
+  renderSteps(-1);
+}
+
+function renderSteps(currentIdx) {
+  const box = $('steps');
+  box.innerHTML = '';
+  brew.steps.forEach((st, i) => {
+    const d = document.createElement('div');
+    d.className = 'step' + (i === currentIdx ? ' current' : i < currentIdx ? ' done' : '');
+    d.textContent = `${fmtTime(st.at)} ${stepLabel(st)}`;
+    box.appendChild(d);
+  });
+  const end = document.createElement('div');
+  const finalIdx = brew.steps.length;
+  end.className = 'step' + (currentIdx === finalIdx ? ' current' : '');
+  end.textContent = `then let it drain – target approx. ${fmtTime(brew.targetTime)}`;
+  box.appendChild(end);
+}
+
+function stepIndexAt(sec) {
+  // Index des laufenden Schritts; nach dem letzten Aufguss + 30 s gilt "ablaufen lassen".
+  let idx = 0;
+  brew.steps.forEach((st, i) => { if (sec >= st.at) idx = i; });
+  const last = brew.steps[brew.steps.length - 1];
+  if (sec >= last.at + 30) idx = brew.steps.length;
+  return idx;
+}
+
+function tick() {
+  const sec = (Date.now() - startTs) / 1000;
+  $('elapsed').textContent = fmtTime(sec);
+  const idx = stepIndexAt(sec);
+  if (idx !== lastStepIdx) {
+    lastStepIdx = idx;
+    renderSteps(idx);
+    if (navigator.vibrate) navigator.vibrate(200);
+  }
+  if (idx < brew.steps.length) {
+    const st = brew.steps[idx];
+    const next = brew.steps[idx + 1];
+    const nextTxt = next ? ` · next step in ${fmtTime(next.at - sec + 1)}` : '';
+    $('current-step').textContent = `Now: ${stepLabel(st)}${nextTxt}`;
+  } else {
+    $('current-step').textContent = `Let it drain. Press stop when finished (target approx. ${fmtTime(brew.targetTime)}).`;
+  }
+}
+
+async function requestWakeLock() {
+  try {
+    if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen');
+  } catch { /* nicht unterstützt oder abgelehnt – Timer läuft trotzdem */ }
+}
+
+function releaseWakeLock() {
+  if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; }
+}
+
+function initTimer() {
+  $('btn-start').addEventListener('click', () => {
+    startTs = Date.now();
+    $('btn-start').hidden = true;
+    $('btn-stop').hidden = false;
+    requestWakeLock();
+    tick();
+    tickHandle = setInterval(tick, 250);
+  });
+
+  $('btn-stop').addEventListener('click', () => {
+    clearInterval(tickHandle);
+    tickHandle = null;
+    releaseWakeLock();
+    const sec = Math.round((Date.now() - startTs) / 1000);
+    brew.drawdownFromTimer = sec;
+    prepareResult(sec);
+    showView('result');
+  });
+
+  // Zurück: laufenden Timer abbrechen, Eingaben im Setup bleiben erhalten.
+  $('btn-back-setup').addEventListener('click', () => {
+    clearInterval(tickHandle);
+    tickHandle = null;
+    releaseWakeLock();
+    showView('setup');
+  });
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && tickHandle && !$('btn-stop').hidden) requestWakeLock();
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Schritt 3: Ergebnis erfassen
+// ---------------------------------------------------------------------------
+function buildScales() {
+  document.querySelectorAll('.scale').forEach((box) => {
+    const name = box.dataset.name;
+    const max = Number(box.dataset.max);
+    for (let i = 1; i <= max; i++) {
+      const l = document.createElement('label');
+      l.innerHTML = `<input type="radio" name="${name}" value="${i}" required><span>${i}</span>`;
+      box.appendChild(l);
+    }
+  });
+}
+
+function prepareResult(sec) {
+  $('result-form').reset();
+  $('drawdown').value = fmtTime(sec);
+}
+
+function radioValue(name) {
+  const el = document.querySelector(`input[name="${name}"]:checked`);
+  return el ? Number(el.value) : null;
+}
+
+function initResult() {
+  buildScales();
+  $('result-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    brew.result = {
+      drawdown: parseTime($('drawdown').value),
+      acidity: radioValue('acidity'),
+      sweetness: radioValue('sweetness'),
+      bitterness: radioValue('bitterness'),
+      body: radioValue('body'),
+      overall: radioValue('overall'),
+      note: $('note').value.trim(),
+    };
+    const brews = loadBrews();
+    brews.push(brew);
+    try { saveBrews(brews); } catch { /* Speicher blockiert */ }
+    brew = null;
+    // Später: kurze Animation als Bestätigung
+    goHome();
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Liste gespeicherter Brühungen (nur zur Kontrolle, dass gespeichert wurde)
+// ---------------------------------------------------------------------------
+function fmtDay(iso) {
+  return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
+}
+
+// Detailzeilen einer Brühung, gemeinsam genutzt von Liste und Kopier-Protokoll
+function setupLines(s) {
+  const v = (x) => (x == null || x === '' ? '–' : x);
+  return [
+    `Bean: ${v(s.bean)}`,
+    // Optionale Bohnen-Infos nur zeigen, wenn ausgefüllt
+    ...[['origin', 'Origin'], ['altitude', 'Altitude'], ['process', 'Processing'], ['roast', 'Roast']]
+      .filter(([k]) => s[k]).map(([k, l]) => `${l}: ${s[k]}`),
+    `Brewer: ${s.method}`,
+    `Recipe: ${s.recipeName}`,
+    ...(s.method === 'Aeropress' ? [] : [`Paper: ${v(s.filter)}`]),
+    `Dose: ${s.dose} g`,
+    `Ratio: 1:${s.ratio}`,
+    `Water: ${s.water} g`,
+    `Grinder setting: ${v(s.grind)}`,
+    `Water temperature: ${s.temp} °C`,
+  ];
+}
+
+function detailLines(b) {
+  const s = b.setup, r = b.result;
+  const v = (x) => (x == null || x === '' ? '–' : x);
+  const refined = b.refinedFrom ? [
+    `Refined from: ${b.refinedFrom.name} (${fmtDay(b.refinedFrom.createdAt)})`,
+    `Changed: ${b.changes && b.changes.length ? b.changes.join('; ') : 'nothing'}`,
+  ] : [];
+  return {
+    refined,
+    setup: setupLines(s),
+    result: [
+      `Total brew time: ${r.drawdown != null ? fmtTime(r.drawdown) : '–'}`,
+      `Overall: ${v(r.overall)}/10`,
+      `Acidity: ${v(r.acidity)}/5`,
+      `Sweetness: ${v(r.sweetness)}/5`,
+      `Bitterness: ${v(r.bitterness)}/5`,
+      `Body: ${v(r.body)}/5`,
+      `Notes: ${v(r.note)}`,
+    ],
+  };
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+// ---------------------------------------------------------------------------
+initSetup();
+initHome();
+initTimer();
+initResult();
+renderHome();
