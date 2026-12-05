@@ -51,8 +51,12 @@
 
     /* Startseite: "New bean" auf halber Höhe (Daumen), Import unten mittig */
     #view-home { padding-bottom: 80px; }
-    .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(130px, calc(25% - 9px)), 1fr)); gap: var(--gap); margin-top: 38vh; }
-    .tile { margin: 0; aspect-ratio: 1; font-size: var(--fs-xl); font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; border-radius: 10px; padding: 8px; overflow-wrap: break-word; hyphens: auto; }
+    .home-title { height: calc(50vh - 80px); display: flex; flex-direction: column; justify-content: center; }
+    .ht-name { font-size: 44px; font-weight: 800; letter-spacing: -0.03em; line-height: 1; }
+    .ht-sub { font-size: var(--fs-l); font-weight: 300; margin-top: 6px; }
+    /* Kleine Kacheln, bis zu 3 pro Reihe; "New bean" liegt etwa auf halber Höhe */
+    .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--gap); }
+    .tile { margin: 0; aspect-ratio: 1; font-size: var(--fs-m); font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; border-radius: 10px; padding: 8px; overflow-wrap: break-word; hyphens: auto; }
     .tile.primary { font-weight: 800; }
     .small-btn { position: fixed; left: 50%; bottom: calc(12px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: auto; margin: 0; border: 0; font-size: var(--fs-s); text-decoration: underline; color: var(--muted); white-space: nowrap; }
     #import-msg { margin-top: var(--gap); text-align: center; }
@@ -167,6 +171,7 @@
 <body>
   <!-- Startseite -->
   <section id="view-home">
+    <div class="home-title"><p class="ht-name">Dialed in</p><p class="ht-sub">Jeden Tag guten Kaffee</p></div>
     <!-- Kacheln im Grid, alle gleich groß: zuerst neue Bohne, dann die Bohnen (zuletzt genutzte zuerst) -->
     <div id="bean-grid" class="tiles">
       <button id="btn-home-new" class="tile primary" type="button">New bean</button>
