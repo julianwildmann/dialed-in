@@ -190,7 +190,7 @@ function applyRecipe() {
   $('dose').value = r.dose;
   $('ratio').value = r.ratio;
   $('temp').value = r.temp;
-  $('grind-hint').textContent = r.grindHint;
+  $('grind-hint').textContent = '· ' + r.grindHint.replace('Recipe suggests: ', '');
   updateFilterVisibility();
   updateWater();
 }
@@ -295,7 +295,7 @@ const CHANGE_FIELDS = { recipe: 'recipeId', method: 'method', filter: 'filter', 
 function formSetup() {
   const r = currentRecipe();
   return {
-    recipeId: r.id, recipeName: r.name, method: $('method').value, filter: $('filter').value.trim(),
+    recipeId: r.id, recipeName: r.name, method: $('method').value, bean: $('bean').value.trim(), filter: $('filter').value.trim(),
     origin: $('origin').value, altitude: $('altitude').value.trim(), process: $('process').value, roast: $('roast').value,
     dose: $('dose').value, ratio: $('ratio').value, grind: $('grind').value.trim(), temp: $('temp').value,
   };
@@ -316,13 +316,11 @@ function markChanges() {
     if (id === 'filter') $('filter-pick').classList.toggle('changed', changed);
   }
   if (!before) return;
-  const diff = DIFF_FIELDS
-    .filter(([key]) => key !== 'bean' && key !== 'recipeName' || key === 'recipeName' && before.recipeId !== now.recipeId)
-    .filter(([key]) => key === 'recipeName' || !sameValue(before[key], now[key]));
+  const diff = diffSetup(before, now);
   const n = diff.length;
   const msg = $('refine-changes');
   msg.textContent = n === 0 ? 'Nothing changed yet.'
-    : `${n} ${n === 1 ? 'change' : 'changes'}: ${diffSetup(before, now).join('; ')}` + (n > 1 ? ' – tip: change only one variable.' : '');
+    : `${n} ${n === 1 ? 'change' : 'changes'}: ${diff.join('; ')}` + (n > 1 ? ' – tip: change only one variable.' : '');
 }
 
 function setPicker(field, value) {
@@ -369,7 +367,7 @@ function startRefine(id) {
   setBeanInfo(s);
   updateFilterVisibility();
   updateWater();
-  $('refine-info').textContent = `Refining "${parent.name || s.recipeName}" from ${fmtDay(parent.createdAt)}. Change one variable.`;
+  $('refine-info').textContent = `Refining your brew from ${fmtDay(parent.createdAt)}. Change one variable.`;
   $('refine-info').hidden = false;
   $('refine-changes').hidden = false;
   markChanges();
