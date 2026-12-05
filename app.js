@@ -521,25 +521,16 @@ function beanBrews(bean) {
 let currentBean = null;
 
 function renderHome() {
-  const map = brewsByBean();
-  const beans = [...map];
-  const box = $('bean-list');
-  const last = $('btn-home-last');
-  // Großer Einstieg zur zuletzt genutzten Bohne (erste in der Map)
-  if (beans.length) {
-    const [bean, brews] = beans[0];
-    last.dataset.bean = bean;
-    last.innerHTML = `<span class="eb-title">${escapeHtml(bean)}</span><span class="eb-sub">Continue · ${brews.length} ${brews.length === 1 ? 'brew' : 'brews'}, last ${escapeHtml(fmtDay(brews[brews.length - 1].createdAt))}</span>`;
-    last.hidden = false;
-  } else {
-    last.hidden = true;
+  const grid = $('bean-grid');
+  grid.querySelectorAll('[data-bean]').forEach((el) => el.remove());
+  for (const bean of brewsByBean().keys()) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'tile';
+    b.dataset.bean = bean;
+    b.textContent = bean;
+    grid.appendChild(b);
   }
-  // Ohne Bohnen füllt "New bean" den Bildschirm
-  $('btn-home-new').style.minHeight = beans.length ? '' : 'calc(100vh - 90px)';
-  $('other-beans-label').hidden = beans.length < 2;
-  box.innerHTML = beans.slice(1).map(([bean, brews]) =>
-    `<button type="button" data-bean="${escapeHtml(bean)}">${escapeHtml(bean)} (${brews.length} ${brews.length === 1 ? 'brew' : 'brews'}, last ${escapeHtml(fmtDay(brews[brews.length - 1].createdAt))})</button>`
-  ).join('');
 }
 
 function goHome() {
@@ -630,8 +621,7 @@ async function importFile(file) {
 
 function initHome() {
   $('btn-home-new').addEventListener('click', startNew);
-  $('btn-home-last').addEventListener('click', () => openBean($('btn-home-last').dataset.bean));
-  $('bean-list').addEventListener('click', (e) => {
+  $('bean-grid').addEventListener('click', (e) => {
     const bean = e.target.dataset && e.target.dataset.bean;
     if (bean) openBean(bean);
   });

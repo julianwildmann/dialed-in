@@ -48,9 +48,10 @@
     /* Refine: gegenüber der letzten Brühung geändert */
     .changed { background: #ff8c42 !important; }
     #refine-changes { font-weight: 600; color: #000; }
-    .entry-big { display: flex; flex-direction: column; justify-content: center; min-height: calc(50vh - 24px); margin: 0 0 8px; border-width: 3px; border-radius: 16px; }
-    .eb-title { font-size: 34px; font-weight: 800; line-height: 1.1; }
-    .eb-sub { font-size: 17px; margin-top: 6px; }
+    /* Startseite: gleich große Kacheln, max. 4 pro Reihe */
+    .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(116px, calc(25% - 6px)), 1fr)); gap: 8px; }
+    .tile { margin: 0; aspect-ratio: 1; font-size: 22px; font-weight: 800; line-height: 1.15; border-width: 3px; border-radius: 16px; padding: 8px; overflow-wrap: anywhere; }
+    .small-btn { width: auto; min-height: 44px; font-size: 14px; border-width: 1px; margin-top: 24px; display: block; }
     /* Rezeptkarte (Setup) */
     .bean-input { font-size: 24px; font-weight: 700; border: 0; border-bottom: 3px solid #000; border-radius: 0; background: transparent; padding: 6px 2px; margin: 4px 0 8px; }
     .bean-input:read-only { border-bottom-color: transparent; }
@@ -81,12 +82,11 @@
 <body>
   <!-- Startseite -->
   <section id="view-home">
-    <!-- Zwei große Einstiege: neue Bohne oder letzte Bohne, je ein Tap -->
-    <button id="btn-home-last" class="entry-big" type="button" hidden></button>
-    <button id="btn-home-new" class="entry-big" type="button"><span class="eb-title">New bean</span><span class="eb-sub">Start fresh</span></button>
-    <p id="other-beans-label" class="lbl" hidden>Other beans</p>
-    <div id="bean-list"></div>
-    <button id="btn-import" type="button">Import brews from file</button>
+    <!-- Kacheln im Grid, alle gleich groß: zuerst neue Bohne, dann die Bohnen (zuletzt genutzte zuerst) -->
+    <div id="bean-grid" class="tiles">
+      <button id="btn-home-new" class="tile" type="button">New bean</button>
+    </div>
+    <button id="btn-import" class="small-btn" type="button">Import brews from file</button>
     <input id="import-file" type="file" accept=".json,application/json" hidden>
     <p id="import-msg" class="hint" hidden></p>
   </section>
