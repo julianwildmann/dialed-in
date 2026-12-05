@@ -33,12 +33,12 @@
     .step { border: 1px solid #ccc; padding: 3px 8px; margin: 3px 0; font-size: 14px; }
     .step.current { border: 3px solid #000; }
     .step.done { color: #888; }
-    .srow { display: flex; align-items: center; gap: 6px; margin: 4px 0; }
-    .srow > span { width: 82px; flex: none; font-size: 14px; font-weight: 600; }
-    .scale { display: flex; gap: 3px; flex: 1; }
-    .scale label { position: relative; flex: 1; margin: 0; font-weight: 400; font-size: 15px; text-align: center; border: 1px solid #ccc; padding: 7px 0; }
-    .scale input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-    .scale input:checked + span { font-weight: 700; text-decoration: underline; }
+    /* Bewertung per Slider: große Daumen-Fläche, Wert rechts groß */
+    .srow { display: flex; align-items: center; gap: 8px; margin: 2px 0; }
+    .srow > label { width: 82px; flex: none; margin: 0; font-size: 14px; }
+    .srow > output { width: 36px; flex: none; text-align: right; font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .slider { flex: 1; min-width: 0; height: 44px; margin: 0; padding: 0; accent-color: #000; }
+    .slider::-webkit-slider-thumb { width: 32px; height: 32px; }
     .entry { border: 1px solid #ccc; padding: 6px 8px; margin: 6px 0; font-size: 14px; }
     .entry button { width: auto; padding: 4px 8px; font-size: 14px; margin: 6px 6px 0 0; }
     [hidden] { display: none !important; }
@@ -186,11 +186,11 @@
       <label for="drawdown">Total brew time (m:ss)</label>
       <input id="drawdown" type="text" inputmode="numeric" pattern="\d{1,2}:[0-5]\d" placeholder="3:30" required>
 
-      <div class="srow"><span>Overall</span><div class="scale" data-name="overall" data-max="10"></div></div>
-      <div class="srow"><span>Acidity</span><div class="scale" data-name="acidity" data-max="5"></div></div>
-      <div class="srow"><span>Sweetness</span><div class="scale" data-name="sweetness" data-max="5"></div></div>
-      <div class="srow"><span>Bitterness</span><div class="scale" data-name="bitterness" data-max="5"></div></div>
-      <div class="srow"><span>Body</span><div class="scale" data-name="body" data-max="5"></div></div>
+      <div class="srow"><label for="r-overall">Overall</label><input class="slider" id="r-overall" type="range" min="1" max="10" step="1"><output id="o-overall"></output></div>
+      <div class="srow"><label for="r-acidity">Acidity</label><input class="slider" id="r-acidity" type="range" min="1" max="5" step="1"><output id="o-acidity"></output></div>
+      <div class="srow"><label for="r-sweetness">Sweetness</label><input class="slider" id="r-sweetness" type="range" min="1" max="5" step="1"><output id="o-sweetness"></output></div>
+      <div class="srow"><label for="r-bitterness">Bitterness</label><input class="slider" id="r-bitterness" type="range" min="1" max="5" step="1"><output id="o-bitterness"></output></div>
+      <div class="srow"><label for="r-body">Body</label><input class="slider" id="r-body" type="range" min="1" max="5" step="1"><output id="o-body"></output></div>
 
       <label for="note">Notes</label>
       <textarea id="note" rows="2"></textarea>

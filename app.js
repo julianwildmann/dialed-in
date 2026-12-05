@@ -635,39 +635,42 @@ function initTimer() {
 // ---------------------------------------------------------------------------
 // Schritt 3: Ergebnis erfassen
 // ---------------------------------------------------------------------------
-function buildScales() {
-  document.querySelectorAll('.scale').forEach((box) => {
-    const name = box.dataset.name;
-    const max = Number(box.dataset.max);
-    for (let i = 1; i <= max; i++) {
-      const l = document.createElement('label');
-      l.innerHTML = `<input type="radio" name="${name}" value="${i}" required><span>${i}</span>`;
-      box.appendChild(l);
-    }
-  });
+// Bewertungen per Slider. Startwert: Mitte der Skala bzw. beim Refine das
+// Ergebnis der letzten Brühung.
+const SCALES = { overall: 10, acidity: 5, sweetness: 5, bitterness: 5, body: 5 };
+
+function setScale(name, value) {
+  $('r-' + name).value = value;
+  $('o-' + name).textContent = value;
+}
+
+function initScales() {
+  for (const name of Object.keys(SCALES)) {
+    $('r-' + name).addEventListener('input', () => { $('o-' + name).textContent = $('r-' + name).value; });
+  }
 }
 
 function prepareResult(sec) {
   $('result-form').reset();
   $('drawdown').value = fmtTime(sec);
+  for (const [name, max] of Object.entries(SCALES)) setScale(name, Math.ceil(max / 2));
 }
 
-function radioValue(name) {
-  const el = document.querySelector(`input[name="${name}"]:checked`);
-  return el ? Number(el.value) : null;
+function scaleValue(name) {
+  return Number($('r-' + name).value);
 }
 
 function initResult() {
-  buildScales();
+  initScales();
   $('result-form').addEventListener('submit', (e) => {
     e.preventDefault();
     brew.result = {
       drawdown: parseTime($('drawdown').value),
-      acidity: radioValue('acidity'),
-      sweetness: radioValue('sweetness'),
-      bitterness: radioValue('bitterness'),
-      body: radioValue('body'),
-      overall: radioValue('overall'),
+      acidity: scaleValue('acidity'),
+      sweetness: scaleValue('sweetness'),
+      bitterness: scaleValue('bitterness'),
+      body: scaleValue('body'),
+      overall: scaleValue('overall'),
       note: $('note').value.trim(),
     };
     const brews = loadBrews();
