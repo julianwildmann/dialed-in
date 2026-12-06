@@ -347,6 +347,7 @@ function initSetup() {
         ratio: parseFloat($('ratio').value),
         water,
         grind: $('grind').value.trim(),
+        grindUnit: grindUnit(),
         temp: parseFloat($('temp').value),
       },
       steps: r.steps.map((s) => ({ at: s.at, target: s.share == null ? null : Math.round(water * s.share), text: s.text, note: s.note || '' })),
@@ -376,10 +377,37 @@ const CHIPS = [
   { id: 'recipe', label: 'Recipe', kind: 'select', top: true },
   { id: 'dose', label: 'Dose', kind: 'number', d: 1, show: (v) => `${v} g` },
   { id: 'ratio', label: 'Ratio', kind: 'number', d: 1, show: (v) => `1:${v}` },
-  { id: 'grind', label: 'Clicks', kind: 'number', d: 1, show: (v) => v },
+  { id: 'grind', label: 'Grind size', kind: 'number', d: 1, show: (v) => v },
   { id: 'temp', label: 'Temp', kind: 'number', d: 1, show: (v) => `${v} °C` },
   { id: 'filter', label: 'Paper', kind: 'paper' },
 ];
+// Mahlgrad: Klicks (Standard, 1–100 in 1er-Schritten) oder Zahl (0–30 in 0,1er-Schritten).
+// Die Einheit wird mit jeder Brühung gespeichert; ältere Einträge ohne Einheit sind Klicks.
+const GRIND_UNITS = {
+  clicks: { label: 'Clicks', min: 1, max: 100, d: 1 },
+  number: { label: 'Number', min: 0, max: 30, d: 0.1 },
+};
+const grindUnit = () => (GRIND_UNITS[$('grind-unit').value] ? $('grind-unit').value : 'clicks');
+const unitOf = (s) => (s && GRIND_UNITS[s.grindUnit] ? s.grindUnit : 'clicks');
+function fmtGrind(val, unit) {
+  if (val == null || val === '') return '–';
+  return unit === 'number' ? `${val} (number)` : `${val} clicks`;
+}
+function setGrindUnit(unit, clamp = true) {
+  const u = GRIND_UNITS[unit] ? unit : 'clicks';
+  const g = GRIND_UNITS[u];
+  $('grind-unit').value = u;
+  const inp = $('grind');
+  inp.min = g.min; inp.max = g.max; inp.step = g.d;
+  // Vorhandenen Wert in den neuen Bereich bringen
+  const cur = parseFloat(inp.value);
+  if (clamp && !isNaN(cur)) {
+    let v = Math.min(g.max, Math.max(g.min, cur));
+    v = u === 'clicks' ? Math.round(v) : Math.round(v * 10) / 10;
+    inp.value = v;
+  }
+}
+
 const CHIP_BY_ID = Object.fromEntries(CHIPS.map((c) => [c.id, c]));
 
 function chipValue(c) {
@@ -408,7 +436,7 @@ function renderCard() {
     const v = chipValue(c);
     const cls = ['chip', $(c.id).classList.contains('changed') ? 'changed' : ''].join(' ');
     const err = setupErrors.has(c.id) ? `<p class="err">Please set ${escapeHtml(c.label.toLowerCase())}.</p>` : '';
-    return `<div class="chip-wrap ${c.cls || ''}"><button type="button" class="${cls}" data-chip="${c.id}"><span class="cl">${escapeHtml(c.id === 'ratio' ? `Ratio · ${waterAmount() ?? '–'} g water` : c.label)}</span><span class="cv">${escapeHtml(v || (c.small ? '+' : c.kind === 'number' ? 'set' : '–'))}</span></button>${err}</div>`;
+    return `<div class="chip-wrap ${c.cls || ''}"><button type="button" class="${cls}" data-chip="${c.id}"><span class="cl">${escapeHtml(c.id === 'ratio' ? `Ratio · ${waterAmount() ?? '–'} g water` : c.id === 'grind' ? `Grind size · ${GRIND_UNITS[grindUnit()].label}` : c.label)}</span><span class="cv">${escapeHtml(v || (c.small ? '+' : c.kind === 'number' ? 'set' : '–'))}</span></button>${err}</div>`;
   };
   // Nur neu aufbauen, wenn sich etwas geändert hat: sonst geht ein Tap verloren,
   // wenn das Bohnen-Feld beim Antippen eines Chips den Fokus verliert.
@@ -434,7 +462,9 @@ function openSheet(id) {
     // Empfehlung aus dem Rezept als eigene, kleine Zeile unter dem Titel
     const r = currentRecipe();
     const rec = id === 'grind' && r ? `<p class="sheet-rec">${escapeHtml(r.grindHint)}</p>` : '';
-    body.innerHTML = rec + `<div class="sheet-num"><button type="button" data-step="-1" aria-label="less">−</button>` +
+    const seg = id === 'grind' ? '<div class="seg" role="group" aria-label="Grind unit">' + Object.entries(GRIND_UNITS).map(([k, g]) =>
+      `<button type="button" data-unit="${k}" class="${k === grindUnit() ? 'sel' : ''}">${g.label}</button>`).join('') + '</div>' : '';
+    body.innerHTML = rec + seg + `<div class="sheet-num"><button type="button" data-step="-1" aria-label="less">−</button>` +
       `<div class="sheet-mid"><input id="sheet-num" type="number" inputmode="decimal" value="${escapeHtml($(id).value)}">` +
       (id === 'ratio' ? `<p class="sheet-sub" id="sheet-extra">${waterAmount() ?? '–'} g water</p>` : '') +
       `</div><button type="button" data-step="1" aria-label="more">+</button></div>`;
@@ -483,12 +513,23 @@ function initCard() {
   $('sheet-body').addEventListener('click', (e) => {
     const c = sheetChip;
     if (!c) return;
+    const unitBtn = e.target.closest('[data-unit]');
+    if (unitBtn) {
+      setGrindUnit(unitBtn.dataset.unit);
+      for (const b of $('sheet-body').querySelectorAll('[data-unit]')) b.classList.toggle('sel', b === unitBtn);
+      $('sheet-num').value = $('grind').value;
+      markChanges();
+      return;
+    }
     const step = e.target.closest('[data-step]');
     if (step) {
       const inp = $(c.id);
-      const cur = parseFloat(inp.value) || 0, dir = Number(step.dataset.step);
+      const d = c.id === 'grind' ? GRIND_UNITS[grindUnit()].d : c.d;
+      const cur = parseFloat(inp.value), dir = Number(step.dataset.step);
+      // Leeres Feld: beim Mahlgrad mit dem kleinsten Wert beginnen
+      if (isNaN(cur) && c.id === 'grind') { setField(c.id, GRIND_UNITS[grindUnit()].min); $('sheet-num').value = inp.value; return; }
       // Ganze Schritte rasten auf ganze Zahlen ein (16.67 + 1 → 17)
-      let v = Number.isInteger(c.d) ? (dir > 0 ? Math.floor(cur) + c.d : Math.ceil(cur) - c.d) : cur + dir * c.d;
+      let v = Number.isInteger(d) ? (dir > 0 ? Math.floor(cur || 0) + d : Math.ceil(cur || 0) - d) : (cur || 0) + dir * d;
       if (inp.min !== '') v = Math.max(Number(inp.min), v);
       if (inp.max !== '') v = Math.min(Number(inp.max), v);
       v = Math.round(v * 100) / 100;
@@ -537,15 +578,18 @@ const DIFF_FIELDS = [
   ['roast', 'Roast', ''],
   ['dose', 'Dose', ' g'],
   ['ratio', 'Ratio', ''],
-  ['grind', 'Grinder setting', ''],
+  ['grind', 'Grind size', ''],
   ['temp', 'Water temperature', ' °C'],
 ];
 
 function diffSetup(before, after) {
   const show = (key, val, unit) => (val == null || val === '' ? '–' : (key === 'ratio' ? '1:' + val : val + unit));
+  const changed = (key) => String(before[key] ?? '') !== String(after[key] ?? '') || (key === 'grind' && unitOf(before) !== unitOf(after));
   return DIFF_FIELDS
-    .filter(([key]) => String(before[key] ?? '') !== String(after[key] ?? ''))
-    .map(([key, label, unit]) => `${label}: ${show(key, before[key], unit)} → ${show(key, after[key], unit)}`);
+    .filter(([key]) => changed(key))
+    .map(([key, label, unit]) => key === 'grind'
+      ? `${label}: ${fmtGrind(before.grind, unitOf(before))} → ${fmtGrind(after.grind, unitOf(after))}`
+      : `${label}: ${show(key, before[key], unit)} → ${show(key, after[key], unit)}`);
 }
 
 // ---------------------------------------------------------------------------
@@ -560,7 +604,7 @@ function formSetup() {
   return {
     recipeId: r.id, recipeName: r.name, method: $('method').value, bean: $('bean').value.trim(), filter: $('filter').value.trim(),
     origin: $('origin').value, altitude: $('altitude').value.trim(), process: $('process').value, roast: $('roast').value,
-    dose: $('dose').value, ratio: $('ratio').value, grind: $('grind').value.trim(), temp: $('temp').value,
+    dose: $('dose').value, ratio: $('ratio').value, grind: $('grind').value.trim(), grindUnit: grindUnit(), temp: $('temp').value,
   };
 }
 
@@ -574,7 +618,7 @@ function markChanges() {
   const before = refineParent && refineParent.setup;
   const now = formSetup();
   for (const [id, key] of Object.entries(CHANGE_FIELDS)) {
-    const changed = !!before && !sameValue(before[key], now[key]);
+    const changed = !!before && (!sameValue(before[key], now[key]) || (id === 'grind' && unitOf(before) !== unitOf(now)));
     $(id).classList.toggle('changed', changed);
     if (id === 'filter') $('filter-pick').classList.toggle('changed', changed);
   }
@@ -602,6 +646,7 @@ function startNew() {
   refineParent = null;
   fillRecipeOptions();
   $('grind').value = '';
+  setGrindUnit('clicks');
   applyRecipe();
   refreshPickers();
   $('bean').value = '';
@@ -627,6 +672,7 @@ function startRefine(id) {
   $('ratio').value = s.ratio;
   $('temp').value = s.temp;
   $('grind').value = s.grind;
+  setGrindUnit(unitOf(s), false);
   refreshPickers();
   setPicker('filter', s.filter);
   // Die Bohne bleibt beim Verfeinern fest: Protokolle gehören immer zu einer Bohne.
@@ -666,6 +712,8 @@ let currentBean = null;
 function renderHome() {
   const grid = $('bean-grid');
   grid.querySelectorAll('[data-bean]').forEach((el) => el.remove());
+  // Bis 3 Kacheln: nur so viele Spalten wie Kacheln (zentriert), sonst volles 3er-Grid
+  grid.style.setProperty('--cols', Math.min(3, brewsByBean().size + 1));
   for (const bean of brewsByBean().keys()) {
     const b = document.createElement('button');
     b.type = 'button';
@@ -714,7 +762,8 @@ function openBean(bean) {
   // $('import-msg').hidden = true; // Import vorerst auskommentiert
   const brews = beanBrews(bean);
   const last = brews[brews.length - 1];
-  $('bean-summary').textContent = `${brews.length} ${brews.length === 1 ? 'brew' : 'brews'}` + (last ? ` · last on ${fmtDay(last.createdAt)}` : '');
+  $('bean-summary').textContent = `${brews.length} ${brews.length === 1 ? 'brew' : 'brews'}` + (last ? ` · last on ${fmtDay(last.createdAt)}` : '') +
+    (last && last.result && last.result.overall != null ? ` · overall ${last.result.overall}/10` : '');
   // Protokoll startet zugeklappt
   $('bean-log').hidden = true;
   $('btn-log-toggle').textContent = 'Show brew protocol';
@@ -1147,7 +1196,7 @@ function setupLines(s) {
     `Dose: ${s.dose} g`,
     `Ratio: 1:${s.ratio}`,
     `Water: ${s.water} g`,
-    `Grinder setting: ${v(s.grind)}`,
+    `Grind size: ${fmtGrind(s.grind, unitOf(s))}`,
     `Water temperature: ${s.temp} °C`,
   ];
 }
