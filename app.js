@@ -671,7 +671,7 @@ function renderHome() {
     b.type = 'button';
     b.className = 'tile';
     b.dataset.bean = bean;
-    b.innerHTML = `<span class="tile-name">${escapeHtml(bean)}</span><span class="tile-label">repeat</span>`;
+    b.innerHTML = `<span class="tile-name">${escapeHtml(bean)}</span>`;
     grid.appendChild(b);
   }
   // Import vorerst auskommentiert (Wunsch Jules)
@@ -685,7 +685,7 @@ function fitTiles() {
   for (const el of document.querySelectorAll('#bean-grid .tile-name')) {
     const tile = el.parentElement;
     if (!tile.clientHeight) continue;
-    const maxH = tile.clientHeight - 30;
+    const maxH = tile.clientHeight - 16;
     const fits = () => el.scrollWidth <= el.clientWidth + 1 && el.offsetHeight <= maxH;
     let done = false;
     for (const hyph of [false, true]) {
