@@ -1070,8 +1070,6 @@ function prepareResult(sec) {
   $('result-form').reset();
   $('drawdown').value = fmtTime(sec);
   $('err-drawdown').hidden = true;
-  $('btn-add-note').hidden = false;
-  $('note-label').hidden = true;
   $('note').hidden = true;
   const last = refineParent && refineParent.result;
   for (const [name, max] of Object.entries(SCALES)) {
@@ -1094,11 +1092,11 @@ function scaleValue(name) {
 }
 
 function initResult() {
+  // "Add notes" bleibt stehen; darunter klappt nur das Textfeld auf (leer wieder zu)
   $('btn-add-note').addEventListener('click', () => {
-    $('btn-add-note').hidden = true;
-    $('note-label').hidden = false;
-    $('note').hidden = false;
-    $('note').focus();
+    const open = $('note').hidden || $('note').value.trim() !== '';
+    $('note').hidden = !open;
+    if (open) $('note').focus();
   });
   initScales();
   // Brühzeit beim Verlassen des Felds auf m:ss bringen

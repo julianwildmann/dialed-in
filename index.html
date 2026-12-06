@@ -56,9 +56,9 @@
 
     /* Startseite: "New bean" auf halber Höhe (Daumen), Import unten mittig */
     #view-home { padding-bottom: 80px; }
-    .home-title { height: calc(50vh - 80px); display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; }
+    .home-title { height: calc(50vh - 40px); box-sizing: border-box; padding-bottom: 36px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; text-align: center; }
     /* Startanimation: V60 tropft (handgezeichnet, Korall) */
-    .drip { width: clamp(84px, 17vh, 150px); height: auto; color: var(--accent); margin-bottom: 14px; overflow: visible; }
+    .drip { width: clamp(84px, 17vh, 150px); height: auto; color: var(--accent); margin-bottom: 32px; overflow: visible; }
     .drip .coffee { opacity: .55; }
     .drip .drop { transform-box: fill-box; transform-origin: center; opacity: 0; animation: drop 2.8s cubic-bezier(.5,0,.9,.6) infinite; }
     .drip .d2 { animation-delay: 1.4s; }
@@ -80,11 +80,11 @@
       .drip .d1 { opacity: 1; }
     }
     .ht-name { font-size: 44px; font-weight: 800; letter-spacing: -0.03em; line-height: 1; }
-    .ht-sub { font-family: var(--mono); font-size: var(--fs-m); font-weight: 400; margin-top: 8px; }
+    .ht-sub { font-family: var(--mono); font-size: var(--fs-m); font-weight: 400; margin-top: 12px; }
     /* Kleine Kacheln, bis zu 3 pro Reihe; "New bean" liegt etwa auf halber Höhe */
     /* Kacheln: "New Bean" zuerst, die Bohnen direkt rechts daneben (zuletzt genutzte zuerst),
        max. 3 pro Reihe, jede Reihe horizontal zentriert; Kacheln 10 % kleiner als volle Drittel */
-    .tiles { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--gap); width: 90%; margin: 0 auto; }
+    .tiles { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: var(--gap); width: 90%; margin: 0 auto; }
     .tiles .tile { flex: none; width: calc((100% - 2 * var(--gap)) / 3 - 0.5px); }
     /* Kacheln als Knöpfe erkennbar: ganz weicher Schatten; keine Silbentrennung; feines Label unten innen */
     .tile { position: relative; margin: 0; aspect-ratio: 1; font-size: var(--fs-m); font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; border-radius: 12px; padding: 8px 8px 22px; border-color: rgba(0,0,0,.12); box-shadow: 0 2px 10px rgba(0,0,0,.08); hyphens: manual; overflow-wrap: normal; word-break: normal; overflow: hidden; }
@@ -119,6 +119,8 @@
     .entry .e-block + .e-block { margin-top: 8px; }
     .entry .e-del { width: auto; min-height: 32px; padding: 0; margin: 8px 16px 0 0; border: 0; font-size: var(--fs-xs); color: var(--muted); text-decoration: underline; }
     .toast { position: fixed; left: 50%; bottom: calc(110px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: #3d3d3a; color: #fff; font-size: var(--fs-s); padding: 8px 16px; border-radius: 18px; z-index: 20; }
+    /* Im Setup sind Fehler und Warnungen Korall */
+    #view-setup .err { color: var(--accent); }
     /* Änderungen beim Wiederholen: eine pro Zeile, unter der Rezeptkarte */
     #refine-changes { margin-top: 14px; }
     #refine-changes .chg { font-size: var(--fs-s); line-height: 1.45; font-weight: 600; }
@@ -142,7 +144,7 @@
     .az-index { display: flex; flex-direction: column; justify-content: space-between; max-height: 55vh; }
     .az-index button { width: 28px; min-height: 0; flex: 1; margin: 0; padding: 0; border: 0; font-size: var(--fs-xs); font-weight: 700; color: var(--accent); }
     .chip { margin: 0; min-height: 78px; padding: 8px 12px; text-align: left; display: flex; flex-direction: column; justify-content: center; border-radius: 10px; }
-    .chip .cl { font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .06em; }
+    .chip .cl { font-family: var(--mono); font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .01em; }
     .chip .cv { font-size: var(--fs-xl); font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .card-small .chip { min-height: 56px; padding: 4px 6px; border-radius: 8px; }
     .card-small .chip .cv { font-size: var(--fs-s); font-weight: 400; letter-spacing: 0; }
@@ -222,7 +224,7 @@
     .srow.changed .slider::-webkit-slider-thumb { background: var(--accent); }
     .srow.changed .slider::-moz-range-thumb { background: var(--accent); }
     .note-btn { width: 100%; display: block; margin: 20px 0 0; padding: 8px 0; border: 0; background: none; font-weight: 400; color: var(--muted); }
-    #note-label { margin-top: 24px !important; }
+    #note { margin-top: 8px; }
     #note { min-height: 88px; }
 
     /* Kleine Handys (z. B. iPhone SE): kompakter, damit jeder Schritt passt */
@@ -241,13 +243,13 @@
       .bottom-action button { min-height: 46px; }
       #view-setup, #view-timer, #view-result { padding-bottom: 86px; }
       #view-timer:not([hidden]) { min-height: calc(100dvh - 48px); }
-      .drip { width: 13vh; margin-bottom: 8px; }
+      .drip { width: 13vh; margin-bottom: 18px; }
+      .home-title { padding-bottom: 24px; }
       .tile-label { bottom: 5px; }
       #drawdown { min-height: 44px; font-size: var(--fs-m); }
       #view-result label { font-size: var(--fs-m); }
       .slider { height: 44px; }
       .srow { margin: 4px 0; }
-      #note-label { margin-top: 8px !important; }
       .note-btn { margin-top: 10px; }
       #note { min-height: 56px; }
     }
@@ -492,8 +494,7 @@
 
       <!-- Notiz erst auf Wunsch: kleiner Knopf, öffnet das Textfeld -->
       <button id="btn-add-note" class="note-btn" type="button">Add notes</button>
-      <label id="note-label" for="note" hidden>Notes</label>
-      <textarea id="note" rows="3" hidden></textarea>
+      <textarea id="note" rows="3" aria-label="Notes" hidden></textarea>
 
       <div class="bottom-action"><button type="submit" class="go primary">Save brew</button></div>
     </form>
