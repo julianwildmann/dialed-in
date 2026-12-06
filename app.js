@@ -49,7 +49,7 @@ const RECIPES = [
   },
   {
     id: 'v60-double-bloom',
-    name: 'Double bloom',
+    name: 'Double Bloom',
     description: '20 g coffee, 300 g water (1:15), 93 °C, medium. Two short blooms, then one steady main pour. Target total time approx. 3:15.',
     brewers: ['V60'],
     dose: 20,
@@ -77,18 +77,22 @@ function stepMain(st) {
   return stepTitle(st) + (st.target != null ? ` until ${st.target}\u00a0g` : '');
 }
 
-// Zusatz: Hinweis des Rezepts, beim letzten Schritt plus Ablaufen lassen
-function stepExtra(st, isLast, targetTime) {
-  const parts = [];
-  if (st.note) parts.push(st.note);
-  if (isLast) parts.push(`then drain, approx. ${fmtTime(targetTime)} min`);
-  return parts.join(', ');
+// Text eines Schritts für Großanzeige und Liste, aus EINER Quelle, damit oben und
+// unten immer dasselbe steht. Der letzte Schritt bekommt "Let drain (~3:30)" in
+// einer eigenen Zeile, z. B. "Stir gently once, then swirl." / "Let drain (~3:30)".
+function stepView(st, i, n, targetTime) {
+  const last = i === n - 1;
+  return {
+    main: stepMain(st) + (last ? '.' : ''),
+    note: st.note || '',
+    drain: last ? `Let drain (~${fmtTime(targetTime)})` : '',
+  };
 }
 
-// Vollständige Beschreibung für die Schrittliste
+// Für Export/Protokoll als eine Zeile
 function stepLabel(st, isLast, targetTime) {
-  const extra = stepExtra(st, isLast, targetTime);
-  return stepMain(st) + (extra ? `, ${extra}` : '');
+  const v = stepView(st, isLast ? 0 : -1, 1, targetTime);
+  return [v.main, v.note, v.drain].filter(Boolean).join(' ');
 }
 
 const STORAGE_KEY = 'dialedIn.brews.v1';
@@ -103,9 +107,12 @@ function fmtTime(sec) {
   return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
 }
 
+// Brühzeit einlesen: "3:30", "3.30", "3,30" oder nur Ziffern "330" (letzte zwei = Sekunden)
 function parseTime(str) {
-  const m = /^(\d{1,2}):([0-5]\d)$/.exec(str.trim());
-  return m ? Number(m[1]) * 60 + Number(m[2]) : null;
+  const t = String(str).trim();
+  let m = /^(\d{1,2})[:.,]([0-5]\d)$/.exec(t);
+  if (!m) m = /^(\d{0,2}?)([0-5]\d)$/.exec(t);
+  return m ? Number(m[1] || 0) * 60 + Number(m[2]) : null;
 }
 
 function loadBrews() {
@@ -163,6 +170,7 @@ function updateNav() {
   if (nav.up) $('nav-up-label').textContent = nav.up.label;
   if (nav.down) $('nav-down-label').textContent = nav.down.label;
   document.body.classList.toggle('has-nav-down', !!nav.down);
+  document.body.classList.toggle('has-bottom-action', ['setup', 'timer', 'result'].includes(currentView));
 }
 
 function initNav() {
@@ -365,14 +373,10 @@ const CHIPS = [
   { id: 'method', label: 'Brewer', kind: 'select', top: true },
   { id: 'recipe', label: 'Recipe', kind: 'select', top: true },
   { id: 'dose', label: 'Coffee', kind: 'number', d: 1, show: (v) => `${v} g` },
-  { id: 'ratio', label: 'Ratio', kind: 'number', d: 1, show: (v) => `1:${v} · ${waterAmount() ?? '–'} g` },
+  { id: 'ratio', label: 'Ratio', kind: 'number', d: 1, show: (v) => `1:${v}` },
   { id: 'grind', label: 'Clicks', kind: 'number', d: 1, show: (v) => v },
   { id: 'temp', label: 'Temp', kind: 'number', d: 1, show: (v) => `${v} °C` },
   { id: 'filter', label: 'Paper', kind: 'paper' },
-  { id: 'origin', label: 'Origin', kind: 'select', small: true },
-  { id: 'altitude', label: 'Altitude', kind: 'text', small: true, show: (v) => (/^\d+$/.test(v) ? `${v} m` : v) },
-  { id: 'process', label: 'Process', kind: 'select', small: true },
-  { id: 'roast', label: 'Roast', kind: 'select', small: true },
 ];
 const CHIP_BY_ID = Object.fromEntries(CHIPS.map((c) => [c.id, c]));
 
@@ -402,14 +406,13 @@ function renderCard() {
     const v = chipValue(c);
     const cls = ['chip', $(c.id).classList.contains('changed') ? 'changed' : ''].join(' ');
     const err = setupErrors.has(c.id) ? `<p class="err">Please set ${escapeHtml(c.label.toLowerCase())}.</p>` : '';
-    return `<div class="chip-wrap ${c.cls || ''}"><button type="button" class="${cls}" data-chip="${c.id}"><span class="cl">${escapeHtml(c.label)}</span><span class="cv">${escapeHtml(v || (c.small ? '+' : c.kind === 'number' ? 'set' : '–'))}</span></button>${err}</div>`;
+    return `<div class="chip-wrap ${c.cls || ''}"><button type="button" class="${cls}" data-chip="${c.id}"><span class="cl">${escapeHtml(c.id === 'ratio' ? `Ratio · ${waterAmount() ?? '–'} g water` : c.label)}</span><span class="cv">${escapeHtml(v || (c.small ? '+' : c.kind === 'number' ? 'set' : '–'))}</span></button>${err}</div>`;
   };
   // Nur neu aufbauen, wenn sich etwas geändert hat: sonst geht ein Tap verloren,
   // wenn das Bohnen-Feld beim Antippen eines Chips den Fokus verliert.
   const set = (el, html) => { if (el.innerHTML !== html) el.innerHTML = html; };
   set($('card-top'), CHIPS.filter((c) => c.top).map(chip).join(''));
   set($('card'), CHIPS.filter((c) => !c.small && !c.top && !(c.id === 'filter' && $('filter-wrap').hidden)).map(chip).join(''));
-  set($('card-bean'), CHIPS.filter((c) => c.small).map(chip).join(''));
 }
 
 let sheetChip = null;
@@ -468,7 +471,6 @@ function closeSheet() {
 
 function initCard() {
   for (const id of ['card-top', 'card']) $(id).addEventListener('click', (e) => { const b = e.target.closest('[data-chip]'); if (b) openSheet(b.dataset.chip); });
-  $('card-bean').addEventListener('click', (e) => { const b = e.target.closest('[data-chip]'); if (b) openSheet(b.dataset.chip); });
   $('sheet-done').addEventListener('click', closeSheet);
   // Tippen auf den abgedunkelten Bereich schließt den Regler
   $('sheet').addEventListener('click', (e) => { if (e.target === $('sheet')) closeSheet(); });
@@ -660,14 +662,15 @@ function renderHome() {
     b.type = 'button';
     b.className = 'tile';
     b.dataset.bean = bean;
-    b.textContent = bean;
+    b.innerHTML = `<span class="tile-name">${escapeHtml(bean)}</span><span class="tile-label">repeat</span>`;
     grid.appendChild(b);
   }
-  $('btn-import-empty').hidden = brewsByBean().size > 0;
+  // Import vorerst auskommentiert (Wunsch Jules)
+  // $('btn-import-empty').hidden = brewsByBean().size > 0;
 }
 
 function goHome() {
-  $('import-msg').hidden = true;
+  // $('import-msg').hidden = true; // Import vorerst auskommentiert
   renderHome();
   showView('home');
 }
@@ -678,7 +681,7 @@ function openBean(bean) {
   $('bean-delete-confirm').hidden = true;
   $('btn-bean-delete').hidden = false;
   $('export-msg').hidden = true;
-  $('import-msg').hidden = true;
+  // $('import-msg').hidden = true; // Import vorerst auskommentiert
   const lines = (arr) => arr.map(escapeHtml).join('<br>');
   $('bean-brews').innerHTML = beanBrews(bean).slice().reverse().map((b) => {
     const d = detailLines(b);
@@ -757,11 +760,12 @@ async function importFile(file) {
 function initHome() {
   $('btn-home-new').addEventListener('click', startNew);
   $('bean-grid').addEventListener('click', (e) => {
-    const bean = e.target.dataset && e.target.dataset.bean;
-    if (bean) openBean(bean);
+    const t = e.target.closest('[data-bean]');
+    if (t) openBean(t.dataset.bean);
   });
   $('btn-bean-back').addEventListener('click', goHome);
   $('btn-bean-export').addEventListener('click', () => exportBean(currentBean));
+  /* Import vorerst auskommentiert (Wunsch Jules). importFile() bleibt im Code.
   $('btn-import').addEventListener('click', () => $('import-file').click());
   $('btn-import-empty').addEventListener('click', () => $('import-file').click());
   $('import-file').addEventListener('change', async () => {
@@ -769,6 +773,7 @@ function initHome() {
     $('import-file').value = '';
     if (file) importFile(file);
   });
+  */
 
   // Einzelne Brühung löschen, mit Rückfrage direkt am Eintrag
   $('bean-brews').addEventListener('click', (e) => {
@@ -824,7 +829,7 @@ let wakeLock = null;
 function prepareTimer() {
   const s = brew.setup;
   $('elapsed').textContent = '0:00';
-  showNow(0);
+  showNow(0, 0);
   $('btn-start').hidden = false;
   $('btn-stop').hidden = true;
   $('stop-confirm').hidden = true;
@@ -832,19 +837,16 @@ function prepareTimer() {
   renderSteps(0);
 }
 
-function renderSteps(currentIdx) {
+function renderSteps(cur) {
   const box = $('steps');
   box.innerHTML = '';
   const n = brew.steps.length;
-  // Kein eigener Ablauf-Schritt mehr: der letzte Schritt enthält "then drain …"
-  // und bleibt auch in der Ablaufphase markiert.
-  const cur = Math.min(currentIdx, n - 1);
   brew.steps.forEach((st, i) => {
+    const v = stepView(st, i, n, brew.targetTime);
     const d = document.createElement('div');
     d.className = 'step' + (i === cur ? ' current' : i < cur ? ' done' : '');
-    // Nur das Nötige: Zeit | Handlung mit Zielmenge; beim letzten Schritt das Ablaufen
-    const text = stepMain(st) + (i === n - 1 ? `, then drain (~${fmtTime(brew.targetTime)})` : '');
-    d.innerHTML = `<span class="st-time">${fmtTime(st.at)}</span><span>${escapeHtml(text)}</span>`;
+    d.innerHTML = `<span class="st-time">${fmtTime(st.at)}</span><span>${escapeHtml(v.main)}` +
+      (v.drain ? `<br>${escapeHtml(v.drain)}` : '') + '</span>';
     box.appendChild(d);
   });
 }
@@ -861,40 +863,37 @@ function stepIndexAt(sec) {
 function tick() {
   const sec = (Date.now() - startTs) / 1000;
   $('elapsed').textContent = fmtTime(sec);
-  const idx = stepIndexAt(sec);
-  if (idx !== lastStepIdx) {
-    // Gong nur beim Wechsel zu einem neuen Rezeptschritt (nicht beim Start, nicht beim Ablaufen)
-    if (lastStepIdx >= 0 && idx > lastStepIdx && idx < brew.steps.length) playGong();
-    lastStepIdx = idx;
-    renderSteps(idx);
-    if (navigator.vibrate) navigator.vibrate(200);
+  // Angezeigter Schritt: in der Ablaufphase bleibt der letzte Schritt stehen
+  const cur = Math.min(stepIndexAt(sec), brew.steps.length - 1);
+  if (cur !== lastStepIdx) {
+    if (lastStepIdx >= 0 && cur > lastStepIdx) {
+      playGong();
+      if (navigator.vibrate) navigator.vibrate(200);
+      // Kurzes Pulsieren als Hinweis auf die neue Anweisung
+      const box = $('now-box');
+      box.classList.remove('pulse');
+      void box.offsetWidth;
+      box.classList.add('pulse');
+    }
+    lastStepIdx = cur;
+    renderSteps(cur);
   }
-  showNow(sec);
+  showNow(sec, cur);
 }
 
 // Großanzeige: aktueller Schritt, Zielmenge, Countdown zum nächsten Schritt.
 // Vor dem Start (sec = 0) zeigt sie den ersten Schritt.
-function showNow(sec) {
-  const idx = stepIndexAt(sec);
-  const steps = brew.steps;
-  const drainStart = steps[steps.length - 1].at + 30;
-  let from, to;
-  if (idx < steps.length) {
-    const st = steps[idx];
-    const next = steps[idx + 1];
-    $('now-text').textContent = stepMain(st);
-    $('now-note').textContent = stepExtra(st, idx === steps.length - 1, brew.targetTime);
-    from = st.at;
-    to = next ? next.at : drainStart;
-    $('now-next').textContent = next ? `next in ${fmtTime(Math.ceil(to - sec))}` : `drain in ${fmtTime(Math.ceil(to - sec))}`;
-  } else {
-    $('now-text').textContent = 'Let it drain';
-    $('now-note').textContent = `approx. ${fmtTime(brew.targetTime)} min`;
-    from = drainStart;
-    to = Math.max(brew.targetTime, drainStart + 1);
-    $('now-next').textContent = '';
-  }
-  // Ladebalken: wie viel Zeit bis zum nächsten Schritt schon vergangen ist
+// Großanzeige: derselbe Schritt wie der markierte in der Liste (cur).
+// Der letzte Schritt bleibt bis zum Stop stehen, inklusive "Let drain".
+function showNow(sec, cur) {
+  const steps = brew.steps, n = steps.length;
+  const st = steps[cur];
+  const v = stepView(st, cur, n, brew.targetTime);
+  $('now-text').textContent = v.main;
+  $('now-note').textContent = [v.note, v.drain].filter(Boolean).join(' · ');
+  // Ladebalken: Zeit bis zum nächsten Schritt, beim letzten bis zur Zielzeit
+  const from = st.at;
+  const to = cur < n - 1 ? steps[cur + 1].at : Math.max(brew.targetTime, st.at + 1);
   const frac = Math.min(1, Math.max(0, (sec - from) / (to - from)));
   $('now-fill').style.width = (frac * 100).toFixed(1) + '%';
 }
@@ -917,13 +916,13 @@ function playGong() {
   if (!audioCtx) return;
   const t = audioCtx.currentTime;
   const out = audioCtx.createGain();
-  // Gesamtlautstärke blendet über 2 s sanft aus
+  // Gesamtlautstärke blendet über 3 s sanft aus
   out.gain.setValueAtTime(0.35, t);
-  out.gain.linearRampToValueAtTime(0.0001, t + 2);
+  out.gain.linearRampToValueAtTime(0.0001, t + 3);
   out.connect(audioCtx.destination);
-  // Heller Grundton (E4) mit leicht unharmonischen Obertönen, weicher Anschlag
-  const f = 330;
-  const partials = [[f, 1, 2], [f * 2.01, 0.5, 1.6], [f * 2.76, 0.32, 1.2], [f * 5.4, 0.14, 0.7]];
+  // Grundton mit leicht unharmonischen Obertönen, weicher Anschlag
+  const f = 262; // C4, etwas tiefer als vorher
+  const partials = [[f, 1, 3], [f * 2.01, 0.5, 2.4], [f * 2.76, 0.32, 1.8], [f * 5.4, 0.14, 1.0]];
   for (const [freq, level, decay] of partials) {
     const osc = audioCtx.createOscillator();
     const g = audioCtx.createGain();
@@ -934,7 +933,7 @@ function playGong() {
     g.gain.exponentialRampToValueAtTime(0.0001, t + decay);
     osc.connect(g).connect(out);
     osc.start(t);
-    osc.stop(t + 2.05);
+    osc.stop(t + 3.05);
   }
 }
 
@@ -1027,6 +1026,7 @@ function initScales() {
 function prepareResult(sec) {
   $('result-form').reset();
   $('drawdown').value = fmtTime(sec);
+  $('err-drawdown').hidden = true;
   $('btn-add-note').hidden = false;
   $('note-label').hidden = true;
   $('note').hidden = true;
@@ -1058,8 +1058,15 @@ function initResult() {
     $('note').focus();
   });
   initScales();
+  // Brühzeit beim Verlassen des Felds auf m:ss bringen
+  $('drawdown').addEventListener('blur', () => {
+    const sec = parseTime($('drawdown').value);
+    if (sec != null) $('drawdown').value = fmtTime(sec);
+    $('err-drawdown').hidden = sec != null;
+  });
   $('result-form').addEventListener('submit', (e) => {
     e.preventDefault();
+    if (parseTime($('drawdown').value) == null) { $('err-drawdown').hidden = false; return; }
     brew.result = {
       drawdown: parseTime($('drawdown').value),
       acidity: scaleValue('acidity'),

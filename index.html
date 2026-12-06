@@ -31,7 +31,8 @@
     input, select, textarea { font-weight: 600; background: #fff; border: 1px solid var(--ink); border-radius: 6px; }
     button { margin-top: 8px; background: transparent; border: 1px solid var(--ink); border-radius: 6px; }
     button:active { background: rgba(0,0,0,.06); }
-    button.primary { background: var(--ink); color: var(--on-ink); font-weight: 700; }
+    /* Hauptknöpfe etwas zurückgenommen: weiches Anthrazit statt Tiefschwarz */
+    button.primary { background: #3d3d3a; border-color: #3d3d3a; color: var(--on-ink); font-weight: 600; }
     /* Platzhalter schwarz und leicht; eingegebene Werte sind fett und heben sich so ab */
     ::placeholder { color: var(--ink); opacity: 1; font-weight: 300; }
     /* Kein Zoom bei schnellem Doppeltippen (z. B. auf +/-) */
@@ -45,7 +46,7 @@
     /* Kopfzeile: dezenter Zurück-Link, darunter der Seitentitel "STEP 1 | SETUP" */
     .bar { display: flex; flex-direction: column; align-items: flex-start; margin-bottom: 16px; }
     .bar button { width: auto; margin: 0 0 0 -8px; padding: 0 8px; font-size: var(--fs-s); border: 0; color: var(--muted); }
-    .kicker { margin: 4px 0 0; font-size: var(--fs-l); font-weight: 500; letter-spacing: .04em; text-transform: uppercase; }
+    .kicker { margin: 4px 0 0; font-size: var(--fs-l); font-weight: 500; letter-spacing: .04em; text-transform: uppercase; color: var(--accent); }
     .kicker span { color: var(--accent); }
     h2 { margin: 0; font-size: var(--fs-xl); font-weight: 800; letter-spacing: -0.02em; }
 
@@ -59,7 +60,11 @@
        max. 3 pro Reihe, jede Reihe horizontal zentriert; Kacheln 10 % kleiner als volle Drittel */
     .tiles { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--gap); width: 90%; margin: 0 auto; }
     .tiles .tile { flex: none; width: calc((100% - 2 * var(--gap)) / 3 - 0.5px); }
-    .tile { margin: 0; aspect-ratio: 1; font-size: var(--fs-m); font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; border-radius: 10px; padding: 8px; overflow-wrap: break-word; hyphens: auto; }
+    /* Kacheln als Knöpfe erkennbar: ganz weicher Schatten; keine Silbentrennung; feines Label unten innen */
+    .tile { position: relative; margin: 0; aspect-ratio: 1; font-size: var(--fs-m); font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; border-radius: 12px; padding: 8px 8px 22px; border-color: rgba(0,0,0,.12); box-shadow: 0 2px 10px rgba(0,0,0,.08); hyphens: manual; overflow-wrap: normal; word-break: normal; overflow: hidden; }
+    .tile-label { position: absolute; left: 0; right: 0; bottom: 8px; font-size: var(--fs-xs); font-weight: 400; letter-spacing: .04em; color: var(--muted); }
+    .tile.primary .tile-label { color: rgba(255,255,255,.75); }
+    .tile-plus { font-size: 44px; font-weight: 300; line-height: 1; }
     .tile.primary { font-weight: 800; }
     .small-btn { position: fixed; left: 50%; bottom: calc(12px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: auto; margin: 0; border: 0; font-size: var(--fs-s); text-decoration: underline; color: var(--muted); white-space: nowrap; }
     #import-msg { margin-top: var(--gap); text-align: center; }
@@ -79,7 +84,11 @@
     .card { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap); }
     .card-small { grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 14px 0; }
     /* Brewer vor Rezept in einer Reihe, Rezept breiter */
-    .card-top { grid-template-columns: 1fr 2fr; margin-bottom: var(--gap); }
+    .card-top { grid-template-columns: 1fr 2fr; margin: 14px 0 var(--gap); }
+    /* Chips dürfen nie breiter als ihre Spalte werden; langer Rezeptname bricht um */
+    .chip-wrap { min-width: 0; }
+    .chip { width: 100%; overflow: hidden; }
+    .card-top .chip .cv { white-space: normal; font-size: var(--fs-l); }
     /* Origin: Liste mit A–Z-Leiste am rechten Rand */
     .az-wrap { display: flex; gap: 6px; }
     .az-wrap .sheet-opts { flex: 1; position: relative; }
@@ -94,21 +103,28 @@
     .changed { background: var(--mark) !important; }
     .go { min-height: 60px; font-size: var(--fs-l); margin-top: 18px; }
     #sheet { position: fixed; inset: 0; background: rgba(0,0,0,.35); display: flex; align-items: flex-end; z-index: 10; }
-    .sheet-panel { background: var(--bg); width: 100%; max-width: 520px; margin: 0 auto; padding: 16px 16px calc(16px + env(safe-area-inset-bottom)); box-sizing: border-box; border-top: 1px solid var(--ink); border-radius: 14px 14px 0 0; }
+    /* Bottom Sheets: alle gleich, nie höher als 85 % des Bildschirms, Knopf mit Abstand zum Rand */
+    .sheet-panel { display: flex; flex-direction: column; max-height: 85dvh; background: var(--bg); width: 100%; max-width: 520px; margin: 0 auto; padding: 16px 16px calc(28px + env(safe-area-inset-bottom)); box-sizing: border-box; border-top: 1px solid var(--ink); border-radius: 14px 14px 0 0; }
     #sheet-label { font-size: var(--fs-l); font-weight: 800; margin: 0 0 12px; }
     .sheet-num { display: flex; gap: 8px; align-items: center; }
     .sheet-num button { width: 80px; flex: none; margin: 0; font-size: var(--fs-xl); min-height: 80px; }
     .sheet-num input { flex: 1; min-width: 0; text-align: center; font-size: 40px; font-weight: 800; background: transparent; border: 0; border-bottom: 1px solid var(--ink); border-radius: 0; -moz-appearance: textfield; }
     .sheet-num .unit { font-size: var(--fs-xl); font-weight: 700; }
     .sheet-num input::-webkit-inner-spin-button, .sheet-num input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
-    .sheet-opts { max-height: 55vh; overflow-y: auto; }
+    #sheet-body { flex: 1; min-height: 0; overflow-y: auto; }
+    .sheet-opts { max-height: 55dvh; overflow-y: auto; }
+    #sheet-done { flex: none; margin-top: 16px; }
     .sheet-opts button { min-height: 52px; margin: 0 0 8px; }
     .sheet-opts button.sel { background: var(--ink); color: var(--on-ink); font-weight: 700; }
     #sheet-text { margin-top: 4px; }
 
     /* Timer */
-    #view-timer { padding-bottom: 104px; }
-    .big { margin: 64px 0 0; font-size: var(--fs-display); font-weight: 800; letter-spacing: -0.03em; line-height: 1; text-align: center; font-variant-numeric: tabular-nums; }
+    /* Timer: Uhr + Anweisung in den oberen 2/3, Schritte im unteren Drittel */
+    #view-timer:not([hidden]) { display: flex; flex-direction: column; min-height: calc(100dvh - 52px - 100px); }
+    .timer-top { flex: 2; display: flex; flex-direction: column; justify-content: center; }
+    #now-box.pulse #now-text { animation: pulse .7s ease-out; }
+    @keyframes pulse { 0% { transform: scale(1); } 35% { transform: scale(1.06); color: var(--accent); } 100% { transform: scale(1); } }
+    .big { margin: 0; font-size: var(--fs-display); font-weight: 800; letter-spacing: -0.03em; line-height: 1; text-align: center; font-variant-numeric: tabular-nums; }
     #now-box { text-align: center; margin: 20px 0 0; }
     #now-text { min-height: 2.5em; display: flex; align-items: center; justify-content: center; line-height: 1.2; font-size: var(--fs-xl); font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
     #now-note { font-size: var(--fs-m); min-height: 1.35em; color: var(--muted); }
@@ -116,15 +132,17 @@
     #now-fill { height: 100%; width: 0; background: var(--ink); transition: width .25s linear; }
     #now-next { font-size: var(--fs-s); color: var(--muted); font-variant-numeric: tabular-nums; }
     /* Schritte ohne Kasten; der aktuelle ist fett mit schwarzem Punkt links */
-    #steps { margin-top: 24px; }
+    #steps { flex: 1; margin-top: 12px; }
     /* Schrittliste: Zeit in fester Spalte (rechtsbündig, gleiche Ziffernbreite), daneben die Handlung */
-    .step { position: relative; display: grid; grid-template-columns: 3.2em 1fr; column-gap: 12px; padding: 6px 0 6px 20px; font-size: var(--fs-m); }
+    .step { position: relative; display: grid; grid-template-columns: max-content 1fr; column-gap: 18px; padding: 6px 0 6px 16px; font-size: var(--fs-m); }
     .step .st-time { text-align: right; font-variant-numeric: tabular-nums; }
     .step.current { font-weight: 700; }
-    .step.current::before { content: ''; position: absolute; left: 4px; top: 50%; width: 9px; height: 9px; margin-top: -4.5px; border-radius: 50%; background: var(--ink); }
+    .step.current::before { content: ''; position: absolute; left: 2px; top: calc(6px + .675em); width: 8px; height: 8px; margin-top: -4px; border-radius: 50%; background: var(--ink); }
     .step.done { color: rgba(29,29,27,.45); }
-    .thumb { position: fixed; left: 0; right: 0; bottom: 0; padding: 8px 16px calc(12px + env(safe-area-inset-bottom)); background: var(--bg); max-width: 520px; margin: 0 auto; box-sizing: border-box; }
-    .thumb button { margin: 0; min-height: 72px; font-size: var(--fs-xl); }
+    /* Hauptknopf in Setup, Timer und Result immer auf derselben Höhe am unteren Rand */
+    .bottom-action { position: fixed; left: 0; right: 0; bottom: 0; padding: 8px 16px calc(16px + env(safe-area-inset-bottom)); background: var(--bg); max-width: 520px; margin: 0 auto; box-sizing: border-box; z-index: 4; }
+    .bottom-action button { margin: 0; min-height: 60px; font-size: var(--fs-l); }
+    #view-setup, #view-timer, #view-result { padding-bottom: 100px; box-sizing: border-box; }
     #cancel-confirm { margin-bottom: 12px; }
     #cancel-confirm p { font-weight: 700; margin-bottom: 4px; }
     /* Zentriertes Overlay über den ganzen Bildschirm */
@@ -134,11 +152,12 @@
     .overlay-box button { min-height: 56px; margin-top: 12px; }
 
     /* Ergebnis: mehr Luft, große Kategorien, schlanke Slider */
-    #view-result { padding-top: 24px; }
-    #view-result .bar { margin-bottom: 32px; }
     #result-last { margin: -12px 0 16px; }
     #view-result label { font-size: var(--fs-l); margin: 0 0 6px; }
-    #drawdown { font-size: var(--fs-l); min-height: 52px; margin-bottom: 20px; }
+    /* Brühzeit in einer Zeile mit dem Label */
+    .time-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 8px 0 4px; }
+    .time-row label { margin: 0 !important; }
+    #drawdown { width: 110px; flex: none; text-align: right; font-size: var(--fs-l); min-height: 52px; margin: 0; }
     .srow { display: flex; align-items: center; gap: 10px; margin: 22px 0; }
     .srow > label { width: 116px; flex: none; margin: 0 !important; }
     .srow > output { width: 36px; flex: none; text-align: right; font-size: var(--fs-xl); font-weight: 800; font-variant-numeric: tabular-nums; }
@@ -151,7 +170,7 @@
     .srow.changed > output, .srow.changed > label { color: var(--accent); }
     .srow.changed .slider::-webkit-slider-thumb { background: var(--accent); }
     .srow.changed .slider::-moz-range-thumb { background: var(--accent); }
-    .note-btn { width: 100%; display: block; margin: 28px 0 0; padding: 8px 28px; font-weight: 300; }
+    .note-btn { width: 100%; display: block; margin: 20px 0 0; padding: 8px 0; border: 0; background: none; font-weight: 400; color: var(--muted); }
     #note-label { margin-top: 24px !important; }
     #note { min-height: 88px; }
 
@@ -168,11 +187,10 @@
       #steps { margin-top: 12px; }
       .step { padding: 3px 0 3px 20px; font-size: var(--fs-s); }
       .big { margin-top: 16px; }
-      .thumb button { min-height: 60px; }
-      #view-timer { padding-bottom: 84px; }
-      #view-result { padding-top: 0; }
-      #view-result .bar { margin-bottom: 8px; }
-      #drawdown { margin-bottom: 4px; min-height: 44px; font-size: var(--fs-m); }
+      .bottom-action button { min-height: 52px; }
+      #view-setup, #view-timer, #view-result { padding-bottom: 80px; }
+      #view-timer:not([hidden]) { min-height: calc(100dvh - 48px - 80px); }
+      #drawdown { min-height: 44px; font-size: var(--fs-m); }
       #view-result label { font-size: var(--fs-m); }
       .slider { height: 44px; }
       .srow { margin: 4px 0; }
@@ -188,6 +206,8 @@
     .nav-arrow .chev { font-size: var(--fs-l); line-height: 1; color: var(--ink); }
     #nav-up { top: env(safe-area-inset-top); }
     #nav-down { bottom: env(safe-area-inset-bottom); }
+    #nav-up-label, #nav-down-label { display: none; }
+    body.has-bottom-action #nav-down { bottom: calc(84px + env(safe-area-inset-bottom)); background: transparent; }
     #view-home .small-btn { bottom: calc(52px + env(safe-area-inset-bottom)); }
     .enter-down { animation: enterDown .35s ease-out; }
     .enter-up { animation: enterUp .35s ease-out; }
@@ -200,14 +220,15 @@
 <body>
   <!-- Startseite -->
   <section id="view-home">
-    <div class="home-title"><p class="ht-name">Dialed in</p><p class="ht-sub">Jeden Tag guten Kaffee</p></div>
+    <div class="home-title"><p class="ht-name">Dialed in</p><p class="ht-sub">Tasty coffee every day</p></div>
     <!-- Kacheln im Grid, alle gleich groß: zuerst neue Bohne, dann die Bohnen (zuletzt genutzte zuerst) -->
     <div id="bean-grid" class="tiles">
-      <button id="btn-home-new" class="tile primary" type="button">New Bean</button>
+      <button id="btn-home-new" class="tile primary" type="button" aria-label="New bean"><span class="tile-plus">+</span><span class="tile-label">new bean</span></button>
     </div>
-    <!-- Import nur, solange es noch keine Bohnen gibt (z. B. auf einem neuen Handy); sonst auf der Bohnen-Seite -->
+    <!-- Import vorerst auskommentiert (Wunsch Jules). Zum Reaktivieren die Kommentare entfernen.
     <button id="btn-import-empty" class="small-btn" type="button" hidden>Import brews from file</button>
     <input id="import-file" type="file" accept=".json,application/json" hidden>
+    -->
   </section>
 
   <!-- Bohnen-Seite: alle Brühungen einer Bohne -->
@@ -216,8 +237,10 @@
     <button id="btn-bean-refine" class="primary" type="button">Refine last brew</button>
     <button id="btn-bean-export" type="button">Export this bean as file</button>
     <p id="export-msg" class="hint" hidden></p>
+    <!-- Import vorerst auskommentiert (Wunsch Jules)
     <button id="btn-import" type="button">Import brews from file</button>
     <p id="import-msg" class="hint" hidden></p>
+    -->
     <button id="btn-bean-delete" type="button">Delete this bean</button>
     <div id="bean-delete-confirm" hidden>
       <p id="bean-delete-text"></p>
@@ -229,7 +252,7 @@
 
   <!-- Schritt 1: Setup -->
   <section id="view-setup" hidden>
-    <div class="bar"><button id="btn-back-home" type="button">← Home</button><h2 class="kicker"><span>Step 1</span> | Setup</h2></div>
+    <div class="bar"><button id="btn-back-home" type="button">← Home</button><h2 class="kicker">Setup</h2></div>
     <p id="refine-info" class="hint" hidden></p>
     <p id="refine-changes" class="hint" hidden></p>
     <form id="setup-form" novalidate>
@@ -238,7 +261,6 @@
 
       <!-- Rezeptkarte: jeder Wert ist ein Chip; Antippen öffnet unten einen großen Regler.
            Die eigentlichen Felder bleiben unsichtbar als Datenquelle. -->
-      <div id="card-bean" class="card card-small"></div>
       <div id="card-top" class="card card-top"></div>
       <div id="card" class="card"></div>
       <div id="fields" hidden>
@@ -316,7 +338,7 @@
       </div>
 
       </div>
-      <button type="submit" class="go primary">Continue to timer</button>
+      <div class="bottom-action"><button type="submit" class="go primary">Continue to timer</button></div>
     </form>
     <!-- Regler für einen Wert der Rezeptkarte -->
     <div id="sheet" hidden>
@@ -330,23 +352,24 @@
 
   <!-- Schritt 2: Rezept-Timer -->
   <section id="view-timer" hidden>
-    <div class="bar"><button id="btn-back-setup" type="button">← Setup</button><h2 class="kicker"><span>Step 2</span> | Timer</h2></div>
+    <div class="bar"><button id="btn-back-setup" type="button">← Setup</button><h2 class="kicker">Timer</h2></div>
     <!-- Rückfrage, damit ein laufender Timer nicht aus Versehen verloren geht -->
     <div id="cancel-confirm" hidden>
       <p>Cancel this brew? The running timer will be lost.</p>
       <div class="row"><button id="btn-cancel-yes" type="button">Yes, cancel</button><button id="btn-cancel-no" type="button">Keep brewing</button></div>
     </div>
+    <div class="timer-top">
     <div class="big" id="elapsed">0:00</div>
     <!-- Aktueller Schritt groß, damit er aus etwa einem Meter lesbar ist -->
     <div id="now-box">
       <div id="now-text"></div>
       <div id="now-note"></div>
       <div id="now-bar"><div id="now-fill"></div></div>
-      <div id="now-next"></div>
+    </div>
     </div>
     <div id="steps"></div>
     <!-- Start/Stopp unten im Daumenbereich -->
-    <div class="thumb">
+    <div class="thumb bottom-action">
       <button id="btn-start" class="primary" type="button">Start</button>
       <button id="btn-stop" class="primary" type="button" hidden>Stop</button>
     </div>
@@ -363,11 +386,13 @@
 
   <!-- Schritt 3: Ergebnis -->
   <section id="view-result" hidden>
-    <div class="bar"><h2 class="kicker"><span>Step 3</span> | Result</h2></div>
+    <div class="bar"><h2 class="kicker">Result</h2></div>
     <p id="result-last" class="hint" hidden>Ratings start at your last brew. Changed ratings are highlighted.</p>
-    <form id="result-form">
-      <label for="drawdown">Total brew time</label>
-      <input id="drawdown" type="text" inputmode="numeric" pattern="\d{1,2}:[0-5]\d" placeholder="3:30" required>
+    <form id="result-form" novalidate>
+      <div class="time-row"><label for="drawdown">Total brew time</label>
+      <!-- Eingabe als 3:30, 3.30, 3,30 oder 330; wird beim Verlassen zu m:ss -->
+      <input id="drawdown" type="text" inputmode="decimal" placeholder="3:30" autocomplete="off"></div>
+      <p id="err-drawdown" class="err" hidden>Please enter a time like 3:30.</p>
 
       <div class="srow"><label for="r-overall">Overall</label><input class="slider" id="r-overall" type="range" min="1" max="10" step="1"><output id="o-overall"></output></div>
       <div class="srow"><label for="r-acidity">Acidity</label><input class="slider" id="r-acidity" type="range" min="1" max="5" step="1"><output id="o-acidity"></output></div>
@@ -380,7 +405,7 @@
       <label id="note-label" for="note" hidden>Notes</label>
       <textarea id="note" rows="3" hidden></textarea>
 
-      <button type="submit" class="go primary">Save brew</button>
+      <div class="bottom-action"><button type="submit" class="go primary">Save brew</button></div>
     </form>
   </section>
 
