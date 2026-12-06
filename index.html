@@ -53,6 +53,28 @@
     /* Startseite: "New bean" auf halber Höhe (Daumen), Import unten mittig */
     #view-home { padding-bottom: 80px; }
     .home-title { height: calc(50vh - 80px); display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; }
+    /* Startanimation: V60 tropft (handgezeichnet, Korall) */
+    .drip { width: clamp(84px, 17vh, 150px); height: auto; color: var(--accent); margin-bottom: 14px; overflow: visible; }
+    .drip .coffee { opacity: .55; }
+    .drip .drop { transform-box: fill-box; transform-origin: center; opacity: 0; animation: drop 2.8s cubic-bezier(.5,0,.9,.6) infinite; }
+    .drip .d2 { animation-delay: 1.4s; }
+    .drip .ripple { transform-box: fill-box; transform-origin: center; opacity: 0; animation: ripple 1.4s ease-out infinite; animation-delay: 1.26s; }
+    @keyframes drop {
+      0%   { transform: translateY(0) scale(.3); opacity: 0; }
+      12%  { transform: translateY(0) scale(1); opacity: 1; }
+      45%  { transform: translateY(25px) scale(.9,1.15); opacity: 1; }
+      50%  { transform: translateY(27px) scale(1.3,.4); opacity: 0; }
+      100% { transform: translateY(27px); opacity: 0; }
+    }
+    @keyframes ripple {
+      0%   { transform: scale(.4); opacity: .9; }
+      60%  { transform: scale(1.3); opacity: 0; }
+      100% { opacity: 0; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .drip .drop, .drip .ripple { animation: none; }
+      .drip .d1 { opacity: 1; }
+    }
     .ht-name { font-size: 44px; font-weight: 800; letter-spacing: -0.03em; line-height: 1; }
     .ht-sub { font-size: var(--fs-l); font-weight: 300; margin-top: 6px; }
     /* Kleine Kacheln, bis zu 3 pro Reihe; "New bean" liegt etwa auf halber Höhe */
@@ -220,7 +242,34 @@
 <body>
   <!-- Startseite -->
   <section id="view-home">
-    <div class="home-title"><p class="ht-name">Dialed in</p><p class="ht-sub">Tasty coffee every day</p></div>
+    <div class="home-title">
+      <!-- Handgezeichneter V60, aus dem Kaffee tropft (dezenter Loop, aus bei "Bewegung reduzieren") -->
+      <svg class="drip" viewBox="0 0 120 140" aria-hidden="true">
+        <defs>
+          <filter id="ink" x="-10%" y="-10%" width="120%" height="120%">
+            <feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="2" seed="7"/>
+            <feDisplacementMap in="SourceGraphic" scale="4"/>
+          </filter>
+        </defs>
+        <g filter="url(#ink)" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+          <path class="bed" d="M30 27 Q60 33 90 26 L83 39 Q60 44 37 39 Z" fill="currentColor" stroke-width="2"/>
+          <path d="M15 21 Q60 26 105 18" stroke-width="4.5"/>
+          <path d="M22 23 L47 69 Q60 72 73 69 L98 22" stroke-width="3.2"/>
+          <path d="M42 41 L53 63 M60 44 L60 66 M78 40 L67 63" stroke-width="1.6"/>
+          <path d="M97 29 Q113 29 111 44 Q109 55 89 56" stroke-width="3"/>
+          <path d="M33 75 Q60 79 87 74" stroke-width="3.5"/>
+          <path d="M44 70 L44 75 M76 70 L76 75" stroke-width="2.4"/>
+          <path d="M31 97 L36 131 Q60 138 84 131 L89 97" stroke-width="3.2"/>
+          <path d="M29 96 Q60 100 91 95" stroke-width="2"/>
+          <path class="coffee" d="M34 117 Q60 121 86 116 L84 130 Q60 136 36 130 Z" fill="currentColor" stroke-width="1.5"/>
+          <path class="ripple" d="M48 114 Q60 119 72 114" stroke-width="2.4"/>
+        </g>
+        <g fill="currentColor">
+          <path class="drop d1" d="M60 77 C55.5 84 56 89 60 89 C64 89 64.5 84 60 77 Z"/>
+          <path class="drop d2" d="M60 77 C55.5 84 56 89 60 89 C64 89 64.5 84 60 77 Z"/>
+        </g>
+      </svg>
+      <p class="ht-name">Dialed in</p><p class="ht-sub">Tasty coffee every day</p></div>
     <!-- Kacheln im Grid, alle gleich groß: zuerst neue Bohne, dann die Bohnen (zuletzt genutzte zuerst) -->
     <div id="bean-grid" class="tiles">
       <button id="btn-home-new" class="tile primary" type="button" aria-label="New bean"><span class="tile-plus">+</span><span class="tile-label">new bean</span></button>
