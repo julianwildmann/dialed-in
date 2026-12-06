@@ -140,7 +140,8 @@ function showView(name) {
     el.hidden = v !== name;
     el.classList.remove('enter-down', 'enter-up');
   }
-  if (name !== currentView) {
+  // Timer erscheint ohne Gleiten: der erste Schritt soll ruhig dastehen
+  if (name !== currentView && name !== 'timer') {
     const el = $('view-' + name);
     void el.offsetWidth; // Animation neu starten
     el.classList.add('enter-' + dir);
@@ -153,9 +154,10 @@ function showView(name) {
 // Was die Pfeile (und das Wischen) im jeweiligen Schritt tun. null = gesperrt.
 function navFor(view) {
   switch (view) {
-    case 'home': return { up: null, down: { label: '', go: startNew } };
-    case 'bean': return { up: { label: 'Home', go: goHome }, down: { label: 'Refine last brew', go: () => $('btn-bean-refine').click() } };
-    case 'setup': return { up: { label: 'Home', go: goHome }, down: { label: 'Timer', go: () => $('setup-form').requestSubmit() } };
+    // Vorwärts geht es nur über den Hauptknopf bzw. die Kacheln, zurück per Hochwischen/Pfeil
+    case 'home': return { up: null, down: null };
+    case 'bean': return { up: { label: 'Home', go: goHome }, down: null };
+    case 'setup': return { up: { label: 'Home', go: goHome }, down: null };
     // Timer: weiter nur über Stop (sonst endet das Brühen aus Versehen), zurück mit Rückfrage
     case 'timer': return { up: { label: 'Setup', go: () => $('btn-back-setup').click() }, down: null };
     // Ergebnis: zurück würde die Brühung verwerfen, weiter nur über "Save brew"
@@ -170,7 +172,7 @@ function updateNav() {
   if (nav.up) $('nav-up-label').textContent = nav.up.label;
   if (nav.down) $('nav-down-label').textContent = nav.down.label;
   document.body.classList.toggle('has-nav-down', !!nav.down);
-  document.body.classList.toggle('has-bottom-action', ['setup', 'timer', 'result'].includes(currentView));
+  document.body.classList.toggle('has-bottom-action', ['bean', 'setup', 'timer', 'result'].includes(currentView));
 }
 
 function initNav() {
@@ -372,7 +374,7 @@ function initSetup() {
 const CHIPS = [
   { id: 'method', label: 'Brewer', kind: 'select', top: true },
   { id: 'recipe', label: 'Recipe', kind: 'select', top: true },
-  { id: 'dose', label: 'Coffee', kind: 'number', d: 1, show: (v) => `${v} g` },
+  { id: 'dose', label: 'Dose', kind: 'number', d: 1, show: (v) => `${v} g` },
   { id: 'ratio', label: 'Ratio', kind: 'number', d: 1, show: (v) => `1:${v}` },
   { id: 'grind', label: 'Clicks', kind: 'number', d: 1, show: (v) => v },
   { id: 'temp', label: 'Temp', kind: 'number', d: 1, show: (v) => `${v} °C` },
@@ -426,12 +428,16 @@ function setField(id, value, type = 'input') {
 function openSheet(id) {
   const c = CHIP_BY_ID[id];
   sheetChip = c;
-  $('sheet-label').textContent = c.label + (id === 'grind' && $('grind-hint').textContent ? ` ${$('grind-hint').textContent}` : '');
+  $('sheet-label').textContent = c.label;
   const body = $('sheet-body');
   if (c.kind === 'number') {
-    body.innerHTML = `<div class="sheet-num"><button type="button" data-step="-1" aria-label="less">−</button>` +
-      `<input id="sheet-num" type="number" inputmode="decimal" value="${escapeHtml($(id).value)}"><button type="button" data-step="1" aria-label="more">+</button></div>` +
-      (id === 'ratio' ? `<p class="hint" id="sheet-extra">Water: ${waterAmount() ?? '–'} g</p>` : '');
+    // Empfehlung aus dem Rezept als eigene, kleine Zeile unter dem Titel
+    const r = currentRecipe();
+    const rec = id === 'grind' && r ? `<p class="sheet-rec">${escapeHtml(r.grindHint)}</p>` : '';
+    body.innerHTML = rec + `<div class="sheet-num"><button type="button" data-step="-1" aria-label="less">−</button>` +
+      `<div class="sheet-mid"><input id="sheet-num" type="number" inputmode="decimal" value="${escapeHtml($(id).value)}">` +
+      (id === 'ratio' ? `<p class="sheet-sub" id="sheet-extra">${waterAmount() ?? '–'} g water</p>` : '') +
+      `</div><button type="button" data-step="1" aria-label="more">+</button></div>`;
   } else if (id === 'origin') {
     // Lange Liste: nach Anfangsbuchstaben gruppiert, A–Z-Leiste am Rand springt zum Buchstaben
     const opts = [...$(id).options];
@@ -488,7 +494,7 @@ function initCard() {
       v = Math.round(v * 100) / 100;
       setField(c.id, v);
       $('sheet-num').value = v;
-      if ($('sheet-extra')) $('sheet-extra').textContent = `Water: ${waterAmount() ?? '–'} g`;
+      if ($('sheet-extra')) $('sheet-extra').textContent = `${waterAmount() ?? '–'} g water`;
       return;
     }
     const az = e.target.closest('[data-az]');
@@ -509,7 +515,7 @@ function initCard() {
     if (!c) return;
     if (e.target.id === 'sheet-num') {
       setField(c.id, e.target.value);
-      if ($('sheet-extra')) $('sheet-extra').textContent = `Water: ${waterAmount() ?? '–'} g`;
+      if ($('sheet-extra')) $('sheet-extra').textContent = `${waterAmount() ?? '–'} g water`;
     } else if (e.target.id === 'sheet-text') {
       if (c.kind === 'paper') setPicker('filter', e.target.value.trim());
       else setField(c.id, e.target.value);
@@ -577,8 +583,11 @@ function markChanges() {
   const diff = diffSetup(before, now);
   const n = diff.length;
   const msg = $('refine-changes');
-  msg.textContent = n === 0 ? `Last brew: ${fmtDay(refineParent.createdAt)}. Change one variable.`
-    : `${n} ${n === 1 ? 'change' : 'changes'}: ${diff.join('; ')}` + (n > 1 ? ' – tip: change only one variable.' : '');
+  // Jede Änderung in einer eigenen Zeile; bei mehr als einer ein Hinweis im Stil der Fehlermeldungen
+  msg.innerHTML = n === 0
+    ? `<p class="hint">Last brew: ${escapeHtml(fmtDay(refineParent.createdAt))}. Change one variable.</p>`
+    : diff.map((d) => `<p class="chg">${escapeHtml(d)}</p>`).join('') +
+      (n > 1 ? '<p class="err">Change only one variable per brew.</p>' : '');
 }
 
 function setPicker(field, value) {
@@ -667,12 +676,33 @@ function renderHome() {
   }
   // Import vorerst auskommentiert (Wunsch Jules)
   // $('btn-import-empty').hidden = brewsByBean().size > 0;
+  requestAnimationFrame(fitTiles);
+}
+
+// Bohnennamen passend in die Kachel bringen: zuerst nur an Wortgrenzen umbrechen
+// und notfalls kleiner schreiben; Silbentrennung nur, wenn ein Wort allein nicht passt.
+function fitTiles() {
+  for (const el of document.querySelectorAll('#bean-grid .tile-name')) {
+    const tile = el.parentElement;
+    if (!tile.clientHeight) continue;
+    const maxH = tile.clientHeight - 30;
+    const fits = () => el.scrollWidth <= el.clientWidth + 1 && el.offsetHeight <= maxH;
+    let done = false;
+    for (const hyph of [false, true]) {
+      for (const size of ['', 's', 'xs']) {
+        el.className = 'tile-name' + (size ? ' ' + size : '') + (hyph ? ' hyph' : '');
+        if (fits()) { done = true; break; }
+      }
+      if (done) break;
+    }
+  }
 }
 
 function goHome() {
   // $('import-msg').hidden = true; // Import vorerst auskommentiert
   renderHome();
   showView('home');
+  fitTiles();
 }
 
 function openBean(bean) {
@@ -682,16 +712,22 @@ function openBean(bean) {
   $('btn-bean-delete').hidden = false;
   $('export-msg').hidden = true;
   // $('import-msg').hidden = true; // Import vorerst auskommentiert
+  const brews = beanBrews(bean);
+  const last = brews[brews.length - 1];
+  $('bean-summary').textContent = `${brews.length} ${brews.length === 1 ? 'brew' : 'brews'}` + (last ? ` · last on ${fmtDay(last.createdAt)}` : '');
+  // Protokoll startet zugeklappt
+  $('bean-log').hidden = true;
+  $('btn-log-toggle').textContent = 'Show brew protocol';
   const lines = (arr) => arr.map(escapeHtml).join('<br>');
-  $('bean-brews').innerHTML = beanBrews(bean).slice().reverse().map((b) => {
+  $('bean-brews').innerHTML = brews.slice().reverse().map((b) => {
     const d = detailLines(b);
     const id = escapeHtml(b.id);
-    return `<div class="entry"><strong>${escapeHtml(fmtDay(b.createdAt))} · ${escapeHtml(b.name || b.setup.recipeName)}</strong>` +
-      (d.refined.length ? `<br><em>${lines(d.refined)}</em>` : '') +
-      `<br>${lines(d.setup)}<br><br>${lines(d.result)}` +
-      `<br><button type="button" data-del="${id}">Delete this brew</button>` +
+    return `<div class="entry" data-entry="${id}"><p class="e-head">${escapeHtml(fmtDay(b.createdAt))} · ${escapeHtml(b.name || b.setup.recipeName)}</p>` +
+      (d.refined.length ? `<p class="e-sub">${lines(d.refined)}</p>` : '') +
+      `<p class="e-block">${lines(d.setup)}</p><p class="e-block">${lines(d.result)}</p>` +
+      `<button type="button" class="e-del" data-del="${id}">Delete this brew</button>` +
       `<span data-confirm="${id}" hidden>Delete this brew? This cannot be undone. ` +
-      `<button type="button" data-del-yes="${id}">Yes, delete</button><button type="button" data-del-no="${id}">Cancel</button></span></div>`;
+      `<button type="button" class="e-del" data-del-yes="${id}">Yes, delete</button><button type="button" class="e-del" data-del-no="${id}">Cancel</button></span></div>`;
   }).join('');
   showView('bean');
 }
@@ -764,7 +800,14 @@ function initHome() {
     if (t) openBean(t.dataset.bean);
   });
   $('btn-bean-back').addEventListener('click', goHome);
-  $('btn-bean-export').addEventListener('click', () => exportBean(currentBean));
+  // Export vorerst auskommentiert (Wunsch Jules)
+  // $('btn-bean-export').addEventListener('click', () => exportBean(currentBean));
+  $('btn-log-toggle').addEventListener('click', () => {
+    const show = $('bean-log').hidden;
+    $('bean-log').hidden = !show;
+    $('btn-log-toggle').textContent = show ? 'Hide brew protocol' : 'Show brew protocol';
+  });
+  initLongPressCopy();
   /* Import vorerst auskommentiert (Wunsch Jules). importFile() bleibt im Code.
   $('btn-import').addEventListener('click', () => $('import-file').click());
   $('btn-import-empty').addEventListener('click', () => $('import-file').click());
@@ -787,7 +830,7 @@ function initHome() {
       box.querySelector('[data-del]').hidden = false;
     } else if (d.delYes) {
       try { saveBrews(loadBrews().filter((b) => b.id !== d.delYes)); } catch { /* Speicher blockiert */ }
-      if (beanBrews(currentBean).length) openBean(currentBean);
+      if (beanBrews(currentBean).length) { openBean(currentBean); $('btn-log-toggle').click(); }
       else goHome();
     }
   });
@@ -1027,8 +1070,6 @@ function prepareResult(sec) {
   $('result-form').reset();
   $('drawdown').value = fmtTime(sec);
   $('err-drawdown').hidden = true;
-  $('btn-add-note').hidden = false;
-  $('note-label').hidden = true;
   $('note').hidden = true;
   const last = refineParent && refineParent.result;
   for (const [name, max] of Object.entries(SCALES)) {
@@ -1051,11 +1092,11 @@ function scaleValue(name) {
 }
 
 function initResult() {
+  // "Add notes" bleibt stehen; darunter klappt nur das Textfeld auf (leer wieder zu)
   $('btn-add-note').addEventListener('click', () => {
-    $('btn-add-note').hidden = true;
-    $('note-label').hidden = false;
-    $('note').hidden = false;
-    $('note').focus();
+    const open = $('note').hidden || $('note').value.trim() !== '';
+    $('note').hidden = !open;
+    if (open) $('note').focus();
   });
   initScales();
   // Brühzeit beim Verlassen des Felds auf m:ss bringen
@@ -1131,6 +1172,66 @@ function detailLines(b) {
       `Notes: ${v(r.note)}`,
     ],
   };
+}
+
+// Protokolleintrag als Text (zum Kopieren)
+function entryText(b) {
+  const d = detailLines(b);
+  return [`${fmtDay(b.createdAt)} · ${b.name || b.setup.recipeName}`, ...d.refined, '', ...d.setup, '', ...d.result].join('\n');
+}
+
+function copyText(text) {
+  const fallback = () => {
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch { /* nicht unterstützt */ }
+    ta.remove();
+    return ok;
+  };
+  if (navigator.clipboard && window.isSecureContext) {
+    return navigator.clipboard.writeText(text).then(() => true, fallback);
+  }
+  return Promise.resolve(fallback());
+}
+
+let toastTimer = null;
+function toast(msg) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.hidden = true; }, 1600);
+}
+
+// Langes Drücken (ca. 0,5 s) auf einen Protokolleintrag kopiert ihn.
+// Kopiert wird beim Loslassen, weil Browser das Kopieren nur direkt nach einer Geste erlauben.
+function initLongPressCopy() {
+  const box = $('bean-brews');
+  let press = null;
+  const cancel = () => { if (press) { clearTimeout(press.timer); press.el.classList.remove('pressing'); } press = null; };
+  box.addEventListener('pointerdown', (e) => {
+    const el = e.target.closest('.entry');
+    if (!el || e.target.closest('button')) return;
+    cancel();
+    press = { el, x: e.clientX, y: e.clientY, ready: false };
+    press.timer = setTimeout(() => { if (press) { press.ready = true; el.classList.add('pressing'); if (navigator.vibrate) navigator.vibrate(30); } }, 500);
+  });
+  box.addEventListener('pointermove', (e) => {
+    if (press && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 10) cancel();
+  });
+  box.addEventListener('pointerup', () => {
+    if (!press) return;
+    const { el, ready } = press;
+    cancel();
+    if (!ready) return;
+    const b = loadBrews().find((x) => String(x.id) === el.dataset.entry);
+    if (!b) return;
+    copyText(entryText(b)).then((ok) => toast(ok ? 'Copied' : 'Copy not possible'));
+  });
+  box.addEventListener('pointercancel', cancel);
+  box.addEventListener('contextmenu', (e) => { if (e.target.closest('.entry')) e.preventDefault(); });
 }
 
 function escapeHtml(s) {
