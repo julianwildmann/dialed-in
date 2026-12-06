@@ -100,7 +100,9 @@
     #import-msg { margin-top: var(--gap); text-align: center; }
 
     /* Bohnen-Seite */
-    #view-bean { position: relative; padding-bottom: 104px; box-sizing: border-box; }
+    #view-bean { position: relative; padding-bottom: 160px; box-sizing: border-box; }
+    .bottom-action.stack { flex-direction: column; align-items: center; gap: 10px; }
+    .bottom-action button.secondary { background: var(--bg); border: 1px solid var(--ink); font-weight: 600; }
     /* "BEAN" in Korall, direkt dahinter der Name */
     .bean-head { padding-right: 48px; }
     .bean-head #bean-title { font-family: system-ui, -apple-system, sans-serif; text-transform: none; letter-spacing: -0.02em; font-weight: 800; color: var(--ink); margin-left: 4px; }
@@ -325,7 +327,6 @@
     </div>
     <p id="bean-summary" class="hint"></p>
     <!-- Protokoll nur auf Wunsch: viel Text -->
-    <button id="btn-log-toggle" class="note-btn" type="button">Show log</button>
     <div id="bean-log" hidden>
       <p class="hint log-hint">Long press an entry to copy it.</p>
       <div id="bean-brews"></div>
@@ -338,7 +339,8 @@
     <button id="btn-import" type="button">Import brews from file</button>
     <p id="import-msg" class="hint" hidden></p>
     -->
-    <div class="bottom-action"><button id="btn-bean-refine" class="primary" type="button">Refine last brew</button></div>
+    <!-- Zwei Optionen: Protokoll (sekundär) und Verfeinern (Hauptknopf, an der üblichen Stelle) -->
+    <div class="bottom-action stack"><button id="btn-log-toggle" class="secondary" type="button">Show brew protocol</button><button id="btn-bean-refine" class="primary" type="button">Refine last brew</button></div>
   </section>
   <div id="toast" class="toast" role="status" hidden>Copied</div>
 

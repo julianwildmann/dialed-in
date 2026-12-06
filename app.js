@@ -717,7 +717,7 @@ function openBean(bean) {
   $('bean-summary').textContent = `${brews.length} ${brews.length === 1 ? 'brew' : 'brews'}` + (last ? ` · last on ${fmtDay(last.createdAt)}` : '');
   // Protokoll startet zugeklappt
   $('bean-log').hidden = true;
-  $('btn-log-toggle').textContent = 'Show log';
+  $('btn-log-toggle').textContent = 'Show brew protocol';
   const lines = (arr) => arr.map(escapeHtml).join('<br>');
   $('bean-brews').innerHTML = brews.slice().reverse().map((b) => {
     const d = detailLines(b);
@@ -805,7 +805,7 @@ function initHome() {
   $('btn-log-toggle').addEventListener('click', () => {
     const show = $('bean-log').hidden;
     $('bean-log').hidden = !show;
-    $('btn-log-toggle').textContent = show ? 'Hide log' : 'Show log';
+    $('btn-log-toggle').textContent = show ? 'Hide brew protocol' : 'Show brew protocol';
   });
   initLongPressCopy();
   /* Import vorerst auskommentiert (Wunsch Jules). importFile() bleibt im Code.
