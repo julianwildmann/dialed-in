@@ -4,6 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Dialed In – Brew Log</title>
+  <!-- Icon: der tropfende V60 (statisch). Homescreen-Icons auf dem iPhone können nicht animiert sein. -->
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-title" content="Dialed in">
   <style>
     /* ------------------------------------------------------------------
        Ziel: jeder Schritt passt in den Handy-Viewport (Referenz iPhone 17).
@@ -56,9 +61,9 @@
 
     /* Startseite: "New bean" auf halber Höhe (Daumen), Import unten mittig */
     #view-home { padding-bottom: 80px; }
-    .home-title { height: calc(50vh - 40px); box-sizing: border-box; padding-bottom: 36px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; text-align: center; }
+    .home-title { height: calc(50vh - 40px); box-sizing: border-box; padding-bottom: 56px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; text-align: center; }
     /* Startanimation: V60 tropft (handgezeichnet, Korall) */
-    .drip { width: clamp(84px, 17vh, 150px); height: auto; color: var(--accent); margin-bottom: 32px; overflow: visible; }
+    .drip { width: clamp(84px, 17vh, 150px); height: auto; color: var(--accent); margin-bottom: 52px; overflow: visible; }
     .drip .coffee { opacity: .55; }
     .drip .drop { transform-box: fill-box; transform-origin: center; opacity: 0; animation: drop 2.8s cubic-bezier(.5,0,.9,.6) infinite; }
     .drip .d2 { animation-delay: 1.4s; }
@@ -80,14 +85,14 @@
       .drip .d1 { opacity: 1; }
     }
     .ht-name { font-size: 44px; font-weight: 800; letter-spacing: -0.03em; line-height: 1; }
-    .ht-sub { font-family: var(--mono); font-size: var(--fs-m); font-weight: 400; margin-top: 12px; }
+    .ht-sub { font-family: var(--mono); font-size: var(--fs-m); font-weight: 400; margin-top: 14px; }
     /* Kleine Kacheln, bis zu 3 pro Reihe; "New bean" liegt etwa auf halber Höhe */
     /* Kacheln: "New Bean" zuerst, die Bohnen direkt rechts daneben (zuletzt genutzte zuerst),
        max. 3 pro Reihe, jede Reihe horizontal zentriert; Kacheln 10 % kleiner als volle Drittel */
-    .tiles { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: var(--gap); width: 90%; margin: 0 auto; }
-    .tiles .tile { flex: none; width: calc((100% - 2 * var(--gap)) / 3 - 0.5px); }
+    .tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap); width: 90%; margin: 0 auto; }
+    .tiles .tile { width: 100%; }
     /* Kacheln als Knöpfe erkennbar: ganz weicher Schatten; keine Silbentrennung; feines Label unten innen */
-    .tile { position: relative; margin: 0; aspect-ratio: 1; font-size: var(--fs-m); font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; border-radius: 12px; padding: 8px 8px 22px; border-color: rgba(0,0,0,.12); box-shadow: 0 2px 10px rgba(0,0,0,.08); hyphens: manual; overflow-wrap: normal; word-break: normal; overflow: hidden; }
+    .tile { position: relative; margin: 0; aspect-ratio: 1; font-size: var(--fs-m); font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; border-radius: 12px; padding: 8px; border-color: rgba(0,0,0,.12); box-shadow: 0 2px 10px rgba(0,0,0,.08); hyphens: manual; overflow-wrap: normal; word-break: normal; overflow: hidden; }
     .tile-name { display: block; max-width: 100%; }
     .tile-name.hyph { hyphens: auto; -webkit-hyphens: auto; overflow-wrap: anywhere; }
     .tile-name.s { font-size: var(--fs-s); }
@@ -245,8 +250,8 @@
       .bottom-action button { min-height: 44px; }
       #view-setup, #view-timer, #view-result { padding-bottom: 86px; }
       #view-timer:not([hidden]) { min-height: calc(100dvh - 48px); }
-      .drip { width: 13vh; margin-bottom: 18px; }
-      .home-title { padding-bottom: 24px; }
+      .drip { width: 12vh; margin-bottom: 32px; }
+      .home-title { padding-bottom: 40px; }
       .tile-label { bottom: 5px; }
       #drawdown { min-height: 44px; font-size: var(--fs-m); }
       #view-result label { font-size: var(--fs-m); }
@@ -265,11 +270,13 @@
     #nav-up-label, #nav-down-label { display: none; }
     body.has-bottom-action #nav-down { bottom: calc(84px + env(safe-area-inset-bottom)); background: transparent; }
     #view-home .small-btn { bottom: calc(52px + env(safe-area-inset-bottom)); }
-    .enter-down { animation: enterDown .35s ease-out; }
-    .enter-up { animation: enterUp .35s ease-out; }
+    /* Nur der Inhalt gleitet; die fixierten Hauptknöpfe bleiben stehen (ein Transform am
+       Elternteil würde sie sonst mitbewegen) */
+    .enter-down > :not(.bottom-action):not(form), .enter-down > form > :not(.bottom-action) { animation: enterDown .35s ease-out; }
+    .enter-up > :not(.bottom-action):not(form), .enter-up > form > :not(.bottom-action) { animation: enterUp .35s ease-out; }
     @keyframes enterDown { from { transform: translateY(48px); opacity: 0; } }
     @keyframes enterUp { from { transform: translateY(-48px); opacity: 0; } }
-    @media (prefers-reduced-motion: reduce) { .enter-down, .enter-up { animation: none; } }
+    @media (prefers-reduced-motion: reduce) { .enter-down *, .enter-up * { animation: none !important; } }
     [hidden] { display: none !important; }
   </style>
 </head>
@@ -306,7 +313,7 @@
       <p class="ht-name">Dialed in</p><p class="ht-sub">Tasty coffee every day</p></div>
     <!-- Kacheln im Grid, alle gleich groß: zuerst neue Bohne, dann die Bohnen (zuletzt genutzte zuerst) -->
     <div id="bean-grid" class="tiles">
-      <button id="btn-home-new" class="tile primary" type="button" aria-label="New bean"><span class="tile-plus">+</span><span class="tile-label">new bean</span></button>
+      <button id="btn-home-new" class="tile primary" type="button" aria-label="New bean"><span class="tile-plus">+</span></button>
     </div>
     <!-- Import vorerst auskommentiert (Wunsch Jules). Zum Reaktivieren die Kommentare entfernen.
     <button id="btn-import-empty" class="small-btn" type="button" hidden>Import brews from file</button>
