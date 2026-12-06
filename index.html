@@ -100,17 +100,33 @@
     #import-msg { margin-top: var(--gap); text-align: center; }
 
     /* Bohnen-Seite */
-    #view-bean > button { margin-top: 10px; }
-    #btn-bean-delete { border-color: rgba(0,0,0,.35); color: var(--muted); }
-    .entry { border-top: 1px solid rgba(0,0,0,.25); padding: 12px 0; margin-top: 16px; font-size: var(--fs-s); }
-    .entry strong { font-size: var(--fs-m); }
-    .entry button { width: auto; padding: 4px 12px; font-size: var(--fs-s); margin: 8px 8px 0 0; }
+    #view-bean { position: relative; padding-bottom: 104px; box-sizing: border-box; }
+    /* "BEAN" in Korall, direkt dahinter der Name */
+    .bean-head { padding-right: 48px; }
+    .bean-head #bean-title { font-family: system-ui, -apple-system, sans-serif; text-transform: none; letter-spacing: -0.02em; font-weight: 800; color: var(--ink); margin-left: 4px; }
+    .icon-btn { position: absolute; top: -6px; right: 6px; width: 44px; min-height: 44px; margin: 0; padding: 0; border: 0; color: var(--muted); display: flex; align-items: center; justify-content: center; }
+    #bean-delete-confirm { margin-bottom: 12px; }
+    #bean-delete-confirm p { font-weight: 700; }
+    #bean-summary { margin-top: 4px; }
+    #bean-log { margin-top: 12px; }
+    .log-hint { font-size: var(--fs-xs); margin-bottom: 4px; }
+    /* Protokoll: Einträge klar getrennt; langes Drücken kopiert einen Eintrag */
+    .entry { border-top: 1px solid rgba(0,0,0,.18); padding: 16px 0; font-size: var(--fs-s); line-height: 1.45; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; transition: background .15s; }
+    .entry:last-child { border-bottom: 1px solid rgba(0,0,0,.18); }
+    .entry.pressing { background: rgba(0,0,0,.05); }
+    .entry .e-head { font-size: var(--fs-m); font-weight: 700; margin-bottom: 4px; }
+    .entry .e-sub { font-style: italic; color: var(--muted); margin-bottom: 6px; }
+    .entry .e-block + .e-block { margin-top: 8px; }
+    .entry .e-del { width: auto; min-height: 32px; padding: 0; margin: 8px 16px 0 0; border: 0; font-size: var(--fs-xs); color: var(--muted); text-decoration: underline; }
+    .toast { position: fixed; left: 50%; bottom: calc(110px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: #3d3d3a; color: #fff; font-size: var(--fs-s); padding: 8px 16px; border-radius: 18px; z-index: 20; }
+    /* Änderungen beim Wiederholen: eine pro Zeile, unter der Rezeptkarte */
+    #refine-changes { margin-top: 14px; }
+    #refine-changes .chg { font-size: var(--fs-s); line-height: 1.45; font-weight: 600; }
 
     /* Setup als Rezeptkarte */
     .bean-input { font-size: var(--fs-xl); font-weight: 800; letter-spacing: -0.02em; border: 0; border-bottom: 1px solid var(--ink); border-radius: 0; background: transparent; padding: 6px 2px; margin: 0; }
     .bean-input:read-only { border-bottom-color: transparent; }
     #err-bean { margin-bottom: 4px; }
-    #refine-changes { font-size: var(--fs-s); font-weight: 600; color: var(--accent); margin: -8px 0 8px; }
     .card { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap); }
     .card-small { grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 14px 0; }
     /* Brewer vor Rezept in einer Reihe, Rezept breiter */
@@ -296,28 +312,38 @@
 
   <!-- Bohnen-Seite: alle Brühungen einer Bohne -->
   <section id="view-bean" hidden>
-    <div class="bar"><button id="btn-bean-back" type="button">← Home</button><p class="kicker">Bean</p><h2 id="bean-title"></h2></div>
-    <button id="btn-bean-refine" class="primary" type="button">Refine last brew</button>
-    <button id="btn-bean-export" type="button">Export this bean as file</button>
-    <p id="export-msg" class="hint" hidden></p>
-    <!-- Import vorerst auskommentiert (Wunsch Jules)
-    <button id="btn-import" type="button">Import brews from file</button>
-    <p id="import-msg" class="hint" hidden></p>
-    -->
-    <button id="btn-bean-delete" type="button">Delete this bean</button>
+    <div class="bar"><button id="btn-bean-back" type="button">← Home</button><h2 class="kicker bean-head">Bean <span id="bean-title"></span></h2></div>
+    <button id="btn-bean-delete" class="icon-btn" type="button" aria-label="Delete this bean" title="Delete this bean">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>
+    </button>
     <div id="bean-delete-confirm" hidden>
       <p id="bean-delete-text"></p>
       <button id="btn-bean-delete-yes" type="button">Yes, delete</button>
       <button id="btn-bean-delete-no" type="button">Cancel</button>
     </div>
-    <div id="bean-brews"></div>
+    <p id="bean-summary" class="hint"></p>
+    <!-- Protokoll nur auf Wunsch: viel Text -->
+    <button id="btn-log-toggle" class="note-btn" type="button">Show log</button>
+    <div id="bean-log" hidden>
+      <p class="hint log-hint">Long press an entry to copy it.</p>
+      <div id="bean-brews"></div>
+    </div>
+    <!-- Export vorerst auskommentiert (Wunsch Jules)
+    <button id="btn-bean-export" type="button">Export this bean as file</button>
+    -->
+    <p id="export-msg" class="hint" hidden></p>
+    <!-- Import vorerst auskommentiert (Wunsch Jules)
+    <button id="btn-import" type="button">Import brews from file</button>
+    <p id="import-msg" class="hint" hidden></p>
+    -->
+    <div class="bottom-action"><button id="btn-bean-refine" class="primary" type="button">Refine last brew</button></div>
   </section>
+  <div id="toast" class="toast" role="status" hidden>Copied</div>
 
   <!-- Schritt 1: Setup -->
   <section id="view-setup" hidden>
     <div class="bar"><button id="btn-back-home" type="button">← Home</button><h2 class="kicker">Setup</h2></div>
     <p id="refine-info" class="hint" hidden></p>
-    <p id="refine-changes" class="hint" hidden></p>
     <form id="setup-form" novalidate>
       <input id="bean" class="bean-input" type="text" required placeholder="Bean Name" aria-label="Bean Name">
       <p id="err-bean" class="err" hidden>Please enter a bean name.</p>
@@ -326,6 +352,7 @@
            Die eigentlichen Felder bleiben unsichtbar als Datenquelle. -->
       <div id="card-top" class="card card-top"></div>
       <div id="card" class="card"></div>
+      <div id="refine-changes" hidden></div>
       <div id="fields" hidden>
       <div class="row">
         <div>
