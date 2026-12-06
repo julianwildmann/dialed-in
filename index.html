@@ -153,7 +153,7 @@
     #sheet { position: fixed; inset: 0; background: rgba(0,0,0,.35); display: flex; align-items: flex-end; z-index: 10; }
     /* Bottom Sheets: alle gleich, nie höher als 85 % des Bildschirms, Knopf mit Abstand zum Rand */
     .sheet-panel { display: flex; flex-direction: column; max-height: 85dvh; background: var(--bg); width: 100%; max-width: 520px; margin: 0 auto; padding: 16px 16px calc(34px + env(safe-area-inset-bottom)); box-sizing: border-box; border-top: 1px solid var(--ink); border-radius: 14px 14px 0 0; }
-    #sheet-done { align-self: center; width: 78%; min-height: 50px; font-size: var(--fs-m); border-radius: 25px; margin-top: 16px; }
+    #sheet-done { align-self: center; width: 78%; min-height: 46px; font-size: var(--fs-m); border-radius: 10px; margin-top: 16px; }
     #sheet-label { font-size: var(--fs-l); font-weight: 800; margin: 0 0 12px; }
     .sheet-num { display: flex; gap: 8px; align-items: center; }
     .sheet-num button { width: 80px; flex: none; margin: 0; font-size: var(--fs-xl); min-height: 80px; }
@@ -194,7 +194,7 @@
     .step.done { color: rgba(29,29,27,.45); }
     /* Hauptknopf in Setup, Timer und Result immer auf derselben Höhe am unteren Rand */
     .bottom-action { position: fixed; left: 0; right: 0; bottom: 0; padding: 8px 16px calc(34px + env(safe-area-inset-bottom)); background: var(--bg); max-width: 520px; margin: 0 auto; box-sizing: border-box; z-index: 4; display: flex; justify-content: center; }
-    .bottom-action button { margin: 0; width: 78%; min-height: 50px; font-size: var(--fs-m); border-radius: 25px; }
+    .bottom-action button { margin: 0; width: 78%; min-height: 46px; font-size: var(--fs-m); border-radius: 10px; }
     #view-setup, #view-timer, #view-result { padding-bottom: 104px; box-sizing: border-box; }
     #cancel-confirm { margin-bottom: 12px; }
     #cancel-confirm p { font-weight: 700; margin-bottom: 4px; }
@@ -240,7 +240,7 @@
       .step { padding: 3px 0 3px 20px; font-size: var(--fs-s); }
       .big { margin-top: 16px; }
       .bottom-action { padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
-      .bottom-action button { min-height: 46px; }
+      .bottom-action button { min-height: 44px; }
       #view-setup, #view-timer, #view-result { padding-bottom: 86px; }
       #view-timer:not([hidden]) { min-height: calc(100dvh - 48px); }
       .drip { width: 13vh; margin-bottom: 18px; }
