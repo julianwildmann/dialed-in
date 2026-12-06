@@ -172,7 +172,7 @@ function updateNav() {
   if (nav.up) $('nav-up-label').textContent = nav.up.label;
   if (nav.down) $('nav-down-label').textContent = nav.down.label;
   document.body.classList.toggle('has-nav-down', !!nav.down);
-  document.body.classList.toggle('has-bottom-action', ['bean', 'setup', 'timer', 'result'].includes(currentView));
+  document.body.classList.toggle('has-bottom-action', ['setup', 'timer', 'result'].includes(currentView));
 }
 
 function initNav() {
@@ -378,7 +378,7 @@ const CHIPS = [
   { id: 'dose', label: 'Dose', kind: 'number', d: 1, show: (v) => `${v} g` },
   { id: 'ratio', label: 'Ratio', kind: 'number', d: 1, show: (v) => `1:${v}` },
   { id: 'grind', label: 'Grind size', kind: 'number', d: 1, show: (v) => v },
-  { id: 'temp', label: 'Temp', kind: 'number', d: 1, show: (v) => `${v} °C` },
+  { id: 'temp', label: 'Temperature', kind: 'number', d: 1, show: (v) => `${v} °C` },
   { id: 'filter', label: 'Paper', kind: 'paper' },
 ];
 // Mahlgrad: Klicks (Standard, 1–100 in 1er-Schritten) oder Zahl (0–30 in 0,1er-Schritten).
@@ -459,14 +459,15 @@ function openSheet(id) {
   $('sheet-label').textContent = c.label;
   const body = $('sheet-body');
   if (c.kind === 'number') {
-    // Empfehlung aus dem Rezept als eigene, kleine Zeile unter dem Titel
+    // Unter dem Wert: Wassermenge (Ratio) bzw. Empfehlung des Rezepts (Mahlgrad)
     const r = currentRecipe();
-    const rec = id === 'grind' && r ? `<p class="sheet-rec">${escapeHtml(r.grindHint)}</p>` : '';
+    const rec = id === 'grind' && r ? `<p class="sheet-sub">${escapeHtml(r.grindHint.replace('Recipe suggests:', 'Recipe suggestion:'))}</p>` : '';
     const seg = id === 'grind' ? '<div class="seg" role="group" aria-label="Grind unit">' + Object.entries(GRIND_UNITS).map(([k, g]) =>
       `<button type="button" data-unit="${k}" class="${k === grindUnit() ? 'sel' : ''}">${g.label}</button>`).join('') + '</div>' : '';
-    body.innerHTML = rec + seg + `<div class="sheet-num"><button type="button" data-step="-1" aria-label="less">−</button>` +
+    body.innerHTML = seg + `<div class="sheet-num"><button type="button" data-step="-1" aria-label="less">−</button>` +
       `<div class="sheet-mid"><input id="sheet-num" type="number" inputmode="decimal" value="${escapeHtml($(id).value)}">` +
       (id === 'ratio' ? `<p class="sheet-sub" id="sheet-extra">${waterAmount() ?? '–'} g water</p>` : '') +
+      rec +
       `</div><button type="button" data-step="1" aria-label="more">+</button></div>`;
   } else if (id === 'origin') {
     // Lange Liste: nach Anfangsbuchstaben gruppiert, A–Z-Leiste am Rand springt zum Buchstaben
@@ -495,7 +496,6 @@ function openSheet(id) {
     body.innerHTML = `<div class="sheet-num"><input id="sheet-text" type="number" inputmode="numeric" min="0" step="1" placeholder="e.g. 1900" value="${escapeHtml($(id).value)}"><span class="unit">m</span></div>`;
   }
   // Auswahllisten schließen beim Antippen einer Option, daher dort kein "Done"
-  $('sheet-done').hidden = c.kind === 'select';
   $('sheet').hidden = false;
 }
 
@@ -507,7 +507,8 @@ function closeSheet() {
 
 function initCard() {
   for (const id of ['card-top', 'card']) $(id).addEventListener('click', (e) => { const b = e.target.closest('[data-chip]'); if (b) openSheet(b.dataset.chip); });
-  $('sheet-done').addEventListener('click', closeSheet);
+  // Enter in einem Feld des Sheets schließt es ebenfalls
+  $('sheet-body').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); closeSheet(); } });
   // Tippen auf den abgedunkelten Bereich schließt den Regler
   $('sheet').addEventListener('click', (e) => { if (e.target === $('sheet')) closeSheet(); });
   $('sheet-body').addEventListener('click', (e) => {
@@ -766,7 +767,7 @@ function openBean(bean) {
     (last && last.result && last.result.overall != null ? ` · overall ${last.result.overall}/10` : '');
   // Protokoll startet zugeklappt
   $('bean-log').hidden = true;
-  $('btn-log-toggle').textContent = 'Show brew protocol';
+  $('btn-log-toggle').textContent = 'Show brew diary';
   const lines = (arr) => arr.map(escapeHtml).join('<br>');
   $('bean-brews').innerHTML = brews.slice().reverse().map((b) => {
     const d = detailLines(b);
@@ -854,7 +855,8 @@ function initHome() {
   $('btn-log-toggle').addEventListener('click', () => {
     const show = $('bean-log').hidden;
     $('bean-log').hidden = !show;
-    $('btn-log-toggle').textContent = show ? 'Hide brew protocol' : 'Show brew protocol';
+    $('btn-log-toggle').textContent = show ? 'Hide brew diary' : 'Show brew diary';
+    if (show) $('bean-log').scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
   initLongPressCopy();
   /* Import vorerst auskommentiert (Wunsch Jules). importFile() bleibt im Code.
@@ -892,14 +894,10 @@ function initHome() {
   // Bohne löschen: entfernt alle Brühungen dieser Bohne, nach Rückfrage auf der Seite
   $('btn-bean-delete').addEventListener('click', () => {
     const n = beanBrews(currentBean).length;
-    $('bean-delete-text').textContent = `Delete "${currentBean}" and its ${n} ${n === 1 ? 'brew' : 'brews'}? This cannot be undone.`;
+    $('bean-delete-text').textContent = `"${currentBean}" and its ${n} ${n === 1 ? 'brew' : 'brews'} will be removed. This cannot be undone.`;
     $('bean-delete-confirm').hidden = false;
-    $('btn-bean-delete').hidden = true;
   });
-  $('btn-bean-delete-no').addEventListener('click', () => {
-    $('bean-delete-confirm').hidden = true;
-    $('btn-bean-delete').hidden = false;
-  });
+  $('btn-bean-delete-no').addEventListener('click', () => { $('bean-delete-confirm').hidden = true; });
   $('btn-bean-delete-yes').addEventListener('click', () => {
     const key = (b) => (b.setup.bean || '').trim() || 'Unnamed bean';
     try { saveBrews(loadBrews().filter((b) => key(b) !== currentBean)); } catch { /* Speicher blockiert */ }
