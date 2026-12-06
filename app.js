@@ -762,7 +762,8 @@ function openBean(bean) {
   // $('import-msg').hidden = true; // Import vorerst auskommentiert
   const brews = beanBrews(bean);
   const last = brews[brews.length - 1];
-  $('bean-summary').textContent = `${brews.length} ${brews.length === 1 ? 'brew' : 'brews'}` + (last ? ` · last on ${fmtDay(last.createdAt)}` : '');
+  $('bean-summary').textContent = `${brews.length} ${brews.length === 1 ? 'brew' : 'brews'}` + (last ? ` · last on ${fmtDay(last.createdAt)}` : '') +
+    (last && last.result && last.result.overall != null ? ` · overall ${last.result.overall}/10` : '');
   // Protokoll startet zugeklappt
   $('bean-log').hidden = true;
   $('btn-log-toggle').textContent = 'Show brew protocol';
