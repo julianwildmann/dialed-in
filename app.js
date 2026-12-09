@@ -1,7 +1,7 @@
 'use strict';
 
 // ---------------------------------------------------------------------------
-// Rezepte: liegen als einzelne Markdown-Dateien in recipes/ (Liste in recipes/index.md).
+// Rezepte: liegen als einzelne Markdown-Dateien in recipes/<brühmethode>/ (Liste in recipes/index.md).
 // Format siehe recipes/README.md. Die Ziel-Wassermengen werden als Anteil der
 // Rezept-Wassermenge gespeichert, damit die Schritte mitskalieren, wenn
 // Kaffeemenge oder Verhältnis im Setup geändert werden.
@@ -44,7 +44,7 @@ function parseRecipe(text, file) {
   }
   if (!steps.length) throw new Error(`${file}: no steps found`);
   steps.sort((a, b) => a.at - b.at);
-  const id = meta.id || file.replace(/\.md$/, '');
+  const id = meta.id || file.split('/').pop().replace(/\.md$/, '');
   return {
     id,
     name: meta.name || id,
@@ -235,8 +235,12 @@ function updateWater() {
   $('water-out').textContent = w ?? '–';
 }
 
+// Brühgeräte ohne Filterpapier: dort wird kein Papier abgefragt oder gespeichert
+const NO_PAPER = ['Aeropress', 'Espresso'];
+const usesPaper = (method) => !NO_PAPER.includes(method);
+
 function updateFilterVisibility() {
-  $('filter-wrap').hidden = $('method').value === 'Aeropress';
+  $('filter-wrap').hidden = !usesPaper($('method').value);
 }
 
 // Optionale Bohnen-Infos: Herkunftsländer (gängige Kaffee-Anbauländer)
@@ -293,12 +297,16 @@ function initPickers() {
 // Nur Rezepte des gewählten Brühgeräts anbieten
 function fillRecipeOptions() {
   const method = $('method').value;
-  $('recipe').innerHTML = RECIPES.filter((r) => r.brewers.includes(method))
-    .map((r) => `<option value="${r.id}">${escapeHtml(r.name)}</option>`).join('');
+  const list = RECIPES.filter((r) => r.brewers.includes(method));
+  // Brühgerät ohne Rezept: auswählbar, aber Continue meldet, dass ein Rezept fehlt
+  $('recipe').innerHTML = list.length
+    ? list.map((r) => `<option value="${r.id}">${escapeHtml(r.name)}</option>`).join('')
+    : '<option value="">No recipe yet</option>';
 }
 
 function applyRecipe() {
   const r = currentRecipe();
+  if (!r) { $('grind-hint').textContent = ''; updateFilterVisibility(); updateWater(); return; }
   $('dose').value = r.dose;
   $('ratio').value = r.ratio;
   $('temp').value = r.temp;
@@ -348,7 +356,7 @@ function initSetup() {
         recipeId: r.id,
         recipeName: r.name,
         method,
-        filter: method === 'Aeropress' ? '' : $('filter').value.trim(),
+        filter: usesPaper(method) ? $('filter').value.trim() : '',
         bean: $('bean').value.trim(),
         origin: $('origin').value,
         altitude: $('altitude').value.trim(),
@@ -429,10 +437,11 @@ function chipValue(c) {
 }
 
 // Pflichtwerte und Fehlerhinweise (erst nach "Continue", verschwinden sobald gesetzt)
-const REQUIRED = ['bean', 'dose', 'ratio', 'grind', 'temp'];
+const REQUIRED = ['bean', 'recipe', 'dose', 'ratio', 'grind', 'temp'];
 let setupErrors = new Set();
 
 function isSet(id) {
+  if (id === 'recipe') return !!currentRecipe();
   return id === 'bean' ? !!$('bean').value.trim() : parseFloat($(id).value) >= 0;
 }
 
@@ -446,7 +455,8 @@ function renderCard() {
   const chip = (c) => {
     const v = chipValue(c);
     const cls = ['chip', $(c.id).classList.contains('changed') ? 'changed' : ''].join(' ');
-    const err = setupErrors.has(c.id) ? `<p class="err">Please set ${escapeHtml(c.label.toLowerCase())}.</p>` : '';
+    const err = !setupErrors.has(c.id) ? '' : c.id === 'recipe' ? '<p class="err">No recipe for this brewer yet.</p>'
+      : `<p class="err">Please set ${escapeHtml(c.label.toLowerCase())}.</p>`;
     return `<div class="chip-wrap ${c.cls || ''}"><button type="button" class="${cls}" data-chip="${c.id}"><span class="cl">${escapeHtml(c.id === 'ratio' ? `Ratio · ${waterAmount() ?? '–'} g water` : c.id === 'grind' ? `Grind size · ${GRIND_UNITS[grindUnit()].label}` : c.label)}</span><span class="cv">${escapeHtml(v || (c.small ? '+' : c.kind === 'number' ? 'set' : '–'))}</span></button>${err}</div>`;
   };
   // Nur neu aufbauen, wenn sich etwas geändert hat: sonst geht ein Tap verloren,
@@ -614,7 +624,7 @@ const CHANGE_FIELDS = { recipe: 'recipeId', method: 'method', filter: 'filter', 
 function formSetup() {
   const r = currentRecipe();
   return {
-    recipeId: r.id, recipeName: r.name, method: $('method').value, bean: $('bean').value.trim(), filter: $('filter').value.trim(),
+    recipeId: r ? r.id : '', recipeName: r ? r.name : '', method: $('method').value, bean: $('bean').value.trim(), filter: $('filter').value.trim(),
     origin: $('origin').value, altitude: $('altitude').value.trim(), process: $('process').value, roast: $('roast').value,
     dose: $('dose').value, ratio: $('ratio').value, grind: $('grind').value.trim(), grindUnit: grindUnit(), temp: $('temp').value,
   };
@@ -1201,7 +1211,7 @@ function setupLines(s) {
       .filter(([k]) => s[k]).map(([k, l]) => `${l}: ${s[k]}`),
     `Brewer: ${s.method}`,
     `Recipe: ${s.recipeName}`,
-    ...(s.method === 'Aeropress' ? [] : [`Paper: ${v(s.filter)}`]),
+    ...(usesPaper(s.method) ? [`Paper: ${v(s.filter)}`] : []),
     `Dose: ${s.dose} g`,
     `Ratio: 1:${s.ratio}`,
     `Water: ${s.water} g`,

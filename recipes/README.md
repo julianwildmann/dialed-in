@@ -1,19 +1,28 @@
 # Rezepte
 
-Jedes Rezept ist eine eigene Datei in diesem Ordner. Die App lädt beim Start alle Dateien, die in `index.md` stehen.
+Jedes Rezept ist eine eigene Datei. Pro Brühmethode gibt es einen Unterordner:
+
+| Ordner | Brewer in der App | Wert für `brewers` |
+|---|---|---|
+| `v60/` | V60 | `V60` |
+| `v60-switch/` | V60 Switch | `V60 Switch` |
+| `aeropress/` | Aeropress | `Aeropress` |
+| `espresso/` | Espresso (Siebträger) | `Espresso` |
+
+Die App lädt beim Start alle Dateien, die in `index.md` stehen. Brewer ohne Rezept sind in der App wählbar, zeigen aber „No recipe yet“.
 
 ## Neues Rezept anlegen
-1. `_template.md` kopieren und umbenennen, z. B. `v60-april.md`.
+1. `_template.md` in den Ordner der Brühmethode kopieren und umbenennen, z. B. `v60/april.md`.
 2. Oben (zwischen den `---`) die Werte anpassen.
 3. Unter `## Steps` die Schritte eintragen.
-4. Den Dateinamen als neue Zeile in `index.md` ergänzen (`- v60-april.md`).
+4. Den Pfad als neue Zeile in `index.md` ergänzen (`- v60/april.md`).
 
 ## Felder oben
 | Feld | Bedeutung |
 |---|---|
-| `id` | Eindeutiger Name, nur Kleinbuchstaben und Bindestriche. **Nicht mehr ändern**, sobald es Brühungen mit dem Rezept gibt (sonst findet „Refine last brew“ das Rezept nicht wieder). |
+| `id` | Eindeutiger Name, nur Kleinbuchstaben und Bindestriche, am besten mit der Brühmethode vorne (z. B. `aeropress-classic`). **Nicht mehr ändern**, sobald es Brühungen mit dem Rezept gibt (sonst findet „Refine last brew“ das Rezept nicht wieder). |
 | `name` | Name in der App |
-| `brewers` | Brühgeräte, für die das Rezept gilt, mit Komma getrennt (z. B. `V60, Switch`) |
+| `brewers` | Brühgeräte, für die das Rezept gilt, mit Komma getrennt (z. B. `V60, V60 Switch`). Die Schreibweise muss genau dem Wert in der Tabelle oben entsprechen. |
 | `dose` | Kaffee in g |
 | `ratio` | Verhältnis, z. B. `15` für 1:15 |
 | `water` | Wasser in g, auf das sich die Gramm in den Schritten beziehen |
