@@ -171,6 +171,8 @@
     /* Bottom Sheets: alle gleich, nie höher als 85 % des Bildschirms, Knopf mit Abstand zum Rand */
     .sheet-panel { display: flex; flex-direction: column; max-height: 85dvh; background: var(--bg); width: 100%; max-width: 520px; margin: 0 auto; padding: 16px 16px calc(34px + env(safe-area-inset-bottom)); box-sizing: border-box; border-top: 1px solid var(--ink); border-radius: 14px 14px 0 0; }
     /* Griff oben am Sheet: zeigt, dass es sich durch Tippen daneben schließen lässt */
+    /* Griff + Kopfzeile sind die Zugfläche zum Herunterziehen */
+    #sheet-label { touch-action: none; }
     .sheet-panel::before { content: ''; align-self: center; width: 36px; height: 4px; border-radius: 2px; background: rgba(0,0,0,.18); margin: -6px 0 14px; flex: none; }
     #sheet-label { font-size: var(--fs-l); font-weight: 800; margin: 0 0 12px; }
     .sheet-num { display: flex; gap: 8px; align-items: center; }
@@ -222,6 +224,7 @@
     /* Hauptknopf in Setup, Timer und Result immer auf derselben Höhe am unteren Rand */
     .bottom-action { position: fixed; left: 0; right: 0; bottom: 0; padding: 8px 16px calc(34px + env(safe-area-inset-bottom)); background: var(--bg); max-width: 520px; margin: 0 auto; box-sizing: border-box; z-index: 4; display: flex; justify-content: center; }
     .bottom-action button { margin: 0; width: 78%; min-height: 46px; font-size: var(--fs-m); border-radius: 10px; }
+    body.typing .bottom-action { visibility: hidden; }
     #view-setup, #view-timer, #view-result { padding-bottom: 104px; box-sizing: border-box; }
     #cancel-confirm { margin-bottom: 12px; }
     #cancel-confirm p { font-weight: 700; margin-bottom: 4px; }
@@ -240,7 +243,7 @@
     #drawdown { width: 110px; flex: none; text-align: right; font-size: var(--fs-l); min-height: 52px; margin: 0; }
     .srow { display: flex; align-items: center; gap: 10px; margin: 22px 0; }
     .srow > label { width: 116px; flex: none; margin: 0 !important; }
-    .srow > output { width: 36px; flex: none; text-align: right; font-size: var(--fs-xl); font-weight: 800; font-variant-numeric: tabular-nums; }
+    .srow > output { width: 58px; flex: none; text-align: right; font-size: var(--fs-xl); font-weight: 800; font-variant-numeric: tabular-nums; }
     .slider { flex: 1; min-width: 0; height: 48px; margin: 0; padding: 0; -webkit-appearance: none; appearance: none; background: transparent; border: 0; border-radius: 0; }
     .slider::-webkit-slider-runnable-track { height: 1px; background: var(--ink); }
     .slider::-moz-range-track { height: 1px; background: var(--ink); }
@@ -494,7 +497,7 @@
       </div>
 
       </div>
-      <div class="bottom-action"><button type="submit" class="go primary">Continue to timer</button></div>
+      <div class="bottom-action"><button type="submit" class="go primary">Let's brew!</button></div>
     </form>
     <!-- Regler für einen Wert der Rezeptkarte -->
     <div id="sheet" hidden>
@@ -550,7 +553,7 @@
       <input id="drawdown" type="text" inputmode="decimal" placeholder="3:30" autocomplete="off"></div>
       <p id="err-drawdown" class="err" hidden>Please enter a time like 3:30.</p>
 
-      <div class="srow"><label for="r-overall">Overall</label><input class="slider" id="r-overall" type="range" min="1" max="10" step="1"><output id="o-overall"></output></div>
+      <div class="srow"><label for="r-overall">Overall</label><input class="slider" id="r-overall" type="range" min="1" max="5" step="0.25"><output id="o-overall"></output></div>
       <div class="srow"><label for="r-acidity">Acidity</label><input class="slider" id="r-acidity" type="range" min="1" max="5" step="1"><output id="o-acidity"></output></div>
       <div class="srow"><label for="r-sweetness">Sweetness</label><input class="slider" id="r-sweetness" type="range" min="1" max="5" step="1"><output id="o-sweetness"></output></div>
       <div class="srow"><label for="r-bitterness">Bitterness</label><input class="slider" id="r-bitterness" type="range" min="1" max="5" step="1"><output id="o-bitterness"></output></div>

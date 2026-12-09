@@ -190,7 +190,21 @@ function updateNav() {
   document.body.classList.toggle('has-bottom-action', ['setup', 'timer', 'result'].includes(currentView));
 }
 
+// Während getippt wird, den fixierten Hauptknopf ausblenden: iOS verschiebt fixierte
+// Elemente beim Öffnen der Tastatur, das wirkt wie Flackern.
+function initTypingState() {
+  // Nur das Notizfeld: dort öffnet sich die Tastatur mitten auf der Seite. Beim Bohnennamen
+  // bleibt der Knopf sichtbar, damit man direkt weiter kann.
+  const isText = (el) => el && el.tagName === 'TEXTAREA';
+  document.addEventListener('focusin', (e) => { if (isText(e.target)) document.body.classList.add('typing'); });
+  document.addEventListener('focusout', () => {
+    // Kurz warten: beim Wechsel zwischen zwei Feldern bleibt der Zustand bestehen
+    setTimeout(() => { if (!isText(document.activeElement)) document.body.classList.remove('typing'); }, 50);
+  });
+}
+
 function initNav() {
+  initTypingState();
   $('nav-up').addEventListener('click', () => { const n = navFor(currentView).up; if (n) n.go(); });
   $('nav-down').addEventListener('click', () => { const n = navFor(currentView).down; if (n) n.go(); });
   // Wischen: nur am oberen/unteren Rand der Seite, nicht in Reglern, Listen oder Overlays
@@ -531,7 +545,43 @@ function closeSheet() {
   markChanges();
 }
 
+// Sheet nach unten ziehen schließt es (wie in nativen Apps). Gezogen wird am Griff bzw.
+// an der Kopfzeile, damit Listen, Slider und Felder im Sheet normal bedienbar bleiben.
+function initSheetDrag() {
+  const panel = document.querySelector('#sheet .sheet-panel');
+  let drag = null;
+  panel.addEventListener('touchstart', (e) => {
+    if (e.touches.length !== 1) return;
+    const y = e.touches[0].clientY, top = panel.getBoundingClientRect().top;
+    if (y - top > 64 || e.target.closest('input, button, textarea, select')) return; // nur Kopfbereich
+    drag = { y0: y, t0: Date.now(), dy: 0 };
+    panel.style.transition = 'none';
+  }, { passive: true });
+  panel.addEventListener('touchmove', (e) => {
+    if (!drag) return;
+    drag.dy = Math.max(0, e.touches[0].clientY - drag.y0);
+    panel.style.transform = `translateY(${drag.dy}px)`;
+    e.preventDefault();
+  }, { passive: false });
+  const end = () => {
+    if (!drag) return;
+    const { dy, t0 } = drag;
+    drag = null;
+    const fast = dy > 30 && dy / Math.max(1, Date.now() - t0) > 0.5;
+    panel.style.transition = 'transform .2s ease-out';
+    if (dy > panel.offsetHeight * 0.25 || dy > 120 || fast) {
+      panel.style.transform = 'translateY(100%)';
+      setTimeout(() => { closeSheet(); panel.style.transition = ''; panel.style.transform = ''; }, 200);
+    } else {
+      panel.style.transform = '';
+    }
+  };
+  panel.addEventListener('touchend', end);
+  panel.addEventListener('touchcancel', end);
+}
+
 function initCard() {
+  initSheetDrag();
   for (const id of ['card-top', 'card']) $(id).addEventListener('click', (e) => { const b = e.target.closest('[data-chip]'); if (b) openSheet(b.dataset.chip); });
   // Enter in einem Feld des Sheets schließt es ebenfalls
   $('sheet-body').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); closeSheet(); } });
@@ -794,7 +844,7 @@ function openBean(bean) {
   const brews = beanBrews(bean);
   const last = brews[brews.length - 1];
   $('bean-summary').textContent = `${brews.length} ${brews.length === 1 ? 'brew' : 'brews'}` + (last ? ` · last on ${fmtDay(last.createdAt)}` : '') +
-    (last && last.result && last.result.overall != null ? ` · overall ${last.result.overall}/10` : '');
+    (last && last.result && last.result.overall != null ? ` · overall ${fmtOverall(last.result)}` : '');
   // Protokoll startet zugeklappt
   $('bean-log').hidden = true;
   $('btn-log-toggle').textContent = 'Show brew diary';
@@ -1130,7 +1180,17 @@ function initTimer() {
 // ---------------------------------------------------------------------------
 // Bewertungen per Slider. Startwert: Mitte der Skala bzw. beim Refine das
 // Ergebnis der letzten Brühung.
-const SCALES = { overall: 10, acidity: 5, sweetness: 5, bitterness: 5, body: 5 };
+const SCALES = { overall: 5, acidity: 5, sweetness: 5, bitterness: 5, body: 5 };
+// Overall lief früher von 1–10. Neue Einträge speichern overallMax: 5; ältere ohne
+// das Feld bleiben unverändert und werden weiter als "x/10" angezeigt.
+const overallMax = (r) => (r && r.overallMax) || 10;
+const fmtOverall = (r) => (r && r.overall != null ? `${r.overall}/${overallMax(r)}` : '–');
+// Wert der letzten Brühung auf der heutigen Skala (1–5, 0,25er-Schritte)
+function lastScaleValue(last, name) {
+  if (!last || last[name] == null) return null;
+  if (name !== 'overall' || overallMax(last) === 5) return last[name];
+  return Math.min(5, Math.max(1, Math.round(last.overall / 2 * 4) / 4));
+}
 
 function setScale(name, value) {
   $('r-' + name).value = value;
@@ -1150,7 +1210,8 @@ function prepareResult(sec) {
   $('note').hidden = true;
   const last = refineParent && refineParent.result;
   for (const [name, max] of Object.entries(SCALES)) {
-    const v = last && last[name] != null ? last[name] : Math.ceil(max / 2);
+    const prev = lastScaleValue(last, name);
+    const v = prev != null ? prev : Math.ceil(max / 2);
     setScale(name, v);
     markScale(name);
   }
@@ -1160,7 +1221,8 @@ function prepareResult(sec) {
 // Beim Refine: Bewertung, die vom letzten Ergebnis abweicht, farbig markieren
 function markScale(name) {
   const last = refineParent && refineParent.result;
-  const changed = !!last && last[name] != null && Number($('r-' + name).value) !== last[name];
+  const prev = lastScaleValue(last, name);
+  const changed = prev != null && Number($('r-' + name).value) !== prev;
   $('r-' + name).closest('.srow').classList.toggle('changed', changed);
 }
 
@@ -1173,7 +1235,11 @@ function initResult() {
   $('btn-add-note').addEventListener('click', () => {
     const open = $('note').hidden || $('note').value.trim() !== '';
     $('note').hidden = !open;
-    if (open) $('note').focus();
+    // Ohne Sprung fokussieren; das Feld erst nach dem Einblenden der Tastatur ruhig ins Bild holen
+    if (open) {
+      $('note').focus({ preventScroll: true });
+      setTimeout(() => $('note').scrollIntoView({ block: 'center', behavior: 'smooth' }), 350);
+    }
   });
   initScales();
   // Brühzeit beim Verlassen des Felds auf m:ss bringen
@@ -1192,6 +1258,7 @@ function initResult() {
       bitterness: scaleValue('bitterness'),
       body: scaleValue('body'),
       overall: scaleValue('overall'),
+      overallMax: 5,
       note: $('note').value.trim(),
     };
     const brews = loadBrews();
@@ -1241,7 +1308,7 @@ function detailLines(b) {
     setup: setupLines(s),
     result: [
       `Total brew time: ${r.drawdown != null ? fmtTime(r.drawdown) : '–'}`,
-      `Overall: ${v(r.overall)}/10`,
+      `Overall: ${fmtOverall(r)}`,
       `Acidity: ${v(r.acidity)}/5`,
       `Sweetness: ${v(r.sweetness)}/5`,
       `Bitterness: ${v(r.bitterness)}/5`,
