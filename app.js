@@ -1,70 +1,81 @@
 'use strict';
 
 // ---------------------------------------------------------------------------
-// Rezepte
-// Ziel-Wassermengen sind als Anteil der Gesamtwassermenge hinterlegt, damit
-// die Schritte mitskalieren, wenn Kaffeemenge oder Verhältnis geändert werden.
+// Rezepte: liegen als einzelne Markdown-Dateien in recipes/ (Liste in recipes/index.md).
+// Format siehe recipes/README.md. Die Ziel-Wassermengen werden als Anteil der
+// Rezept-Wassermenge gespeichert, damit die Schritte mitskalieren, wenn
+// Kaffeemenge oder Verhältnis im Setup geändert werden.
 // ---------------------------------------------------------------------------
-// brewers: für welche Brühgeräte das Rezept auswählbar ist.
-const RECIPES = [
-  {
-    // Tetsu Kasuya, World Brewers Cup 2016. Erste 40 % steuern Süße/Säure:
-    // kleinerer erster Aufguss (50/70 statt 60/60) = mehr Süße.
-    id: 'v60-kasuya-46',
-    name: 'Tetsu Kasuya 4:6',
-    description: '20 g coffee, 300 g water (1:15), 92 °C, coarse. Five pours every 45 s. First pour smaller (50/70 instead of 60/60) for more sweetness. Target total time approx. 3:30.',
-    brewers: ['V60'],
-    dose: 20,
-    ratio: 15,
-    temp: 92,
-    grindHint: 'Recipe suggests: coarse',
-    targetTime: 210,
-    // Jeder Schritt sagt, was zu tun ist: "Pour … until X g". Der letzte Schritt
-    // bekommt automatisch "then drain, approx. X min" angehängt.
-    steps: [
-      { at: 0,   share: 50 / 300,  text: 'Pour gently in circles', note: 'small first pour for sweetness' },
-      { at: 45,  share: 120 / 300, text: 'Pour in circles' },
-      { at: 90,  share: 180 / 300, text: 'Pour in circles' },
-      { at: 135, share: 240 / 300, text: 'Pour in circles' },
-      { at: 180, share: 1,         text: 'Pour in circles' },
-    ],
-  },
-  {
-    // James Hoffmann, "The Ultimate V60 Technique"
-    id: 'v60-hoffmann',
-    name: 'James Hoffmann Ultimate V60',
-    description: '30 g coffee, 500 g water (approx. 1:16.7), 100 °C, medium-fine. Bloom, two main pours, stir and swirl. Target total time approx. 3:30.',
-    brewers: ['V60'],
-    dose: 30,
-    ratio: 16.67,
-    temp: 100,
-    grindHint: 'Recipe suggests: medium-fine',
-    targetTime: 210,
-    steps: [
-      { at: 0,   share: 60 / 500,  text: 'Pour gently', note: 'wet all grounds, then swirl to bloom' },
-      { at: 45,  share: 300 / 500, text: 'Pour steadily in circles', note: 'finish by 1:15' },
-      { at: 75,  share: 1,         text: 'Pour gently in circles', note: 'finish by 1:45' },
-      { at: 105, share: null,      text: 'Stir gently once, then swirl' },
-    ],
-  },
-  {
-    id: 'v60-double-bloom',
-    name: 'Double Bloom',
-    description: '20 g coffee, 300 g water (1:15), 93 °C, medium. Two short blooms, then one steady main pour. Target total time approx. 3:15.',
-    brewers: ['V60'],
-    dose: 20,
-    ratio: 15,
-    temp: 93,
-    grindHint: 'Recipe suggests: medium',
-    targetTime: 195,
-    steps: [
-      { at: 0,   share: 40 / 300, text: 'Pour gently', note: 'first bloom, then swirl' },
-      { at: 40,  share: 80 / 300, text: 'Pour gently', note: 'second bloom, then swirl' },
-      { at: 80,  share: 1,        text: 'Pour in one steady stream' },
-      { at: 120, share: null,     text: 'Swirl gently' },
-    ],
-  },
-];
+let RECIPES = [];
+
+function toSec(t) {
+  const m = String(t || '').trim().match(/^(\d+):(\d{1,2})$/);
+  return m ? Number(m[1]) * 60 + Number(m[2]) : NaN;
+}
+
+function parseRecipe(text, file) {
+  const fm = text.replace(/\r/g, '').match(/^---\s*\n([\s\S]*?)\n---[^\n]*\n?/);
+  if (!fm) throw new Error(`${file}: the block between --- lines is missing`);
+  const meta = {};
+  for (const line of fm[1].split('\n')) {
+    const m = line.match(/^\s*([\w-]+)\s*:\s*(.*)$/);
+    if (m) meta[m[1].toLowerCase()] = m[2].trim();
+  }
+  const num = (k) => {
+    const v = parseFloat(String(meta[k] ?? '').replace(',', '.'));
+    if (isNaN(v)) throw new Error(`${file}: "${k}" is missing or not a number`);
+    return v;
+  };
+  const dose = num('dose'), ratio = num('ratio'), temp = num('temp');
+  const water = meta.water ? num('water') : Math.round(dose * ratio);
+  const body = text.replace(/\r/g, '').slice(fm[0].length);
+  const part = body.split(/^##\s*Steps\s*$/im)[1];
+  if (part == null) throw new Error(`${file}: the "## Steps" section is missing`);
+  const steps = [];
+  for (const line of part.split('\n')) {
+    if (/^#{1,6}\s/.test(line)) break; // nächste Überschrift beendet die Schritte
+    const m = line.match(/^\s*[-*]\s+(.*)$/);
+    if (!m) continue;
+    const [t, g, act, note] = m[1].split('|').map((x) => x.trim());
+    const at = toSec(t);
+    if (isNaN(at) || !act) throw new Error(`${file}: step "${line.trim()}" could not be read`);
+    const grams = parseFloat(String(g || '').replace(',', '.'));
+    steps.push({ at, share: isNaN(grams) ? null : grams / water, text: act, ...(note ? { note } : {}) });
+  }
+  if (!steps.length) throw new Error(`${file}: no steps found`);
+  steps.sort((a, b) => a.at - b.at);
+  const id = meta.id || file.replace(/\.md$/, '');
+  return {
+    id,
+    name: meta.name || id,
+    description: meta.description || '',
+    brewers: (meta.brewers || 'V60').split(',').map((b) => b.trim()).filter(Boolean),
+    dose, ratio, temp,
+    grindHint: meta.grind ? `Recipe suggests: ${meta.grind}` : '',
+    targetTime: toSec(meta.time) || steps[steps.length - 1].at + 60,
+    steps,
+  };
+}
+
+async function fetchText(url) {
+  const res = await fetch(url, { cache: 'no-cache' });
+  if (!res.ok) throw new Error(`${url} could not be loaded (${res.status})`);
+  return res.text();
+}
+
+// Lädt alle in recipes/index.md gelisteten Dateien. Fehlerhafte Dateien werden
+// übersprungen und gemeldet, die übrigen Rezepte bleiben nutzbar.
+async function loadRecipes() {
+  const index = await fetchText('recipes/index.md');
+  const files = index.split('\n').map((l) => l.match(/^\s*[-*]\s+(\S+\.md)\s*$/)).filter(Boolean).map((m) => m[1]);
+  const recipes = [], errors = [];
+  for (const f of files) {
+    try { recipes.push(parseRecipe(await fetchText('recipes/' + f), f)); } catch (e) { errors.push(e.message); }
+  }
+  const seen = new Set();
+  for (const r of recipes) { if (seen.has(r.id)) errors.push(`Recipe id "${r.id}" is used twice`); seen.add(r.id); }
+  return { recipes, errors };
+}
 
 // Anzeige eines Schritts; share: null bedeutet "kein Aufguss" (z. B. nur Swirl).
 // Titel ohne Nummer ("Pour 2" → "Pour"), auch für ältere gespeicherte Brühungen.
@@ -1286,11 +1297,27 @@ function escapeHtml(s) {
 }
 
 // ---------------------------------------------------------------------------
+function showLoadError(lines) {
+  const el = $('load-error');
+  el.textContent = lines.join(' · ');
+  el.hidden = false;
+}
+
+// Erst die Rezepte laden, dann die App starten
 initNav();
-initSetup();
-initCard();
-initHome();
-initTimer();
-initResult();
-renderHome();
-updateNav();
+loadRecipes().then(({ recipes, errors }) => {
+  RECIPES = recipes;
+  if (errors.length) { console.warn(errors); showLoadError(errors); }
+  if (!RECIPES.length) throw new Error('No recipes found');
+  initSetup();
+  initCard();
+  initHome();
+  initTimer();
+  initResult();
+  renderHome();
+  updateNav();
+}).catch((e) => {
+  showLoadError([`Recipes could not be loaded: ${e.message}. Open the app via a web server (e.g. GitHub Pages), not as a local file.`]);
+  renderHome();
+  updateNav();
+});

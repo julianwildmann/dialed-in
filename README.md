@@ -17,7 +17,10 @@ Reines HTML + JavaScript, kein Build, keine Abhängigkeiten. Läuft statisch (z.
 Daten liegen ausschließlich im `localStorage` des Browsers auf dem Gerät. Kein Server, keine Cloud, kein Tracking.
 Hinweis: Browserdaten löschen entfernt auch die Brühungen. Export kommt später.
 
+## Rezepte
+Jedes Rezept ist eine eigene Markdown-Datei in `recipes/`. Wie man ein Rezept anpasst oder neu anlegt, steht in [`recipes/README.md`](recipes/README.md).
+
 ## Lokal starten
-`index.html` im Browser öffnen oder `python3 -m http.server` im Ordner ausführen.
+`python3 -m http.server` im Ordner ausführen und `http://localhost:8000` öffnen. Direkt als Datei geöffnet kann der Browser die Rezeptdateien nicht laden.
 
 Die Oberfläche ist auf Englisch.
