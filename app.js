@@ -1394,7 +1394,8 @@ initNav();
 loadRecipes().then(({ recipes, errors }) => {
   RECIPES = recipes;
   if (errors.length) { console.warn(errors); showLoadError(errors); }
-  if (!RECIPES.length) throw new Error('No recipes found');
+  // Gründe der einzelnen Dateien mit anzeigen, sonst sieht man nur "No recipes found"
+  if (!RECIPES.length) throw new Error('No recipes found' + (errors.length ? ` (${errors[0]}${errors.length > 1 ? ` and ${errors.length - 1} more` : ''})` : ''));
   initSetup();
   initCard();
   initHome();
