@@ -26,7 +26,8 @@ function parseRecipe(text, file) {
     if (isNaN(v)) throw new Error(`${file}: "${k}" is missing or not a number`);
     return v;
   };
-  const dose = num('dose'), ratio = num('ratio'), temp = num('temp');
+  // Ohne Temperatur im Rezept: 94 °C
+  const dose = num('dose'), ratio = num('ratio'), temp = meta.temp ? num('temp') : 94;
   const water = meta.water ? num('water') : Math.round(dose * ratio);
   const body = text.replace(/\r/g, '').slice(fm[0].length);
   const part = body.split(/^##\s*Steps\s*$/im)[1];
@@ -654,12 +655,16 @@ function setPicker(field, value) {
   inp.value = value || '';
 }
 
+const NEW_BREW_DEFAULTS = { grind: 1 };
+
 function startNew() {
   refineParent = null;
   fillRecipeOptions();
   $('grind').value = '';
   setGrindUnit('clicks');
   applyRecipe();
+  // Temperatur kommt aus dem Rezept; Mahlgrad startet bei 1 Klick
+  $('grind').value = NEW_BREW_DEFAULTS.grind;
   refreshPickers();
   $('bean').value = '';
   $('bean').readOnly = false;
