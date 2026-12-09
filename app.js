@@ -816,7 +816,7 @@ function openBean(bean) {
   const brews = beanBrews(bean);
   const last = brews[brews.length - 1];
   $('bean-summary').textContent = `${brews.length} ${brews.length === 1 ? 'brew' : 'brews'}` + (last ? ` · last on ${fmtDay(last.createdAt)}` : '') +
-    (last && last.result && last.result.overall != null ? ` · overall ${last.result.overall}/10` : '');
+    (last && last.result && last.result.overall != null ? ` · overall ${fmtOverall(last.result)}` : '');
   // Protokoll startet zugeklappt
   $('bean-log').hidden = true;
   $('btn-log-toggle').textContent = 'Show brew diary';
@@ -1152,7 +1152,17 @@ function initTimer() {
 // ---------------------------------------------------------------------------
 // Bewertungen per Slider. Startwert: Mitte der Skala bzw. beim Refine das
 // Ergebnis der letzten Brühung.
-const SCALES = { overall: 10, acidity: 5, sweetness: 5, bitterness: 5, body: 5 };
+const SCALES = { overall: 5, acidity: 5, sweetness: 5, bitterness: 5, body: 5 };
+// Overall lief früher von 1–10. Neue Einträge speichern overallMax: 5; ältere ohne
+// das Feld bleiben unverändert und werden weiter als "x/10" angezeigt.
+const overallMax = (r) => (r && r.overallMax) || 10;
+const fmtOverall = (r) => (r && r.overall != null ? `${r.overall}/${overallMax(r)}` : '–');
+// Wert der letzten Brühung auf der heutigen Skala (1–5, 0,25er-Schritte)
+function lastScaleValue(last, name) {
+  if (!last || last[name] == null) return null;
+  if (name !== 'overall' || overallMax(last) === 5) return last[name];
+  return Math.min(5, Math.max(1, Math.round(last.overall / 2 * 4) / 4));
+}
 
 function setScale(name, value) {
   $('r-' + name).value = value;
@@ -1172,7 +1182,8 @@ function prepareResult(sec) {
   $('note').hidden = true;
   const last = refineParent && refineParent.result;
   for (const [name, max] of Object.entries(SCALES)) {
-    const v = last && last[name] != null ? last[name] : Math.ceil(max / 2);
+    const prev = lastScaleValue(last, name);
+    const v = prev != null ? prev : Math.ceil(max / 2);
     setScale(name, v);
     markScale(name);
   }
@@ -1182,7 +1193,8 @@ function prepareResult(sec) {
 // Beim Refine: Bewertung, die vom letzten Ergebnis abweicht, farbig markieren
 function markScale(name) {
   const last = refineParent && refineParent.result;
-  const changed = !!last && last[name] != null && Number($('r-' + name).value) !== last[name];
+  const prev = lastScaleValue(last, name);
+  const changed = prev != null && Number($('r-' + name).value) !== prev;
   $('r-' + name).closest('.srow').classList.toggle('changed', changed);
 }
 
@@ -1214,6 +1226,7 @@ function initResult() {
       bitterness: scaleValue('bitterness'),
       body: scaleValue('body'),
       overall: scaleValue('overall'),
+      overallMax: 5,
       note: $('note').value.trim(),
     };
     const brews = loadBrews();
@@ -1263,7 +1276,7 @@ function detailLines(b) {
     setup: setupLines(s),
     result: [
       `Total brew time: ${r.drawdown != null ? fmtTime(r.drawdown) : '–'}`,
-      `Overall: ${v(r.overall)}/10`,
+      `Overall: ${fmtOverall(r)}`,
       `Acidity: ${v(r.acidity)}/5`,
       `Sweetness: ${v(r.sweetness)}/5`,
       `Bitterness: ${v(r.bitterness)}/5`,
