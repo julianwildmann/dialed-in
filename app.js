@@ -53,6 +53,8 @@ function parseRecipe(text, file) {
     dose, ratio, temp,
     grindHint: meta.grind ? `Recipe suggests: ${meta.grind}` : '',
     targetTime: toSec(meta.time) || steps[steps.length - 1].at + 60,
+    // Zusatzzeile am letzten Schritt; "none" = keine (z. B. Espresso)
+    finish: meta.finish ? (meta.finish.toLowerCase() === 'none' ? '' : meta.finish) : 'Let drain',
     steps,
   };
 }
@@ -91,18 +93,19 @@ function stepMain(st) {
 // Text eines Schritts für Großanzeige und Liste, aus EINER Quelle, damit oben und
 // unten immer dasselbe steht. Der letzte Schritt bekommt "Let drain (~3:30)" in
 // einer eigenen Zeile, z. B. "Stir gently once, then swirl." / "Let drain (~3:30)".
-function stepView(st, i, n, targetTime) {
+// Den Text ("Let drain") kann ein Rezept mit finish ändern; ältere Brühungen haben kein finish.
+function stepView(st, i, n, targetTime, finish = 'Let drain') {
   const last = i === n - 1;
   return {
     main: stepMain(st) + (last ? '.' : ''),
     note: st.note || '',
-    drain: last ? `Let drain (~${fmtTime(targetTime)})` : '',
+    drain: last && finish ? `${finish} (~${fmtTime(targetTime)})` : '',
   };
 }
 
 // Für Export/Protokoll als eine Zeile
-function stepLabel(st, isLast, targetTime) {
-  const v = stepView(st, isLast ? 0 : -1, 1, targetTime);
+function stepLabel(st, isLast, targetTime, finish) {
+  const v = stepView(st, isLast ? 0 : -1, 1, targetTime, finish);
   return [v.main, v.note, v.drain].filter(Boolean).join(' ');
 }
 
@@ -371,6 +374,7 @@ function initSetup() {
       },
       steps: r.steps.map((s) => ({ at: s.at, target: s.share == null ? null : Math.round(water * s.share), text: s.text, note: s.note || '' })),
       targetTime: r.targetTime,
+      finish: r.finish,
       result: null,
     };
     if (refineParent) {
@@ -953,7 +957,7 @@ function renderSteps(cur) {
   box.innerHTML = '';
   const n = brew.steps.length;
   brew.steps.forEach((st, i) => {
-    const v = stepView(st, i, n, brew.targetTime);
+    const v = stepView(st, i, n, brew.targetTime, brew.finish);
     const d = document.createElement('div');
     d.className = 'step' + (i === cur ? ' current' : i < cur ? ' done' : '');
     d.innerHTML = `<span class="st-time">${fmtTime(st.at)}</span><span>${escapeHtml(v.main)}` +
@@ -999,7 +1003,7 @@ function tick() {
 function showNow(sec, cur) {
   const steps = brew.steps, n = steps.length;
   const st = steps[cur];
-  const v = stepView(st, cur, n, brew.targetTime);
+  const v = stepView(st, cur, n, brew.targetTime, brew.finish);
   $('now-text').textContent = v.main;
   $('now-note').textContent = [v.note, v.drain].filter(Boolean).join(' · ');
   // Ladebalken: Zeit bis zum nächsten Schritt, beim letzten bis zur Zielzeit

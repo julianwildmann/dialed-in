@@ -9,7 +9,7 @@ Jedes Rezept ist eine eigene Datei. Pro Brühmethode gibt es einen Unterordner:
 | `aeropress/` | Aeropress | `Aeropress` |
 | `espresso/` | Espresso (Siebträger) | `Espresso` |
 
-Die App lädt beim Start alle Dateien, die in `index.md` stehen. Brewer ohne Rezept sind in der App wählbar, zeigen aber „No recipe yet“.
+Die App lädt beim Start alle Dateien, die in `index.md` stehen. Ein Brewer ohne Rezept ist in der App wählbar, zeigt aber „No recipe yet“.
 
 ## Neues Rezept anlegen
 1. `_template.md` in den Ordner der Brühmethode kopieren und umbenennen, z. B. `v60/april.md`.
@@ -30,6 +30,7 @@ Die App lädt beim Start alle Dateien, die in `index.md` stehen. Brewer ohne Rez
 | `grind` | Mahlgrad-Empfehlung als Text, z. B. `medium-fine` |
 | `time` | Ziel-Gesamtzeit, z. B. `3:30` |
 | `description` | Ein Satz zum Rezept |
+| `finish` | Optional. Zusatzzeile am letzten Schritt, Standard `Let drain`. Z. B. `Done` (Aeropress) oder `none` für keine Zeile (Espresso). |
 
 ## Schritte
 Jede Zeile beginnt mit `- ` und hat bis zu vier Teile, getrennt durch `|`:
@@ -43,6 +44,7 @@ Jede Zeile beginnt mit `- ` und hat bis zu vier Teile, getrennt durch `|`:
 - **Zeit:** wann der Schritt beginnt (`m:ss`).
 - **Zielmenge:** Gesamtgewicht auf der Waage am Ende des Schritts. `–` heißt: kein Aufguss (z. B. nur Swirl).
 - Die Gramm beziehen sich auf `water`. Ändert man im Setup Kaffeemenge oder Ratio, skalieren die Schritte automatisch mit.
-- Der letzte Schritt bekommt in der App automatisch „Let drain (~Zeit)“.
+- Der letzte Schritt bekommt in der App automatisch „Let drain (~Zeit)“, außer `finish` sagt etwas anderes.
+- Beim Espresso meint `water` das Gewicht des Shots in der Tasse.
 
 Freier Text außerhalb von `## Steps` wird ignoriert und kann für eigene Notizen genutzt werden.
