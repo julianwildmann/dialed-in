@@ -517,7 +517,43 @@ function closeSheet() {
   markChanges();
 }
 
+// Sheet nach unten ziehen schließt es (wie in nativen Apps). Gezogen wird am Griff bzw.
+// an der Kopfzeile, damit Listen, Slider und Felder im Sheet normal bedienbar bleiben.
+function initSheetDrag() {
+  const panel = document.querySelector('#sheet .sheet-panel');
+  let drag = null;
+  panel.addEventListener('touchstart', (e) => {
+    if (e.touches.length !== 1) return;
+    const y = e.touches[0].clientY, top = panel.getBoundingClientRect().top;
+    if (y - top > 64 || e.target.closest('input, button, textarea, select')) return; // nur Kopfbereich
+    drag = { y0: y, t0: Date.now(), dy: 0 };
+    panel.style.transition = 'none';
+  }, { passive: true });
+  panel.addEventListener('touchmove', (e) => {
+    if (!drag) return;
+    drag.dy = Math.max(0, e.touches[0].clientY - drag.y0);
+    panel.style.transform = `translateY(${drag.dy}px)`;
+    e.preventDefault();
+  }, { passive: false });
+  const end = () => {
+    if (!drag) return;
+    const { dy, t0 } = drag;
+    drag = null;
+    const fast = dy > 30 && dy / Math.max(1, Date.now() - t0) > 0.5;
+    panel.style.transition = 'transform .2s ease-out';
+    if (dy > panel.offsetHeight * 0.25 || dy > 120 || fast) {
+      panel.style.transform = 'translateY(100%)';
+      setTimeout(() => { closeSheet(); panel.style.transition = ''; panel.style.transform = ''; }, 200);
+    } else {
+      panel.style.transform = '';
+    }
+  };
+  panel.addEventListener('touchend', end);
+  panel.addEventListener('touchcancel', end);
+}
+
 function initCard() {
+  initSheetDrag();
   for (const id of ['card-top', 'card']) $(id).addEventListener('click', (e) => { const b = e.target.closest('[data-chip]'); if (b) openSheet(b.dataset.chip); });
   // Enter in einem Feld des Sheets schließt es ebenfalls
   $('sheet-body').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); closeSheet(); } });
