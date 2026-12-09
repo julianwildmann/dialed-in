@@ -187,7 +187,21 @@ function updateNav() {
   document.body.classList.toggle('has-bottom-action', ['setup', 'timer', 'result'].includes(currentView));
 }
 
+// Während getippt wird, den fixierten Hauptknopf ausblenden: iOS verschiebt fixierte
+// Elemente beim Öffnen der Tastatur, das wirkt wie Flackern.
+function initTypingState() {
+  // Nur das Notizfeld: dort öffnet sich die Tastatur mitten auf der Seite. Beim Bohnennamen
+  // bleibt der Knopf sichtbar, damit man direkt weiter kann.
+  const isText = (el) => el && el.tagName === 'TEXTAREA';
+  document.addEventListener('focusin', (e) => { if (isText(e.target)) document.body.classList.add('typing'); });
+  document.addEventListener('focusout', () => {
+    // Kurz warten: beim Wechsel zwischen zwei Feldern bleibt der Zustand bestehen
+    setTimeout(() => { if (!isText(document.activeElement)) document.body.classList.remove('typing'); }, 50);
+  });
+}
+
 function initNav() {
+  initTypingState();
   $('nav-up').addEventListener('click', () => { const n = navFor(currentView).up; if (n) n.go(); });
   $('nav-down').addEventListener('click', () => { const n = navFor(currentView).down; if (n) n.go(); });
   // Wischen: nur am oberen/unteren Rand der Seite, nicht in Reglern, Listen oder Overlays
@@ -1207,7 +1221,11 @@ function initResult() {
   $('btn-add-note').addEventListener('click', () => {
     const open = $('note').hidden || $('note').value.trim() !== '';
     $('note').hidden = !open;
-    if (open) $('note').focus();
+    // Ohne Sprung fokussieren; das Feld erst nach dem Einblenden der Tastatur ruhig ins Bild holen
+    if (open) {
+      $('note').focus({ preventScroll: true });
+      setTimeout(() => $('note').scrollIntoView({ block: 'center', behavior: 'smooth' }), 350);
+    }
   });
   initScales();
   // Brühzeit beim Verlassen des Felds auf m:ss bringen

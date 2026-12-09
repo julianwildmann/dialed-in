@@ -224,6 +224,7 @@
     /* Hauptknopf in Setup, Timer und Result immer auf derselben Höhe am unteren Rand */
     .bottom-action { position: fixed; left: 0; right: 0; bottom: 0; padding: 8px 16px calc(34px + env(safe-area-inset-bottom)); background: var(--bg); max-width: 520px; margin: 0 auto; box-sizing: border-box; z-index: 4; display: flex; justify-content: center; }
     .bottom-action button { margin: 0; width: 78%; min-height: 46px; font-size: var(--fs-m); border-radius: 10px; }
+    body.typing .bottom-action { visibility: hidden; }
     #view-setup, #view-timer, #view-result { padding-bottom: 104px; box-sizing: border-box; }
     #cancel-confirm { margin-bottom: 12px; }
     #cancel-confirm p { font-weight: 700; margin-bottom: 4px; }
