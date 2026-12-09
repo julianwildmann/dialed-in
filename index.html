@@ -103,7 +103,10 @@
     .tile-name.xs { font-size: var(--fs-xs); line-height: 1.05; }
     .tile-label { position: absolute; left: 0; right: 0; bottom: 8px; font-size: var(--fs-xs); font-weight: 400; letter-spacing: .04em; color: var(--muted); }
     .tile.primary .tile-label { color: rgba(255,255,255,.75); }
-    .tile-plus { font-size: 44px; font-weight: 300; line-height: 1; }
+    /* "New Bean": normale App-Schrift, ohne Sperrung (wirkte sonst wie Monospace) */
+    #btn-home-new .tile-label { font-family: system-ui, -apple-system, sans-serif; font-size: 13px; font-weight: 500; letter-spacing: -0.01em; }
+    /* New Bean: Beutel-Icon etwas über der Mitte, damit unten Platz fürs Label bleibt */
+    .tile-bag { display: block; width: 56%; height: auto; margin: -14% auto 0; color: #fff; overflow: visible; }
     .tile.primary { font-weight: 800; }
     .small-btn { position: fixed; left: 50%; bottom: calc(12px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: auto; margin: 0; border: 0; font-size: var(--fs-s); text-decoration: underline; color: var(--muted); white-space: nowrap; }
     #import-msg { margin-top: var(--gap); text-align: center; }
@@ -330,7 +333,30 @@
       <p class="ht-name">Dialed in</p><p class="ht-sub">Tasty coffee every day</p></div>
     <!-- Kacheln im Grid, alle gleich groß: zuerst neue Bohne, dann die Bohnen (zuletzt genutzte zuerst) -->
     <div id="bean-grid" class="tiles">
-      <button id="btn-home-new" class="tile primary" type="button" aria-label="New bean"><span class="tile-plus">+</span></button>
+      <button id="btn-home-new" class="tile primary" type="button" aria-label="New bean">
+        <!-- Handgezeichneter 250-g-Kaffeebeutel (nur Konturen, weiß) -->
+        <svg class="tile-bag" viewBox="0 0 60 70" aria-hidden="true">
+          <defs>
+            <filter id="ink-bag" x="-10%" y="-10%" width="120%" height="120%">
+              <feTurbulence type="fractalNoise" baseFrequency="0.06" numOctaves="2" seed="3"/>
+              <feDisplacementMap in="SourceGraphic" scale="1.1"/>
+            </filter>
+          </defs>
+          <g filter="url(#ink-bag)" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 8 Q26 7.2 38 8.5 L46.5 6.5 L46.5 13 Q45 16 46 20 Q48.5 40 47.5 59 Q43 62 39 63.5 Q25 64 10.5 61.5 Q9.5 40 12.5 20 Q13.5 16 14 13 Z" stroke-width="2"/>
+            <path d="M14 13 Q26 12.3 38 13.6 L46.5 13" stroke-width="1.4"/>
+            <path d="M18 8.2 V12.8 M22 7.9 V12.6 M26 7.7 V12.4 M30 7.8 V12.6 M34 8.1 V13" stroke-width=".8"/>
+            <path d="M8.5 15.8 Q16 15.4 22 15.6" stroke-width="2"/>
+            <path d="M38 13.6 Q37.4 16 38 20 Q40 40 39 63.5" stroke-width="1.5"/>
+            <path d="M38 20 L42 24 L46 20 M42 24 Q43.5 42 43 61.5" stroke-width=".9"/>
+            <circle cx="31" cy="23.5" r="1.9" stroke-width="1.2"/>
+            <path d="M16.5 32 Q24.5 31.6 33 32.6 L33 50 Q24.5 50.4 16.3 49.3 Z" stroke-width="1.3"/>
+            <path d="M24.7 35.6 C20.7 36.4 20.7 45.6 24.7 46.4 C28.7 45.6 28.7 36.4 24.7 35.6 Z" stroke-width="1.3"/>
+            <path d="M25.2 36.6 Q22.9 41 25.1 45.6" stroke-width=".9"/>
+          </g>
+        </svg>
+        <span class="tile-label">New Bean</span>
+      </button>
     </div>
     <!-- Hinweis, falls eine Rezeptdatei nicht gelesen werden konnte -->
     <p id="load-error" class="err load-error" hidden></p>
