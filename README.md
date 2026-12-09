@@ -14,7 +14,7 @@ Die Schritte liegen untereinander. Vorwärts geht es über den Hauptknopf unten,
    - Über das Mülleimer-Icon löschst du eine Bohne (mit Rückfrage).
 2. **Setup:** Unter dem Bohnennamen stehen die Werte als Karte, ein Antippen öffnet ein Bottom Sheet.
    - Brewer, Rezept und Paper wählst du über Kacheln. Paper merkt sich früher genutzte Werte.
-   - Dose, Ratio (mit Wassermenge), Grind size und Temperature stellst du mit runden +/−-Steppern ein.
+   - Dose, Ratio (mit Wassermenge), Grind size und Temperature stellst du mit runden +/−-Steppern ein. Eine neue Brühung startet mit 94 °C und 1 Klick.
    - Grind size wahlweise in **Clicks** (1–100) oder als **Number** (0–30 in 0,1er-Schritten). Die Einheit wird mit jeder Brühung gespeichert.
    - Das Rezept füllt die Werte vor und zeigt eine Mahlgrad-Empfehlung.
    - Beim Wiederholen ist jeder geänderte Wert markiert, und unter der Karte steht jede Änderung in einer eigenen Zeile. Bei mehr als einer Änderung kommt der Hinweis „Change only one variable per brew.“

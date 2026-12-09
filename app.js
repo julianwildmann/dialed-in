@@ -654,12 +654,17 @@ function setPicker(field, value) {
   inp.value = value || '';
 }
 
+const NEW_BREW_DEFAULTS = { temp: 94, grind: 1 };
+
 function startNew() {
   refineParent = null;
   fillRecipeOptions();
   $('grind').value = '';
   setGrindUnit('clicks');
   applyRecipe();
+  // Startwerte für neue Brühungen (Wunsch Jules): 94 °C und 1 Klick
+  $('temp').value = NEW_BREW_DEFAULTS.temp;
+  $('grind').value = NEW_BREW_DEFAULTS.grind;
   refreshPickers();
   $('bean').value = '';
   $('bean').readOnly = false;
