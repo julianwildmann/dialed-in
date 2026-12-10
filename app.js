@@ -26,7 +26,7 @@ function parseRecipe(text, file) {
     if (isNaN(v)) throw new Error(`${file}: "${k}" is missing or not a number`);
     return v;
   };
-  // Ohne Temperatur im Rezept: 94 °C
+  // Ohne Temperatur im Rezept: 94 °C (nur Info; im Setup starten neue Brühungen bei 93 °C)
   const dose = num('dose'), ratio = num('ratio'), temp = meta.temp ? num('temp') : 94;
   const water = meta.water ? num('water') : Math.round(dose * ratio);
   const body = text.replace(/\r/g, '').slice(fm[0].length);
@@ -340,7 +340,7 @@ function applyRecipe() {
   if (!r) { $('grind-hint').textContent = ''; updateFilterVisibility(); updateWater(); return; }
   $('dose').value = r.dose;
   $('ratio').value = r.ratio;
-  $('temp').value = r.temp;
+  // Temperatur kommt nicht aus dem Rezept: neue Brühungen starten bei 93 °C, sonst bleibt der gesetzte Wert
   $('grind-hint').textContent = '· ' + r.grindHint.replace('Recipe suggests: ', '');
   updateFilterVisibility();
   updateWater();
@@ -819,7 +819,7 @@ function setPicker(field, value) {
   inp.value = value || '';
 }
 
-const NEW_BREW_DEFAULTS = { grind: 1 };
+const NEW_BREW_DEFAULTS = { grind: 1, temp: 93 };
 
 function startNew() {
   refineParent = null;
@@ -827,8 +827,9 @@ function startNew() {
   $('grind').value = '';
   setGrindUnit('clicks');
   applyRecipe();
-  // Temperatur kommt aus dem Rezept; Mahlgrad startet bei 1 Klick
+  // Neue Brühung: 93 °C für alle Brühmethoden und Rezepte, Mahlgrad startet bei 1 Klick
   $('grind').value = NEW_BREW_DEFAULTS.grind;
+  $('temp').value = NEW_BREW_DEFAULTS.temp;
   refreshPickers();
   $('bean').value = '';
   $('bean').readOnly = false;

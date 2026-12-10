@@ -26,7 +26,7 @@ Die App lädt beim Start alle Dateien, die in `index.md` stehen. Ein Brewer ohne
 | `dose` | Kaffee in g |
 | `ratio` | Verhältnis, z. B. `15` für 1:15 |
 | `water` | Wasser in g, auf das sich die Gramm in den Schritten beziehen |
-| `temp` | Wassertemperatur in °C |
+| `temp` | Wassertemperatur des Rezepts in °C (nur zur Info; im Setup starten neue Brühungen immer bei 93 °C) |
 | `grind` | Mahlgrad-Empfehlung als Text, z. B. `medium-fine` |
 | `time` | Ziel-Gesamtzeit, z. B. `3:30` |
 | `description` | Ein Satz zum Rezept |
