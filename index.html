@@ -250,18 +250,22 @@
     /* Timer */
     /* Timer: Uhr + Anweisung in den oberen 2/3, Schritte im unteren Drittel */
     #view-timer:not([hidden]) { display: flex; flex-direction: column; min-height: calc(100dvh - 52px); }
-    .timer-top { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+    /* Oberer Teil sitzt unten auf der Schrittliste: Hinweis → Balken → "Steps" mit gleichem Abstand */
+    #view-timer { --timer-gap: 24px; }
+    .timer-top { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; }
+    /* Platz für das längste Rezept (5 Schritte + Ablaufzeile), damit "Steps" immer gleich hoch steht */
+    .timer-steps { flex: none; min-height: 248px; }
     #now-box.pulse #now-text { animation: pulse .7s ease-out; }
     @keyframes pulse { 0% { transform: scale(1); } 35% { transform: scale(1.06); } 100% { transform: scale(1); } }
     .big { margin: 0; font-size: var(--fs-display); font-weight: 800; letter-spacing: -0.03em; line-height: 1; text-align: center; font-variant-numeric: tabular-nums; }
     #now-box { text-align: center; margin: 20px 0 0; }
     #now-text { min-height: 2.5em; display: flex; align-items: center; justify-content: center; line-height: 1.2; font-size: var(--fs-xl); font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
     #now-note { font-size: var(--fs-m); min-height: 1.35em; color: var(--muted); }
-    #now-bar { height: 4px; border-radius: 2px; background: rgba(0,0,0,.15); overflow: hidden; margin: 14px 0 6px; }
+    #now-bar { height: 4px; border-radius: 2px; background: rgba(0,0,0,.15); overflow: hidden; margin: var(--timer-gap) 0 0; }
     #now-fill { height: 100%; width: 0; background: var(--ink); transition: width .25s linear; }
     #now-next { font-size: var(--fs-s); color: var(--muted); font-variant-numeric: tabular-nums; }
     /* Schritte ohne Kasten; der aktuelle ist fett mit schwarzem Punkt links */
-    .steps-title { font-family: var(--mono); font-size: var(--fs-s); font-weight: 500; text-transform: uppercase; letter-spacing: .02em; margin: 16px 0 4px; }
+    .steps-title { font-family: var(--mono); font-size: var(--fs-s); font-weight: 500; text-transform: uppercase; letter-spacing: .02em; margin: var(--timer-gap) 0 4px; }
     #steps { flex: none; }
     /* Schrittliste: Zeit in fester Spalte (rechtsbündig, gleiche Ziffernbreite), daneben die Handlung */
     .step { position: relative; display: grid; grid-template-columns: max-content 1fr; column-gap: 18px; padding: 6px 0 6px 16px; font-size: var(--fs-m); }
@@ -571,8 +575,11 @@
       <div id="now-bar"><div id="now-fill"></div></div>
     </div>
     </div>
-    <p class="steps-title">Steps</p>
-    <div id="steps"></div>
+    <!-- Schrittliste mit fester Höhe: "Steps" steht bei jedem Rezept an derselben Stelle -->
+    <div class="timer-steps">
+      <p class="steps-title">Steps</p>
+      <div id="steps"></div>
+    </div>
     <!-- Start/Stopp unten im Daumenbereich -->
     <div class="thumb bottom-action">
       <button id="btn-start" class="btn-primary" type="button">Start</button>
