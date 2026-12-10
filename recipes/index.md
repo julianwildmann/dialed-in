@@ -10,4 +10,3 @@ Add a line for every new recipe file, with its subfolder.
 - aeropress/hoffmann.md
 - aeropress/wendelboe.md
 - espresso/classic.md
-- espresso/turbo.md

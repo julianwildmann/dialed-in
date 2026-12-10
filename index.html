@@ -116,12 +116,13 @@
       .drip .d1 { opacity: 1; }
     }
     .ht-sub { font-family: var(--mono); font-size: var(--fs-m); font-weight: 400; margin-top: 14px; }
-    /* Kleine Kacheln, bis zu 3 pro Reihe; "New bean" liegt etwa auf halber Höhe */
-    /* Kacheln: "New Bean" zuerst, die Bohnen direkt rechts daneben (zuletzt genutzte zuerst),
-       max. 3 pro Reihe, jede Reihe horizontal zentriert; Kacheln 10 % kleiner als volle Drittel */
-    /* Bis 3 Kacheln zentriert (so viele Spalten wie Kacheln), ab 4 volles 3er-Grid von links */
+    /* Kacheln: 10 % kleiner als volle Drittel. Reihe 1: nur "New Bean", zentriert (etwa auf halber Höhe).
+       Darunter die Bohnen (zuletzt genutzte zuerst): bis 3 Bohnen zentriert (so viele Spalten wie
+       Bohnen), ab 4 volles 3er-Grid, das von links aufgefüllt wird. */
     .tiles { display: grid; grid-template-columns: repeat(var(--cols, 3), calc((100% - 2 * var(--gap)) / 3)); justify-content: center; gap: var(--gap); width: 90%; margin: 0 auto; }
     .tiles .tile { width: 100%; }
+    .tiles-new { --cols: 1; }
+    .bean-tiles { margin-top: var(--gap); }
     /* Kacheln als Knöpfe erkennbar: ganz weicher Schatten; keine Silbentrennung; feines Label unten innen */
     .tile { position: relative; margin: 0; aspect-ratio: 1; font-size: var(--fs-m); font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; border-radius: 12px; padding: 8px; border-color: rgba(0,0,0,.12); box-shadow: 0 2px 10px rgba(0,0,0,.08); hyphens: manual; overflow-wrap: normal; word-break: normal; overflow: hidden; }
     .tile-name { display: block; max-width: 100%; }
@@ -377,8 +378,8 @@
         </g>
       </svg>
       <p class="h1">Dialed in</p><p class="ht-sub">Tasty coffee every day</p></div>
-    <!-- Kacheln im Grid, alle gleich groß: zuerst neue Bohne, dann die Bohnen (zuletzt genutzte zuerst) -->
-    <div id="bean-grid" class="tiles">
+    <!-- Kacheln, alle gleich groß: oben allein "New Bean", darunter die Bohnen (zuletzt genutzte zuerst) -->
+    <div class="tiles tiles-new">
       <button id="btn-home-new" class="tile tile-new" type="button" aria-label="New bean">
         <!-- Handgezeichneter 250-g-Kaffeebeutel (nur Konturen, weiß) -->
         <svg class="tile-bag" viewBox="0 0 60 70" aria-hidden="true">
@@ -404,6 +405,7 @@
         <span class="caption tile-label">New Bean</span>
       </button>
     </div>
+    <div id="bean-grid" class="tiles bean-tiles" hidden></div>
     <!-- Hinweis, falls eine Rezeptdatei nicht gelesen werden konnte -->
     <p id="load-error" class="caption err load-error" hidden></p>
     <!-- Import vorerst auskommentiert (Wunsch Jules). Zum Reaktivieren die Kommentare entfernen.
