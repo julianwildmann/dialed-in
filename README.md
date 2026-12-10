@@ -9,7 +9,7 @@ Die Schritte liegen untereinander. Vorwärts geht es über den Hauptknopf unten,
 
 0. **Start („Dialed in“):** Oben läuft eine kleine Animation, ein handgezeichneter V60, aus dem Kaffee tropft. Darunter liegen die Kacheln: „New Bean“ für eine neue Bohne, daneben die bisherigen Bohnen in Korall mit weißer Schrift, zuletzt genutzte zuerst. Alle Kacheln erscheinen gleichzeitig und ohne Verzögerung, weil sie direkt aus dem lokalen Speicher kommen; die Rezepte laden parallel im Hintergrund. Bis zu 3 Kacheln stehen zentriert, ab 4 bilden sie ein 3er-Grid. Protokolle gehören immer zu einer Bohne.
 1. **Setup:** Ein Tippen auf eine bestehende Bohne öffnet direkt das Setup, vorbefüllt mit der letzten Brühung dieser Bohne. Unter dem Bohnennamen stehen die Werte als Karte, ein Antippen öffnet ein Bottom Sheet.
-   - Brewer wählst du über 4 Kacheln in einer Reihe, jede mit einer handgezeichneten Illustration (V60, V60 auf dem Switch, Aeropress, Siebträgermaschine) und dem Namen klein am unteren Rand. Rezept und Paper wählst du ebenfalls über Kacheln. Paper merkt sich früher genutzte Werte.
+   - Brewer wählst du über 4 Kacheln in einer Reihe, jede mit einer handgezeichneten Illustration (V60, V60 auf dem Switch, AeroPress, Siebträgermaschine) und dem Namen klein am unteren Rand. Rezept und Paper wählst du ebenfalls über Kacheln. Paper merkt sich früher genutzte Werte.
    - Dose, Ratio (mit Wassermenge), Grind size und Temperature stellst du mit runden +/−-Steppern ein. Neben der großen Zahl steht die Einheit (g, °C); Ratio erscheint als „1:X“, und der Stepper ändert nur die Zahl hinter dem Doppelpunkt. Eine neue Brühung startet mit der Temperatur des Rezepts und Grind size 1 Klick.
    - Grind size wahlweise in **Clicks** (1–100) oder als **Number** (0–30 in 0,1er-Schritten). Die Einheit wird mit jeder Brühung gespeichert.
    - Das Rezept füllt die Werte vor und zeigt eine Mahlgrad-Empfehlung.
@@ -25,7 +25,7 @@ Die Schritte liegen untereinander. Vorwärts geht es über den Hauptknopf unten,
 ## Rezepte
 Jedes Rezept ist eine eigene Markdown-Datei in `recipes/`. Die App lädt beim Start alle Dateien, die in `recipes/index.md` stehen. Aktuell gibt es für den V60:
 - Tetsu Kasuya 4:6
-- James Hoffmann Ultimate V60
+- James Hoffmann (Ultimate V60)
 - Double Bloom
 
 Wie man ein Rezept anpasst oder neu anlegt (Vorlage: `recipes/_template.md`), steht in [`recipes/README.md`](recipes/README.md). Eine fehlerhafte Rezeptdatei wird übersprungen, und die Startseite nennt Datei und Grund.

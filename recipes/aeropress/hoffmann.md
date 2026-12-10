@@ -1,6 +1,6 @@
 ---
 id: aeropress-hoffmann
-name: James Hoffmann Ultimate AeroPress
+name: James Hoffmann
 brewers: Aeropress
 dose: 11
 ratio: 18.18

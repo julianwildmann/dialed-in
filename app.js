@@ -259,6 +259,12 @@ function updateWater() {
 
 // Brühgeräte ohne Filterpapier: dort wird kein Papier abgefragt oder gespeichert
 const NO_PAPER = ['Aeropress', 'Espresso'];
+// Gespeichert wird weiter "Aeropress" (ältere Brühungen, Rezeptdateien); angezeigt wird "AeroPress"
+const brewerName = (m) => (m === 'Aeropress' ? 'AeroPress' : m);
+// Rezeptname immer aktuell aus der Rezeptdatei (Namen können sich ändern), sonst der gespeicherte
+const recipeLabel = (s) => { const r = RECIPES.find((x) => x.id === s.recipeId); return r ? r.name : s.recipeName; };
+// Titel einer Brühung im Tagebuch: Bohne · Rezept
+const brewTitle = (b) => `${(b.setup.bean || '').trim() || 'Bean'} · ${recipeLabel(b.setup)}`;
 const usesPaper = (method) => !NO_PAPER.includes(method);
 
 function updateFilterVisibility() {
@@ -481,7 +487,7 @@ function renderCard() {
     const cls = ['chip', $(c.id).classList.contains('changed') ? 'changed' : ''].join(' ');
     const err = !setupErrors.has(c.id) ? '' : c.id === 'recipe' ? '<p class="err">No recipe for this brewer yet.</p>'
       : `<p class="err">Please set ${escapeHtml(c.label.toLowerCase())}.</p>`;
-    return `<div class="chip-wrap ${c.cls || ''}"><button type="button" class="${cls}" data-chip="${c.id}"><span class="cl">${escapeHtml(c.id === 'ratio' ? `Ratio · ${waterAmount() ?? '–'} g water` : c.id === 'grind' ? `Grind size · ${GRIND_UNITS[grindUnit()].label}` : c.label)}</span><span class="cv">${escapeHtml(v || (c.small ? '+' : c.kind === 'number' ? 'set' : '–'))}</span></button>${err}</div>`;
+    return `<div class="chip-wrap ${c.cls || ''}"><button type="button" class="${cls}" data-chip="${c.id}"><span class="cl">${escapeHtml(c.id === 'ratio' ? `Ratio · ${waterAmount() ?? '–'} g water` : c.id === 'grind' ? (grindUnit() === 'clicks' ? 'Grind size · Clicks' : 'Grind size') : c.label)}</span><span class="cv">${escapeHtml(v || (c.small ? '+' : c.kind === 'number' ? 'set' : '–'))}</span></button>${err}</div>`;
   };
   // Nur neu aufbauen, wenn sich etwas geändert hat: sonst geht ein Tap verloren,
   // wenn das Bohnen-Feld beim Antippen eines Chips den Fokus verliert.
@@ -586,7 +592,7 @@ const BREWER_ICONS = {
     <path d="M19 35.5 L21 53 Q30 55 39 53 L41 35.5" stroke-width="1.9"/>
     <path d="M41 40.5 Q48 39.5 48 42.5 Q48 45.5 40.5 45.5" stroke-width="1.5"/>
     <path d="M22 47 Q30 48.5 38 46.5" stroke-width="1"/>`,
-  // Aeropress: Stempel, Kammer mit Kragen und Skala, Kappe
+  // AeroPress: Stempel, Kammer mit Kragen und Skala, Kappe
   'Aeropress': `
     <path d="M20 5 Q30 6 40 5 L40 9 Q30 10 20 9 Z" stroke-width="1.7"/>
     <path d="M22.5 9.5 L22.5 22 M37.5 9.5 L37.5 22" stroke-width="1.7"/>
@@ -741,12 +747,15 @@ const DIFF_FIELDS = [
 ];
 
 function diffSetup(before, after) {
-  const show = (key, val, unit) => (val == null || val === '' ? '–' : (key === 'ratio' ? '1:' + val : val + unit));
-  const changed = (key) => String(before[key] ?? '') !== String(after[key] ?? '') || (key === 'grind' && unitOf(before) !== unitOf(after));
+  const show = (key, val, unit) => (val == null || val === '' ? '–' : (key === 'ratio' ? '1:' + val : key === 'method' ? brewerName(val) : val + unit));
+  // Rezept: über die id vergleichen, damit ein umbenanntes Rezept nicht als Änderung gilt
+  const changed = (key) => (key === 'recipeName' && before.recipeId && after.recipeId ? before.recipeId !== after.recipeId
+    : String(before[key] ?? '') !== String(after[key] ?? '')) || (key === 'grind' && unitOf(before) !== unitOf(after));
   return DIFF_FIELDS
     .filter(([key]) => changed(key))
     .map(([key, label, unit]) => key === 'grind'
       ? `${label}: ${fmtGrind(before.grind, unitOf(before))} → ${fmtGrind(after.grind, unitOf(after))}`
+      : key === 'recipeName' ? `${label}: ${recipeLabel(before) || '–'} → ${recipeLabel(after) || '–'}`
       : `${label}: ${show(key, before[key], unit)} → ${show(key, after[key], unit)}`);
 }
 
@@ -948,7 +957,7 @@ function renderBeanExtras(bean) {
   $('bean-brews').innerHTML = brews.slice().reverse().map((b) => {
     const d = detailLines(b);
     const id = escapeHtml(b.id);
-    return `<div class="entry" data-entry="${id}"><p class="e-head">${escapeHtml(fmtDay(b.createdAt))} · ${escapeHtml(b.name || b.setup.recipeName)}</p>` +
+    return `<div class="entry" data-entry="${id}"><p class="e-head">${escapeHtml(fmtDay(b.createdAt))} · ${escapeHtml(brewTitle(b))}</p>` +
       (d.refined.length ? `<p class="e-sub">${lines(d.refined)}</p>` : '') +
       `<p class="e-block">${lines(d.setup)}</p><p class="e-block">${lines(d.result)}</p>` +
       `<button type="button" class="e-del" data-del="${id}">Delete this brew</button>` +
@@ -1377,8 +1386,8 @@ function setupLines(s) {
     // Optionale Bohnen-Infos nur zeigen, wenn ausgefüllt
     ...[['origin', 'Origin'], ['altitude', 'Altitude'], ['process', 'Processing'], ['roast', 'Roast']]
       .filter(([k]) => s[k]).map(([k, l]) => `${l}: ${s[k]}`),
-    `Brewer: ${s.method}`,
-    `Recipe: ${s.recipeName}`,
+    `Brewer: ${brewerName(s.method)}`,
+    `Recipe: ${recipeLabel(s)}`,
     ...(usesPaper(s.method) ? [`Paper: ${v(s.filter)}`] : []),
     `Dose: ${s.dose} g`,
     `Ratio: 1:${s.ratio}`,
@@ -1413,7 +1422,7 @@ function detailLines(b) {
 // Protokolleintrag als Text (zum Kopieren)
 function entryText(b) {
   const d = detailLines(b);
-  return [`${fmtDay(b.createdAt)} · ${b.name || b.setup.recipeName}`, ...d.refined, '', ...d.setup, '', ...d.result].join('\n');
+  return [`${fmtDay(b.createdAt)} · ${brewTitle(b)}`, ...d.refined, '', ...d.setup, '', ...d.result].join('\n');
 }
 
 function copyText(text) {

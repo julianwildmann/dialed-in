@@ -140,8 +140,8 @@
     #err-bean { margin-bottom: 4px; }
     .card { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap); }
     .card-small { grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 14px 0; }
-    /* Brewer vor Rezept in einer Reihe, Rezept breiter */
-    .card-top { grid-template-columns: 1fr 2fr; margin: 14px 0 var(--gap); }
+    /* Brewer vor Rezept in einer Reihe, Rezept breiter; Brewer breit genug für "AeroPress" und "V60 Switch" */
+    .card-top { grid-template-columns: 2fr 3fr; margin: 14px 0 var(--gap); }
     /* Chips dürfen nie breiter als ihre Spalte werden; langer Rezeptname bricht um */
     .chip-wrap { min-width: 0; }
     .chip { width: 100%; overflow: hidden; }
@@ -245,9 +245,10 @@
     /* Brühzeit in einer Zeile mit dem Label */
     .time-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 8px 0 4px; }
     .time-row label { margin: 0 !important; }
-    #drawdown { width: 110px; flex: none; text-align: right; font-size: var(--fs-l); min-height: 52px; margin: 0; }
+    /* Brühzeit ohne Rahmen: nur der Wert, antippen zum Ändern */
+    #drawdown { width: 110px; flex: none; text-align: right; font-size: var(--fs-xl); font-weight: 800; min-height: 52px; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; }
     .srow { display: flex; align-items: center; gap: 10px; margin: 22px 0; }
-    .srow > label { width: 116px; flex: none; margin: 0 !important; }
+    .srow > label { width: 116px; flex: none; margin: 0 !important; font-weight: 700; }
     .srow > output { width: 58px; flex: none; text-align: right; font-size: var(--fs-xl); font-weight: 800; font-variant-numeric: tabular-nums; }
     .slider { flex: 1; min-width: 0; height: 48px; margin: 0; padding: 0; -webkit-appearance: none; appearance: none; background: transparent; border: 0; border-radius: 0; }
     .slider::-webkit-slider-runnable-track { height: 1px; background: var(--ink); }
@@ -443,7 +444,7 @@
           <select id="method" required>
             <option value="V60">V60</option>
             <option value="V60 Switch">V60 Switch</option>
-            <option value="Aeropress">Aeropress</option>
+            <option value="Aeropress">AeroPress</option>
             <option value="Espresso">Espresso</option>
           </select>
         </div>

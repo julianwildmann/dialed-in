@@ -6,7 +6,7 @@ Jedes Rezept ist eine eigene Datei. Pro Brühmethode gibt es einen Unterordner:
 |---|---|---|
 | `v60/` | V60 | `V60` |
 | `v60-switch/` | V60 Switch | `V60 Switch` |
-| `aeropress/` | Aeropress | `Aeropress` |
+| `aeropress/` | AeroPress | `Aeropress` (Anzeige „AeroPress“) |
 | `espresso/` | Espresso (Siebträger) | `Espresso` |
 
 Die App lädt beim Start alle Dateien, die in `index.md` stehen. Ein Brewer ohne Rezept ist in der App wählbar, zeigt aber „No recipe yet“.
@@ -30,7 +30,7 @@ Die App lädt beim Start alle Dateien, die in `index.md` stehen. Ein Brewer ohne
 | `grind` | Mahlgrad-Empfehlung als Text, z. B. `medium-fine` |
 | `time` | Ziel-Gesamtzeit, z. B. `3:30` |
 | `description` | Ein Satz zum Rezept |
-| `finish` | Optional. Zusatzzeile am letzten Schritt, Standard `Let drain`. Z. B. `Done` (Aeropress) oder `none` für keine Zeile (Espresso). |
+| `finish` | Optional. Zusatzzeile am letzten Schritt, Standard `Let drain`. Z. B. `Done` (AeroPress) oder `none` für keine Zeile (Espresso). |
 
 ## Schritte
 Jede Zeile beginnt mit `- ` und hat bis zu vier Teile, getrennt durch `|`:
