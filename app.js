@@ -487,7 +487,7 @@ function renderCard() {
     const cls = ['chip', $(c.id).classList.contains('changed') ? 'changed' : ''].join(' ');
     const err = !setupErrors.has(c.id) ? '' : c.id === 'recipe' ? '<p class="caption err">No recipe for this brewer yet.</p>'
       : `<p class="caption err">Please set ${escapeHtml(c.label.toLowerCase())}.</p>`;
-    return `<div class="chip-wrap ${c.cls || ''}"><button type="button" class="${cls}" data-chip="${c.id}"><span class="cl">${escapeHtml(c.id === 'ratio' ? `Ratio · ${waterAmount() ?? '–'} g water` : c.id === 'grind' ? (grindUnit() === 'clicks' ? 'Grind size · Clicks' : 'Grind size') : c.label)}</span><span class="cv">${escapeHtml(v || (c.small ? '+' : c.kind === 'number' ? 'set' : '–'))}</span></button>${err}</div>`;
+    return `<div class="chip-wrap ${c.cls || ''}"><button type="button" class="${cls}" data-chip="${c.id}"><span class="cl">${escapeHtml(c.id === 'ratio' ? `Ratio · ${waterAmount() ?? '–'} g water` : c.label)}</span><span class="cv">${escapeHtml(v || (c.small ? '+' : c.kind === 'number' ? 'set' : '–'))}</span></button>${err}</div>`;
   };
   // Nur neu aufbauen, wenn sich etwas geändert hat: sonst geht ein Tap verloren,
   // wenn das Bohnen-Feld beim Antippen eines Chips den Fokus verliert.
