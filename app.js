@@ -801,11 +801,11 @@ function markChanges() {
       (n > 1 ? '<p class="caption err">Change only one variable per brew.</p>' : '');
 }
 
-// "Last brew: 7 December. Overall rating 3.75/5". Ältere Bewertungen auf der 10er-Skala
+// "Last brewed on 7 December. Overall rating: 3.75/5". Ältere Bewertungen auf der 10er-Skala
 // werden auf die 5er-Skala umgerechnet (halbiert, auf 0,25 gerundet), z. B. 7/10 → 3.5/5.
 function lastBrewLine(b) {
   const o = lastScaleValue(b.result, 'overall');
-  return `Last brew: ${fmtDay(b.createdAt)}.` + (o != null ? ` Overall rating ${o}/5` : '');
+  return `Last brewed on ${fmtDay(b.createdAt)}.` + (o != null ? ` Overall rating: ${o}/5` : '');
 }
 
 function setPicker(field, value) {
