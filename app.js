@@ -72,9 +72,14 @@ async function loadRecipes() {
   const index = await fetchText('recipes/index.md');
   const files = index.split('\n').map((l) => l.match(/^\s*[-*]\s+(\S+\.md)\s*$/)).filter(Boolean).map((m) => m[1]);
   const recipes = [], errors = [];
-  for (const f of files) {
-    try { recipes.push(parseRecipe(await fetchText('recipes/' + f), f)); } catch (e) { errors.push(e.message); }
-  }
+  // Alle Dateien gleichzeitig laden, Reihenfolge wie in index.md
+  const texts = await Promise.allSettled(files.map((f) => fetchText('recipes/' + f)));
+  texts.forEach((t, i) => {
+    try {
+      if (t.status === 'rejected') throw t.reason;
+      recipes.push(parseRecipe(t.value, files[i]));
+    } catch (e) { errors.push(e.message); }
+  });
   const seen = new Set();
   for (const r of recipes) { if (seen.has(r.id)) errors.push(`Recipe id "${r.id}" is used twice`); seen.add(r.id); }
   return { recipes, errors };
@@ -140,12 +145,12 @@ function saveBrews(brews) {
 }
 
 // ---------------------------------------------------------------------------
-// Vertikale Navigation: Home → (Bohne) → Step 1 → Step 2 → Step 3.
+// Vertikale Navigation: Home → Step 1 → Step 2 → Step 3.
 // Jeder Schritt ist ein ganzer Bildschirm. Nach unten wischen oder der Pfeil
 // unten geht weiter, nach oben wischen oder der Pfeil oben geht zurück.
 // Weiter geht es nur, wenn der Schritt fertig ist (z. B. Setup vollständig).
 // ---------------------------------------------------------------------------
-const VIEWS = ['home', 'bean', 'setup', 'timer', 'result'];
+const VIEWS = ['home', 'setup', 'timer', 'result'];
 let currentView = 'home';
 
 function showView(name) {
@@ -171,7 +176,6 @@ function navFor(view) {
   switch (view) {
     // Vorwärts geht es nur über den Hauptknopf bzw. die Kacheln, zurück per Hochwischen/Pfeil
     case 'home': return { up: null, down: null };
-    case 'bean': return { up: { label: 'Home', go: goHome }, down: null };
     case 'setup': return { up: { label: 'Home', go: goHome }, down: null };
     // Timer: weiter nur über Stop (sonst endet das Brühen aus Versehen), zurück mit Rückfrage
     case 'timer': return { up: { label: 'Setup', go: () => $('btn-back-setup').click() }, down: null };
@@ -413,10 +417,11 @@ function initSetup() {
 const CHIPS = [
   { id: 'method', label: 'Brewer', kind: 'select', top: true },
   { id: 'recipe', label: 'Recipe', kind: 'select', top: true },
-  { id: 'dose', label: 'Dose', kind: 'number', d: 1, show: (v) => `${v} g` },
-  { id: 'ratio', label: 'Ratio', kind: 'number', d: 1, show: (v) => `1:${v}` },
+  // pre/unit: steht im Bottom Sheet vor bzw. hinter der großen Zahl
+  { id: 'dose', label: 'Dose', kind: 'number', d: 1, unit: 'g', show: (v) => `${v} g` },
+  { id: 'ratio', label: 'Ratio', kind: 'number', d: 1, pre: '1:', show: (v) => `1:${v}` },
   { id: 'grind', label: 'Grind size', kind: 'number', d: 1, show: (v) => v },
-  { id: 'temp', label: 'Temperature', kind: 'number', d: 1, show: (v) => `${v} °C` },
+  { id: 'temp', label: 'Temperature', kind: 'number', d: 1, unit: '°C', show: (v) => `${v} °C` },
   { id: 'filter', label: 'Paper', kind: 'paper' },
 ];
 // Mahlgrad: Klicks (Standard, 1–100 in 1er-Schritten) oder Zahl (0–30 in 0,1er-Schritten).
@@ -504,8 +509,11 @@ function openSheet(id) {
     const rec = id === 'grind' && r ? `<p class="sheet-sub">${escapeHtml(r.grindHint.replace('Recipe suggests:', 'Recipe suggestion:'))}</p>` : '';
     const seg = id === 'grind' ? '<div class="seg" role="group" aria-label="Grind unit">' + Object.entries(GRIND_UNITS).map(([k, g]) =>
       `<button type="button" data-unit="${k}" class="${k === grindUnit() ? 'sel' : ''}">${g.label}</button>`).join('') + '</div>' : '';
+    // Einheit neben der großen Zahl (g, °C); Ratio als "1:X", der Stepper ändert nur X
+    const pre = c.pre ? `<span class="pre">${escapeHtml(c.pre)}</span>` : '';
+    const unit = c.unit ? `<span class="unit">${escapeHtml(c.unit)}</span>` : '';
     body.innerHTML = seg + `<div class="sheet-num"><button type="button" data-step="-1" aria-label="less">−</button>` +
-      `<div class="sheet-mid"><input id="sheet-num" type="number" inputmode="decimal" value="${escapeHtml($(id).value)}">` +
+      `<div class="sheet-mid"><div class="num-line">${pre}<input id="sheet-num" type="number" inputmode="decimal" value="${escapeHtml($(id).value)}">${unit}</div>` +
       (id === 'ratio' ? `<p class="sheet-sub" id="sheet-extra">${waterAmount() ?? '–'} g water</p>` : '') +
       rec +
       `</div><button type="button" data-step="1" aria-label="more">+</button></div>`;
@@ -523,6 +531,11 @@ function openSheet(id) {
         `<button type="button" data-val="${escapeHtml(o.value)}" class="${o.value === $(id).value ? 'sel' : ''}">${escapeHtml(o.text)}</button>`).join('')).join('') +
       '</div><div class="az-index">' + [...groups.keys()].filter((k) => k !== '–').map((k) =>
         `<button type="button" data-az="${escapeHtml(k)}">${escapeHtml(k)}</button>`).join('') + '</div></div>';
+  } else if (id === 'method') {
+    // Brewer: 4 Kacheln in einer Reihe, Icon der Zubereitungsart, Name klein unten
+    body.innerHTML = '<div class="sheet-opts brewers">' + [...$(id).options].map((o) =>
+      `<button type="button" data-val="${escapeHtml(o.value)}" class="${o.value === $(id).value ? 'sel' : ''}">${brewerIcon(o.value)}` +
+      `<span class="brewer-label">${escapeHtml(o.text)}</span></button>`).join('') + '</div>';
   } else if (c.kind === 'select') {
     body.innerHTML = '<div class="sheet-opts">' + [...$(id).options].map((o) =>
       `<button type="button" data-val="${escapeHtml(o.value)}" class="${o.value === $(id).value ? 'sel' : ''}">${escapeHtml(o.text)}</button>`).join('') + '</div>';
@@ -537,6 +550,71 @@ function openSheet(id) {
   }
   // Auswahllisten schließen beim Antippen einer Option, daher dort kein "Done"
   $('sheet').hidden = false;
+  fitNum();
+}
+
+// Zahlenfeld im Sheet so breit wie die Zahl, damit Einheit bzw. "1:" direkt daneben stehen.
+// Beim Mahlgrad (ohne Einheit) bleibt das Feld volle Breite.
+function fitNum() {
+  const inp = $('sheet-num');
+  if (!inp || !inp.closest('.num-line') || !(sheetChip && (sheetChip.pre || sheetChip.unit))) return;
+  // Breite der Zahl in der Schrift des Felds messen
+  const cs = getComputedStyle(inp);
+  const ctx = (fitNum.ctx ||= document.createElement('canvas').getContext('2d'));
+  ctx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+  const w = ctx.measureText(String(inp.value || '0')).width;
+  inp.style.width = Math.ceil(w + 4) + 'px';
+}
+
+// Hand gezeichnete Icons der Zubereitungsarten, im Stil des New-Bean-Beutels (nur Konturen)
+const BREWER_ICONS = {
+  // V60: Kegel mit Rippen und Henkel auf einem kleinen Fuß
+  'V60': `
+    <path d="M7 16 Q30 19 53 14" stroke-width="2.6"/>
+    <path d="M11 17 L25 42 Q30 43.5 35 42 L49 16" stroke-width="2"/>
+    <path d="M21 24 L27 38 M30 25 L30 39 M39 24 L33 38" stroke-width="1"/>
+    <path d="M48 20 Q57 20 56 28 Q55 34 44 34" stroke-width="1.8"/>
+    <path d="M18 47 Q30 49 42 46" stroke-width="2.2"/>
+    <path d="M24 43 L24 47 M36 43 L36 47" stroke-width="1.4"/>`,
+  // V60 Switch: Kegel auf dem Switch-Unterteil mit Ring und seitlichem Hebel
+  'V60 Switch': `
+    <path d="M10 8 Q30 10.5 50 6.5" stroke-width="2.4"/>
+    <path d="M13.5 9 L25.5 28 Q30 29.2 34.5 28 L46.5 8.5" stroke-width="1.9"/>
+    <path d="M22 14 L27 25 M30 15 L30 26 M38 14 L33 25" stroke-width="1"/>
+    <path d="M45.5 12 Q53 12 52.5 18.5 Q52 23 42.5 23.5" stroke-width="1.6"/>
+    <path d="M16 30 Q30 32 44 29.5 L44 34.5 Q30 36.5 16 35 Z" stroke-width="1.6"/>
+    <path d="M19 35.5 L21 53 Q30 55 39 53 L41 35.5" stroke-width="1.9"/>
+    <path d="M41 40.5 Q48 39.5 48 42.5 Q48 45.5 40.5 45.5" stroke-width="1.5"/>
+    <path d="M22 47 Q30 48.5 38 46.5" stroke-width="1"/>`,
+  // Aeropress: Stempel, Kammer mit Kragen und Skala, Kappe
+  'Aeropress': `
+    <path d="M20 5 Q30 6 40 5 L40 9 Q30 10 20 9 Z" stroke-width="1.7"/>
+    <path d="M22.5 9.5 L22.5 22 M37.5 9.5 L37.5 22" stroke-width="1.7"/>
+    <path d="M13 22 Q30 24 47 21.5 L47 25.5 Q30 27.5 13 26 Z" stroke-width="1.8"/>
+    <path d="M17 26.5 L17 48 Q30 50 43 48 L43 26.5" stroke-width="2"/>
+    <path d="M22 32 L27 32 M22 37 L27 37 M22 42 L27 42" stroke-width="1"/>
+    <path d="M15.5 48 L15.5 52 Q30 54.5 44.5 52 L44.5 48" stroke-width="1.8"/>
+    <path d="M24 56 Q30 57 36 56" stroke-width="1.2"/>`,
+  // Espresso: Siebträgermaschine mit Brühgruppe, Siebträger, Tasse und Tropfschale
+  'Espresso': `
+    <path d="M7 9 Q30 7.5 53 9 L53 21 Q30 22.5 7 21 Z" stroke-width="2"/>
+    <circle cx="16" cy="15" r="3" stroke-width="1.3"/>
+    <path d="M16 15 L17.5 13.5" stroke-width="1"/>
+    <path d="M44 14 L47 14" stroke-width="1.4"/>
+    <path d="M9 21.5 L9 51 M51 21.5 L51 51" stroke-width="2"/>
+    <path d="M24 22 L25 26 Q30 27 35 26 L36 22" stroke-width="1.6"/>
+    <path d="M23 26.5 Q30 28 37 26.5 L36 30 Q30 31 24 30 Z" stroke-width="1.5"/>
+    <path d="M36.5 28 L48 30.5" stroke-width="2.2"/>
+    <path d="M28.5 32 L28.5 35 M31.5 32 L31.5 35" stroke-width="1"/>
+    <path d="M24.5 38 L25.5 47 Q30 48.5 34.5 47 L35.5 38 Z" stroke-width="1.5"/>
+    <path d="M35.3 40 Q38.5 40 38 43 Q37.5 45.5 34.8 45" stroke-width="1.2"/>
+    <path d="M6 51 Q30 53 54 51 L54 55 Q30 57 6 55 Z" stroke-width="1.8"/>`,
+};
+
+function brewerIcon(method) {
+  const paths = BREWER_ICONS[method];
+  if (!paths) return '';
+  return `<svg class="brewer-icon" viewBox="0 0 60 60" aria-hidden="true"><g filter="url(#ink-icon)" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">${paths}</g></svg>`;
 }
 
 function closeSheet() {
@@ -595,6 +673,7 @@ function initCard() {
       setGrindUnit(unitBtn.dataset.unit);
       for (const b of $('sheet-body').querySelectorAll('[data-unit]')) b.classList.toggle('sel', b === unitBtn);
       $('sheet-num').value = $('grind').value;
+      fitNum();
       markChanges();
       return;
     }
@@ -604,7 +683,7 @@ function initCard() {
       const d = c.id === 'grind' ? GRIND_UNITS[grindUnit()].d : c.d;
       const cur = parseFloat(inp.value), dir = Number(step.dataset.step);
       // Leeres Feld: beim Mahlgrad mit dem kleinsten Wert beginnen
-      if (isNaN(cur) && c.id === 'grind') { setField(c.id, GRIND_UNITS[grindUnit()].min); $('sheet-num').value = inp.value; return; }
+      if (isNaN(cur) && c.id === 'grind') { setField(c.id, GRIND_UNITS[grindUnit()].min); $('sheet-num').value = inp.value; fitNum(); return; }
       // Ganze Schritte rasten auf ganze Zahlen ein (16.67 + 1 → 17)
       let v = Number.isInteger(d) ? (dir > 0 ? Math.floor(cur || 0) + d : Math.ceil(cur || 0) - d) : (cur || 0) + dir * d;
       if (inp.min !== '') v = Math.max(Number(inp.min), v);
@@ -612,6 +691,7 @@ function initCard() {
       v = Math.round(v * 100) / 100;
       setField(c.id, v);
       $('sheet-num').value = v;
+      fitNum();
       if ($('sheet-extra')) $('sheet-extra').textContent = `${waterAmount() ?? '–'} g water`;
       return;
     }
@@ -633,6 +713,7 @@ function initCard() {
     if (!c) return;
     if (e.target.id === 'sheet-num') {
       setField(c.id, e.target.value);
+      fitNum();
       if ($('sheet-extra')) $('sheet-extra').textContent = `${waterAmount() ?? '–'} g water`;
     } else if (e.target.id === 'sheet-text') {
       if (c.kind === 'paper') setPicker('filter', e.target.value.trim());
@@ -706,9 +787,16 @@ function markChanges() {
   const msg = $('refine-changes');
   // Jede Änderung in einer eigenen Zeile; bei mehr als einer ein Hinweis im Stil der Fehlermeldungen
   msg.innerHTML = n === 0
-    ? `<p class="hint">Last brew: ${escapeHtml(fmtDay(refineParent.createdAt))}. Change one variable.</p>`
+    ? `<p class="hint">${escapeHtml(lastBrewLine(refineParent))}</p>`
     : diff.map((d) => `<p class="chg">${escapeHtml(d)}</p>`).join('') +
       (n > 1 ? '<p class="err">Change only one variable per brew.</p>' : '');
+}
+
+// "Last brew: 7 December. Overall rating 3.75/5". Ältere Bewertungen auf der 10er-Skala
+// werden auf die 5er-Skala umgerechnet (halbiert, auf 0,25 gerundet), z. B. 7/10 → 3.5/5.
+function lastBrewLine(b) {
+  const o = lastScaleValue(b.result, 'overall');
+  return `Last brew: ${fmtDay(b.createdAt)}.` + (o != null ? ` Overall rating ${o}/5` : '');
 }
 
 function setPicker(field, value) {
@@ -735,6 +823,10 @@ function startNew() {
   setBeanInfo(null);
   $('refine-info').hidden = true;
   $('refine-changes').hidden = true;
+  currentBean = null;
+  $('bean-diary').hidden = true;
+  $('btn-bean-delete').hidden = true;
+  $('bean-delete-confirm').hidden = true;
   setupErrors = new Set();
   markChanges();
   showView('setup');
@@ -765,6 +857,7 @@ function startRefine(id) {
   $('refine-info').textContent = `Refining your brew from ${fmtDay(parent.createdAt)}. Change one variable.`;
   $('refine-info').hidden = true;
   $('refine-changes').hidden = false;
+  renderBeanExtras((s.bean || '').trim() || 'Unnamed bean');
   setupErrors = new Set();
   markChanges();
   showView('setup');
@@ -798,14 +891,15 @@ function renderHome() {
   for (const bean of brewsByBean().keys()) {
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = 'tile';
+    b.className = 'tile bean';
     b.dataset.bean = bean;
     b.innerHTML = `<span class="tile-name">${escapeHtml(bean)}</span>`;
     grid.appendChild(b);
   }
   // Import vorerst auskommentiert (Wunsch Jules)
   // $('btn-import-empty').hidden = brewsByBean().size > 0;
-  requestAnimationFrame(fitTiles);
+  // Direkt anpassen (nicht erst im nächsten Frame), damit alle Kacheln fertig zusammen erscheinen
+  fitTiles();
 }
 
 // Bohnennamen passend in die Kachel bringen: zuerst nur an Wortgrenzen umbrechen
@@ -834,18 +928,20 @@ function goHome() {
   fitTiles();
 }
 
+// Antippen einer Bohne: direkt ins Setup, vorbefüllt mit der letzten Brühung dieser Bohne
 function openBean(bean) {
+  const brews = beanBrews(bean);
+  if (brews.length) startRefine(brews[brews.length - 1].id);
+}
+
+// Bestehende Bohne im Setup: Löschen-Icon und Tagebuch (startet zugeklappt)
+function renderBeanExtras(bean) {
   currentBean = bean;
-  $('bean-title').textContent = bean;
   $('bean-delete-confirm').hidden = true;
   $('btn-bean-delete').hidden = false;
   $('export-msg').hidden = true;
-  // $('import-msg').hidden = true; // Import vorerst auskommentiert
   const brews = beanBrews(bean);
-  const last = brews[brews.length - 1];
-  $('bean-summary').textContent = `${brews.length} ${brews.length === 1 ? 'brew' : 'brews'}` + (last ? ` · last on ${fmtDay(last.createdAt)}` : '') +
-    (last && last.result && last.result.overall != null ? ` · overall ${fmtOverall(last.result)}` : '');
-  // Protokoll startet zugeklappt
+  $('bean-diary').hidden = !brews.length;
   $('bean-log').hidden = true;
   $('btn-log-toggle').textContent = 'Show brew diary';
   const lines = (arr) => arr.map(escapeHtml).join('<br>');
@@ -859,7 +955,6 @@ function openBean(bean) {
       `<span data-confirm="${id}" hidden>Delete this brew? This cannot be undone. ` +
       `<button type="button" class="e-del" data-del-yes="${id}">Yes, delete</button><button type="button" class="e-del" data-del-no="${id}">Cancel</button></span></div>`;
   }).join('');
-  showView('bean');
 }
 
 // ---------------------------------------------------------------------------
@@ -918,18 +1013,18 @@ async function importFile(file) {
   const merged = brews.concat(fresh).sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)));
   try { saveBrews(merged); } catch { msg.textContent = 'Saving failed: storage is not available in this browser.'; return; }
   renderHome();
-  if (currentView === 'bean' && currentBean) { const m = msg; openBean(currentBean); m.hidden = false; }
+  if (currentView === 'setup' && currentBean) { const m = msg; openBean(currentBean); m.hidden = false; }
   msg.textContent = `Imported ${fresh.length} new ${fresh.length === 1 ? 'brew' : 'brews'}` +
     (skipped ? ` (${skipped} skipped: already there or invalid).` : '.');
 }
 
 function initHome() {
-  $('btn-home-new').addEventListener('click', startNew);
+  // Die Startseite steht sofort; Setup braucht die Rezepte, daher wartet ein sehr früher Tap kurz darauf
+  $('btn-home-new').addEventListener('click', () => recipesReady.then(startNew));
   $('bean-grid').addEventListener('click', (e) => {
     const t = e.target.closest('[data-bean]');
-    if (t) openBean(t.dataset.bean);
+    if (t) recipesReady.then(() => openBean(t.dataset.bean));
   });
-  $('btn-bean-back').addEventListener('click', goHome);
   // Export vorerst auskommentiert (Wunsch Jules)
   // $('btn-bean-export').addEventListener('click', () => exportBean(currentBean));
   $('btn-log-toggle').addEventListener('click', () => {
@@ -961,13 +1056,10 @@ function initHome() {
       box.querySelector('[data-del]').hidden = false;
     } else if (d.delYes) {
       try { saveBrews(loadBrews().filter((b) => b.id !== d.delYes)); } catch { /* Speicher blockiert */ }
+      // Setup neu auf die (jetzt) letzte Brühung der Bohne setzen, Tagebuch bleibt offen
       if (beanBrews(currentBean).length) { openBean(currentBean); $('btn-log-toggle').click(); }
       else goHome();
     }
-  });
-  $('btn-bean-refine').addEventListener('click', () => {
-    const brews = beanBrews(currentBean);
-    if (brews.length) startRefine(brews[brews.length - 1].id);
   });
   $('btn-back-home').addEventListener('click', goHome);
 
@@ -1389,8 +1481,14 @@ function showLoadError(lines) {
   el.hidden = false;
 }
 
-// Erst die Rezepte laden, dann die App starten
+// Startseite sofort aus dem lokalen Speicher zeigen (alle Kacheln auf einmal);
+// die Rezepte laden parallel, Setup und Timer werden danach eingerichtet.
+let setRecipesReady;
+const recipesReady = new Promise((resolve) => { setRecipesReady = resolve; });
 initNav();
+initHome();
+renderHome();
+updateNav();
 loadRecipes().then(({ recipes, errors }) => {
   RECIPES = recipes;
   if (errors.length) { console.warn(errors); showLoadError(errors); }
@@ -1398,13 +1496,9 @@ loadRecipes().then(({ recipes, errors }) => {
   if (!RECIPES.length) throw new Error('No recipes found' + (errors.length ? ` (${errors[0]}${errors.length > 1 ? ` and ${errors.length - 1} more` : ''})` : ''));
   initSetup();
   initCard();
-  initHome();
   initTimer();
   initResult();
-  renderHome();
-  updateNav();
+  setRecipesReady();
 }).catch((e) => {
   showLoadError([`Recipes could not be loaded: ${e.message}. Open the app via a web server (e.g. GitHub Pages), not as a local file.`]);
-  renderHome();
-  updateNav();
 });

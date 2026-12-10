@@ -108,21 +108,15 @@
     /* New Bean: Beutel-Icon etwas über der Mitte, damit unten Platz fürs Label bleibt */
     .tile-bag { display: block; width: 56%; height: auto; margin: -14% auto 0; color: #fff; overflow: visible; }
     .tile.primary { font-weight: 800; }
+    /* Bestehende Bohnen: Korall mit weißer Schrift */
+    .tile.bean { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .tile.bean:active { background: #d94f40; }
     .small-btn { position: fixed; left: 50%; bottom: calc(12px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: auto; margin: 0; border: 0; font-size: var(--fs-s); text-decoration: underline; color: var(--muted); white-space: nowrap; }
     #import-msg { margin-top: var(--gap); text-align: center; }
 
-    /* Bohnen-Seite */
-    #view-bean { position: relative; padding-bottom: 40px; box-sizing: border-box; }
-    .bean-main { min-height: calc(100dvh - 210px); display: flex; flex-direction: column; align-items: center; justify-content: center; }
-    #btn-bean-refine { width: 78%; min-height: 56px; margin: 0; font-size: var(--fs-l); border-radius: 10px; }
-    .bean-main .note-btn { width: 78%; margin-top: 12px; }
-    .bottom-action.stack { flex-direction: column; align-items: center; gap: 10px; }
-    .bottom-action button.secondary { background: var(--bg); border: 1px solid var(--ink); font-weight: 600; }
-    /* "BEAN" in Korall, direkt dahinter der Name */
-    .bean-head { padding-right: 48px; }
-    .bean-head #bean-title { font-family: system-ui, -apple-system, sans-serif; text-transform: none; letter-spacing: -0.02em; font-weight: 800; font-size: var(--fs-xl); color: var(--ink); }
+    /* Bestehende Bohne im Setup: Löschen oben rechts, Tagebuch unter der Karte */
+    #view-setup { position: relative; }
     .icon-btn { position: absolute; top: -6px; right: 6px; width: 44px; min-height: 44px; margin: 0; padding: 0; border: 0; color: var(--muted); display: flex; align-items: center; justify-content: center; }
-    #bean-summary { margin-top: 4px; }
     #bean-log { margin-top: 12px; }
     .log-hint { font-size: var(--fs-xs); margin-bottom: 4px; }
     /* Protokoll: Einträge klar getrennt; langes Drücken kopiert einen Eintrag */
@@ -181,6 +175,11 @@
     .sheet-num input { flex: 1; min-width: 0; text-align: center; font-size: 44px; font-weight: 800; background: transparent; border: 0; border-radius: 0; padding: 0; min-height: 56px; -moz-appearance: textfield; }
     .sheet-mid { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: stretch; }
     .sheet-mid input { flex: none; width: 100%; }
+    /* Große Zahl mit Einheit (g, °C) bzw. "1:" davor; die Breite des Felds passt sich der Zahl an */
+    .num-line { display: flex; justify-content: center; align-items: baseline; }
+    .sheet-mid .num-line input { width: auto; flex: none; }
+    .num-line .pre { font-size: 44px; font-weight: 800; line-height: 56px; }
+    .num-line .unit { font-size: var(--fs-xl); font-weight: 700; margin-left: 4px; }
     .sheet-sub { text-align: center; font-size: var(--fs-s); color: var(--muted); margin-top: 2px; }
     .seg { display: flex; gap: 0; margin: 0 0 14px; border: 1px solid var(--ink); border-radius: 10px; overflow: hidden; }
     .seg button { flex: 1; margin: 0; border: 0; border-radius: 0; min-height: 40px; font-size: var(--fs-s); }
@@ -195,6 +194,12 @@
     .sheet-opts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding: 2px 2px 8px; }
     .sheet-opts button { aspect-ratio: 1.1; min-height: 0; margin: 0; padding: 8px; border-radius: 10px; border: 1px solid rgba(0,0,0,.12); box-shadow: 0 2px 8px rgba(0,0,0,.07); font-size: var(--fs-s); font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
     .sheet-opts button.sel { background: #3d3d3a; border-color: #3d3d3a; color: var(--on-ink); }
+    /* Brewer: 4 Kacheln pro Reihe, Icon oben, kleines Label unten */
+    .sheet-opts.brewers { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+    .sheet-opts.brewers button { position: relative; aspect-ratio: .82; padding: 6px 4px 22px; }
+    .brewer-icon { display: block; width: 78%; height: auto; margin: 0 auto; overflow: visible; }
+    .brewer-label { position: absolute; left: 0; right: 0; bottom: 6px; font-size: var(--fs-xs); font-weight: 500; letter-spacing: -0.01em; line-height: 1.1; color: var(--muted); }
+    .sheet-opts.brewers button.sel .brewer-label { color: rgba(255,255,255,.8); }
     .az-wrap .sheet-opts { display: block; }
     .az-wrap .sheet-opts button { aspect-ratio: auto; min-height: 48px; margin: 0 0 8px; width: 100%; }
     #sheet-text { margin-top: 10px; border-radius: 10px; }
@@ -369,46 +374,15 @@
     -->
   </section>
 
-  <!-- Bohnen-Seite: alle Brühungen einer Bohne -->
-  <section id="view-bean" hidden>
-    <div class="bar"><button id="btn-bean-back" type="button">← Home</button><h2 class="kicker bean-head"><span id="bean-title"></span></h2></div>
-    <button id="btn-bean-delete" class="icon-btn" type="button" aria-label="Delete this bean" title="Delete this bean">
-      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>
-    </button>
-    <p id="bean-summary" class="hint"></p>
-    <!-- Hauptaktion mittig, darunter das Tagebuch als Textlink -->
-    <div class="bean-main">
-      <button id="btn-bean-refine" class="primary" type="button">Refine last brew</button>
-      <button id="btn-log-toggle" class="note-btn" type="button">Show brew diary</button>
-    </div>
-    <!-- Tagebuch nur auf Wunsch: viel Text -->
-    <div id="bean-log" hidden>
-      <p class="hint log-hint">Long press an entry to copy it.</p>
-      <div id="bean-brews"></div>
-    </div>
-    <!-- Export vorerst auskommentiert (Wunsch Jules)
-    <button id="btn-bean-export" type="button">Export this bean as file</button>
-    -->
-    <p id="export-msg" class="hint" hidden></p>
-    <!-- Import vorerst auskommentiert (Wunsch Jules)
-    <button id="btn-import" type="button">Import brews from file</button>
-    <p id="import-msg" class="hint" hidden></p>
-    -->
-    <!-- Bohne löschen: Rückfrage als Modal (wie beim vorzeitigen Stoppen des Timers) -->
-    <div id="bean-delete-confirm" class="overlay" hidden>
-      <div class="overlay-box">
-        <p class="overlay-title">Delete bean?</p>
-        <p id="bean-delete-text"></p>
-        <button id="btn-bean-delete-no" class="primary" type="button">Cancel</button>
-        <button id="btn-bean-delete-yes" type="button">Yes, delete</button>
-      </div>
-    </div>
-  </section>
   <div id="toast" class="toast" role="status" hidden>Copied</div>
 
   <!-- Schritt 1: Setup -->
   <section id="view-setup" hidden>
     <div class="bar"><button id="btn-back-home" type="button">← Home</button><h2 class="kicker">Setup</h2></div>
+    <!-- Nur bei einer bestehenden Bohne: Bohne löschen (mit Rückfrage) -->
+    <button id="btn-bean-delete" class="icon-btn" type="button" aria-label="Delete this bean" title="Delete this bean" hidden>
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>
+    </button>
     <p id="refine-info" class="hint" hidden></p>
     <form id="setup-form" novalidate>
       <input id="bean" class="bean-input" type="text" required placeholder="Bean Name" aria-label="Bean Name">
@@ -419,6 +393,20 @@
       <div id="card-top" class="card card-top"></div>
       <div id="card" class="card"></div>
       <div id="refine-changes" hidden></div>
+      <!-- Tagebuch der Bohne nur auf Wunsch (viel Text), nur bei einer bestehenden Bohne -->
+      <div id="bean-diary" hidden>
+        <button id="btn-log-toggle" class="note-btn" type="button">Show brew diary</button>
+        <div id="bean-log" hidden>
+          <p class="hint log-hint">Long press an entry to copy it.</p>
+          <div id="bean-brews"></div>
+          <!-- Export/Import vorerst auskommentiert (Wunsch Jules)
+          <button id="btn-bean-export" type="button">Export this bean as file</button>
+          <button id="btn-import" type="button">Import brews from file</button>
+          <p id="import-msg" class="hint" hidden></p>
+          -->
+          <p id="export-msg" class="hint" hidden></p>
+        </div>
+      </div>
       <div id="fields" hidden>
       <div class="row">
         <div>
@@ -499,6 +487,15 @@
       </div>
       <div class="bottom-action"><button type="submit" class="go primary">Let's brew!</button></div>
     </form>
+    <!-- Bohne löschen: Rückfrage als Modal (wie beim vorzeitigen Stoppen des Timers) -->
+    <div id="bean-delete-confirm" class="overlay" hidden>
+      <div class="overlay-box">
+        <p class="overlay-title">Delete bean?</p>
+        <p id="bean-delete-text"></p>
+        <button id="btn-bean-delete-no" class="primary" type="button">Cancel</button>
+        <button id="btn-bean-delete-yes" type="button">Yes, delete</button>
+      </div>
+    </div>
     <!-- Regler für einen Wert der Rezeptkarte -->
     <div id="sheet" hidden>
       <div class="sheet-panel">
@@ -567,6 +564,16 @@
     </form>
   </section>
 
+
+  <!-- Gemeinsamer Tusche-Filter für die Brewer-Icons (wie beim New-Bean-Beutel) -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <defs>
+      <filter id="ink-icon" x="-10%" y="-10%" width="120%" height="120%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.06" numOctaves="2" seed="3"/>
+        <feDisplacementMap in="SourceGraphic" scale="1.1"/>
+      </filter>
+    </defs>
+  </svg>
 
   <!-- Navigationspfeile: oben zurück, unten weiter -->
   <button id="nav-up" class="nav-arrow" type="button" hidden><span class="chev">︿</span><span id="nav-up-label"></span></button>

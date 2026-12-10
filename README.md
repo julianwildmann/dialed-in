@@ -7,22 +7,20 @@ Die Oberfläche ist auf Englisch.
 ## Ablauf
 Die Schritte liegen untereinander. Vorwärts geht es über den Hauptknopf unten, zurück per Wischen nach unten am oberen Rand oder über den Pfeil oben.
 
-0. **Start („Dialed in“):** Oben läuft eine kleine Animation, ein handgezeichneter V60, aus dem Kaffee tropft. Darunter liegen die Kacheln: „+“ für eine neue Bohne, daneben die bisherigen Bohnen, zuletzt genutzte zuerst. Bis zu 3 Kacheln stehen zentriert, ab 4 bilden sie ein 3er-Grid. Protokolle gehören immer zu einer Bohne.
-1. **Bohnen-Seite:** Ganz oben steht der Name. Darunter folgt eine Zusammenfassung mit Anzahl der Brühungen, Datum und Overall-Score der letzten.
-   - „Refine last brew“ startet das Setup, vorbefüllt mit der letzten Brühung.
-   - „Show brew diary“ klappt das Tagebuch mit allen Brühungen auf. Langes Drücken auf einen Eintrag kopiert ihn als Text.
-   - Über das Mülleimer-Icon löschst du eine Bohne (mit Rückfrage).
-2. **Setup:** Unter dem Bohnennamen stehen die Werte als Karte, ein Antippen öffnet ein Bottom Sheet.
-   - Brewer, Rezept und Paper wählst du über Kacheln. Paper merkt sich früher genutzte Werte.
-   - Dose, Ratio (mit Wassermenge), Grind size und Temperature stellst du mit runden +/−-Steppern ein. Eine neue Brühung startet mit der Temperatur des Rezepts und Grind size 1 Klick.
+0. **Start („Dialed in“):** Oben läuft eine kleine Animation, ein handgezeichneter V60, aus dem Kaffee tropft. Darunter liegen die Kacheln: „New Bean“ für eine neue Bohne, daneben die bisherigen Bohnen in Korall mit weißer Schrift, zuletzt genutzte zuerst. Alle Kacheln erscheinen gleichzeitig und ohne Verzögerung, weil sie direkt aus dem lokalen Speicher kommen; die Rezepte laden parallel im Hintergrund. Bis zu 3 Kacheln stehen zentriert, ab 4 bilden sie ein 3er-Grid. Protokolle gehören immer zu einer Bohne.
+1. **Setup:** Ein Tippen auf eine bestehende Bohne öffnet direkt das Setup, vorbefüllt mit der letzten Brühung dieser Bohne. Unter dem Bohnennamen stehen die Werte als Karte, ein Antippen öffnet ein Bottom Sheet.
+   - Brewer wählst du über 4 Kacheln in einer Reihe, jede mit einer handgezeichneten Illustration (V60, V60 auf dem Switch, Aeropress, Siebträgermaschine) und dem Namen klein am unteren Rand. Rezept und Paper wählst du ebenfalls über Kacheln. Paper merkt sich früher genutzte Werte.
+   - Dose, Ratio (mit Wassermenge), Grind size und Temperature stellst du mit runden +/−-Steppern ein. Neben der großen Zahl steht die Einheit (g, °C); Ratio erscheint als „1:X“, und der Stepper ändert nur die Zahl hinter dem Doppelpunkt. Eine neue Brühung startet mit der Temperatur des Rezepts und Grind size 1 Klick.
    - Grind size wahlweise in **Clicks** (1–100) oder als **Number** (0–30 in 0,1er-Schritten). Die Einheit wird mit jeder Brühung gespeichert.
    - Das Rezept füllt die Werte vor und zeigt eine Mahlgrad-Empfehlung.
-   - Beim Wiederholen ist jeder geänderte Wert markiert, und unter der Karte steht jede Änderung in einer eigenen Zeile. Bei mehr als einer Änderung kommt der Hinweis „Change only one variable per brew.“
-3. **Timer:** Oben stehen die Zeit und die aktuelle Anweisung („Pour … until X g“) mit Fortschrittsbalken, im unteren Drittel die Liste „Steps“.
+   - Bei einer bestehenden Bohne steht unter der Karte „Last brew: 7 December. Overall rating X/5“. Ältere Bewertungen auf der 10er-Skala werden dafür halbiert (7/10 → 3.5/5). Jeder geänderte Wert ist markiert, und statt dieser Zeile steht dann jede Änderung in einer eigenen Zeile. Bei mehr als einer Änderung kommt der Hinweis „Change only one variable per brew.“
+   - Ebenfalls nur bei einer bestehenden Bohne: „Show brew diary“ klappt das Tagebuch mit allen Brühungen auf (langes Drücken auf einen Eintrag kopiert ihn als Text), und über das Mülleimer-Icon oben rechts löschst du die Bohne (mit Rückfrage).
+   - „Let's brew!“ führt zum Timer.
+2. **Timer:** Oben stehen die Zeit und die aktuelle Anweisung („Pour … until X g“) mit Fortschrittsbalken, im unteren Drittel die Liste „Steps“.
    - Beim Schrittwechsel ertönt ein weicher Gong, das Handy vibriert und die Anweisung pulsiert kurz.
    - Der letzte Schritt zeigt „Let drain (~Zielzeit)“.
    - Wer vor dem Ablaufen stoppt, wird gefragt, ob wirklich gestoppt werden soll.
-4. **Result:** Erfasst werden die Gesamtbrühzeit (vorausgefüllt und editierbar, z. B. „330“ wird zu 3:30), Overall (1–5 in 0,25er-Schritten) sowie Acidity, Sweetness, Bitterness und Body (1–5) per Slider. Ältere Einträge mit Overall auf der 10er-Skala bleiben unverändert und werden als „x/10“ angezeigt. Über „Add notes“ lässt sich optional eine Notiz ergänzen. Beim Wiederholen sind die Werte der letzten Brühung vorbelegt.
+3. **Result:** Erfasst werden die Gesamtbrühzeit (vorausgefüllt und editierbar, z. B. „330“ wird zu 3:30), Overall (1–5 in 0,25er-Schritten) sowie Acidity, Sweetness, Bitterness und Body (1–5) per Slider. Ältere Einträge mit Overall auf der 10er-Skala bleiben unverändert und werden als „x/10“ angezeigt. Über „Add notes“ lässt sich optional eine Notiz ergänzen. Beim Wiederholen sind die Werte der letzten Brühung vorbelegt.
 
 ## Rezepte
 Jedes Rezept ist eine eigene Markdown-Datei in `recipes/`. Die App lädt beim Start alle Dateien, die in `recipes/index.md` stehen. Aktuell gibt es für den V60:

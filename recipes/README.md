@@ -20,7 +20,7 @@ Die App lädt beim Start alle Dateien, die in `index.md` stehen. Ein Brewer ohne
 ## Felder oben
 | Feld | Bedeutung |
 |---|---|
-| `id` | Eindeutiger Name, nur Kleinbuchstaben und Bindestriche, am besten mit der Brühmethode vorne (z. B. `aeropress-classic`). **Nicht mehr ändern**, sobald es Brühungen mit dem Rezept gibt (sonst findet „Refine last brew“ das Rezept nicht wieder). |
+| `id` | Eindeutiger Name, nur Kleinbuchstaben und Bindestriche, am besten mit der Brühmethode vorne (z. B. `aeropress-classic`). **Nicht mehr ändern**, sobald es Brühungen mit dem Rezept gibt (sonst findet das Setup einer bestehenden Bohne das Rezept nicht wieder). |
 | `name` | Name in der App |
 | `brewers` | Brühgeräte, für die das Rezept gilt, mit Komma getrennt (z. B. `V60, V60 Switch`). Die Schreibweise muss genau dem Wert in der Tabelle oben entsprechen. |
 | `dose` | Kaffee in g |
