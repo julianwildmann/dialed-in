@@ -11,15 +11,15 @@ Die Schritte liegen untereinander. Vorwärts geht es über den Hauptknopf unten,
    - Langes Drücken auf eine Bohnen-Kachel startet den Bearbeiten-Modus wie auf dem iPhone-Homescreen: Die Bohnen wackeln und zeigen oben links ein X. Das X löscht die Bohne samt ihren Brühungen (mit Rückfrage). Ein Tipp außerhalb der Bohnen-Kacheln beendet den Modus.
 1. **Setup:** Ein Tippen auf eine bestehende Bohne öffnet direkt das Setup, vorbefüllt mit der letzten Brühung dieser Bohne. Unter dem Bohnennamen stehen die Werte als Karte, ein Antippen öffnet ein Bottom Sheet.
    - Brewer wählst du über 4 Kacheln in einer Reihe, jede mit einer handgezeichneten Illustration (V60, V60 auf dem Switch, AeroPress, Siebträgermaschine) und dem Namen klein am unteren Rand. Rezept und Paper wählst du ebenfalls über Kacheln. Paper merkt sich früher genutzte Werte.
-   - Dose, Ratio (mit Wassermenge), Grind size und Temperature stellst du mit runden +/−-Steppern ein. Neben der großen Zahl steht die Einheit (g, °C); Ratio erscheint als „1:X“, und der Stepper ändert nur die Zahl hinter dem Doppelpunkt. Eine neue Brühung startet mit der Temperatur des Rezepts und Grind size 1 Klick.
+   - Dose, Ratio (mit Wassermenge), Grind size und Temperature stellst du mit runden +/−-Steppern ein. Neben der großen Zahl steht die Einheit (g, °C); Ratio erscheint als „1:X“, und der Stepper ändert nur die Zahl hinter dem Doppelpunkt. Eine neue Brühung startet bei allen Brühmethoden und Rezepten mit 93 °C und Grind size 1 Klick. Ein Rezeptwechsel ändert Dose und Ratio, die Temperatur bleibt.
    - Grind size wahlweise in **Clicks** (1–100) oder als **Number** (0–30 in 0,1er-Schritten). Die Einheit wird mit jeder Brühung gespeichert.
    - Das Rezept füllt die Werte vor und zeigt eine Mahlgrad-Empfehlung.
    - Bei einer bestehenden Bohne steht unter der Karte „Last brewed on 7 December. Overall rating: X/5“. Ältere Bewertungen auf der 10er-Skala werden dafür halbiert (7/10 → 3.5/5). Jeder geänderte Wert ist markiert, und statt dieser Zeile steht dann jede Änderung in einer eigenen Zeile. Bei mehr als einer Änderung kommt der Hinweis „Change only one variable per brew.“
    - Ebenfalls nur bei einer bestehenden Bohne: „Show brew diary“ klappt das Tagebuch mit allen Brühungen auf (langes Drücken auf einen Eintrag kopiert ihn als Text), und über das Mülleimer-Icon rechts neben dem Bohnennamen löschst du die Bohne (mit Rückfrage).
    - „Let's brew!“ führt zum Timer.
-2. **Timer:** Oben stehen die Zeit und die aktuelle Anweisung (z. B. „Pour to 150 g“, darunter die Art des Gießens als Notiz) mit Fortschrittsbalken, im unteren Drittel die Liste „Steps“.
+2. **Timer:** Oben stehen die Zeit und die aktuelle Anweisung (z. B. „Pour to 150 g“, darunter der Hinweis; alle Texte stehen wörtlich in der Rezeptdatei) mit Fortschrittsbalken, im unteren Drittel die Liste „Steps“.
    - Beim Schrittwechsel ertönt ein weicher Gong, das Handy vibriert und die Anweisung pulsiert kurz.
-   - Der letzte Schritt zeigt „Let drain (~Zielzeit)“.
+   - Unter dem letzten Schritt steht die Abschlusszeile des Rezepts, z. B. „Let drain (~3:30)“.
    - Wer vor dem Ablaufen stoppt, wird gefragt, ob wirklich gestoppt werden soll.
 3. **Result:** Erfasst werden die Gesamtbrühzeit (vorausgefüllt und editierbar, z. B. „330“ wird zu 3:30), Overall (1–5 in 0,25er-Schritten) sowie Acidity, Sweetness, Bitterness und Body (1–5) per Slider. Ältere Einträge mit Overall auf der 10er-Skala bleiben unverändert und werden als „x/10“ angezeigt. Über „Add notes“ lässt sich optional eine Notiz ergänzen. Beim Wiederholen sind die Werte der letzten Brühung vorbelegt.
 

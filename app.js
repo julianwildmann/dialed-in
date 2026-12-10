@@ -13,6 +13,15 @@ function toSec(t) {
   return m ? Number(m[1]) * 60 + Number(m[2]) : NaN;
 }
 
+// Gewicht im Schritttext, z. B. "120 g" in "Pour to 120 g"
+const GRAMS_RE = /(\d+(?:[.,]\d+)?)(\s*|\u00a0)g\b/;
+
+// Schritttext mit umgerechneter Zielmenge (nur die Zahl ändert sich)
+function scaledText(s, water) {
+  if (s.share == null) return s.text;
+  return s.text.replace(GRAMS_RE, (_, n, sp) => `${Math.round(water * s.share)}${sp}g`);
+}
+
 function parseRecipe(text, file) {
   const fm = text.replace(/\r/g, '').match(/^---\s*\n([\s\S]*?)\n---[^\n]*\n?/);
   if (!fm) throw new Error(`${file}: the block between --- lines is missing`);
@@ -26,7 +35,7 @@ function parseRecipe(text, file) {
     if (isNaN(v)) throw new Error(`${file}: "${k}" is missing or not a number`);
     return v;
   };
-  // Ohne Temperatur im Rezept: 94 °C
+  // Ohne Temperatur im Rezept: 94 °C (nur Info; im Setup starten neue Brühungen bei 93 °C)
   const dose = num('dose'), ratio = num('ratio'), temp = meta.temp ? num('temp') : 94;
   const water = meta.water ? num('water') : Math.round(dose * ratio);
   const body = text.replace(/\r/g, '').slice(fm[0].length);
@@ -37,10 +46,13 @@ function parseRecipe(text, file) {
     if (/^#{1,6}\s/.test(line)) break; // nächste Überschrift beendet die Schritte
     const m = line.match(/^\s*[-*]\s+(.*)$/);
     if (!m) continue;
-    const [t, g, act, note] = m[1].split('|').map((x) => x.trim());
+    // Zeit | Text, wie er im Timer steht | Hinweis (optional). Ein Gewicht im Text ("Pour to 120 g")
+    // ist die Zielmenge; nur diese Zahl rechnet die App um, wenn Dose oder Ratio anders sind.
+    const [t, act, note] = m[1].split('|').map((x) => x.trim());
     const at = toSec(t);
     if (isNaN(at) || !act) throw new Error(`${file}: step "${line.trim()}" could not be read`);
-    const grams = parseFloat(String(g || '').replace(',', '.'));
+    const gm = act.match(GRAMS_RE);
+    const grams = gm ? parseFloat(gm[1].replace(',', '.')) : NaN;
     steps.push({ at, share: isNaN(grams) ? null : grams / water, text: act, ...(note ? { note } : {}) });
   }
   if (!steps.length) throw new Error(`${file}: no steps found`);
@@ -54,8 +66,8 @@ function parseRecipe(text, file) {
     dose, ratio, temp,
     grindHint: meta.grind ? `Recipe suggests: ${meta.grind}` : '',
     targetTime: toSec(meta.time) || steps[steps.length - 1].at + 60,
-    // Zusatzzeile am letzten Schritt; "none" = keine (z. B. Espresso)
-    finish: meta.finish ? (meta.finish.toLowerCase() === 'none' ? '' : meta.finish) : 'Let drain',
+    // Zusatzzeile unter dem letzten Schritt, genau wie in der Datei (z. B. "Let drain (~3:30)"); leer = keine
+    finish: meta.finish && meta.finish.toLowerCase() !== 'none' ? meta.finish : '',
     steps,
   };
 }
@@ -105,6 +117,8 @@ function stepMain(st) {
 // Den Text ("Let drain") kann ein Rezept mit finish ändern; ältere Brühungen haben kein finish.
 function stepView(st, i, n, targetTime, finish = 'Let drain') {
   const last = i === n - 1;
+  // Neue Brühungen: Text und Abschlusszeile stehen wörtlich so in der Rezeptdatei
+  if (st.literal) return { main: st.text, note: st.note || '', drain: last ? finish || '' : '' };
   return {
     main: stepMain(st) + (last ? '.' : ''),
     note: st.note || '',
@@ -340,7 +354,7 @@ function applyRecipe() {
   if (!r) { $('grind-hint').textContent = ''; updateFilterVisibility(); updateWater(); return; }
   $('dose').value = r.dose;
   $('ratio').value = r.ratio;
-  $('temp').value = r.temp;
+  // Temperatur kommt nicht aus dem Rezept: neue Brühungen starten bei 93 °C, sonst bleibt der gesetzte Wert
   $('grind-hint').textContent = '· ' + r.grindHint.replace('Recipe suggests: ', '');
   updateFilterVisibility();
   updateWater();
@@ -400,7 +414,7 @@ function initSetup() {
         grindUnit: grindUnit(),
         temp: parseFloat($('temp').value),
       },
-      steps: r.steps.map((s) => ({ at: s.at, target: s.share == null ? null : Math.round(water * s.share), text: s.text, note: s.note || '' })),
+      steps: r.steps.map((s) => ({ at: s.at, target: s.share == null ? null : Math.round(water * s.share), text: scaledText(s, water), note: s.note || '', literal: true })),
       targetTime: r.targetTime,
       finish: r.finish,
       result: null,
@@ -819,7 +833,7 @@ function setPicker(field, value) {
   inp.value = value || '';
 }
 
-const NEW_BREW_DEFAULTS = { grind: 1 };
+const NEW_BREW_DEFAULTS = { grind: 1, temp: 93 };
 
 function startNew() {
   refineParent = null;
@@ -827,8 +841,9 @@ function startNew() {
   $('grind').value = '';
   setGrindUnit('clicks');
   applyRecipe();
-  // Temperatur kommt aus dem Rezept; Mahlgrad startet bei 1 Klick
+  // Neue Brühung: 93 °C für alle Brühmethoden und Rezepte, Mahlgrad startet bei 1 Klick
   $('grind').value = NEW_BREW_DEFAULTS.grind;
+  $('temp').value = NEW_BREW_DEFAULTS.temp;
   refreshPickers();
   $('bean').value = '';
   $('bean').readOnly = false;
