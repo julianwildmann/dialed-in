@@ -8,6 +8,7 @@ water: 320
 temp: 92
 grind: medium-fine
 time: 3:15
+finish: Let drain (~3:15)
 description: Half percolation with the switch open, half immersion with it closed.
 ---
 
@@ -16,6 +17,6 @@ Source: https://www.timer.coffee/recipes/hario-switch/the-coffee-chronicler-hari
 Before brewing: rinse the filter, discard the water, open the switch.
 
 ## Steps
-- 0:00 | 160 g | Pour | in circles, switch open
-- 0:45 | 320 g | Close switch, then pour | let it steep
-- 2:00 | –     | Open switch
+- 0:00 | Pour to 160 g | in circles, switch open
+- 0:45 | Close switch, then pour to 320 g | let it steep
+- 2:00 | Open switch

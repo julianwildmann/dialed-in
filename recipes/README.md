@@ -28,24 +28,22 @@ Die App lädt beim Start alle Dateien, die in `index.md` stehen. Ein Brewer ohne
 | `water` | Wasser in g, auf das sich die Gramm in den Schritten beziehen |
 | `temp` | Wassertemperatur des Rezepts in °C (nur zur Info; im Setup starten neue Brühungen immer bei 93 °C) |
 | `grind` | Mahlgrad-Empfehlung als Text, z. B. `medium-fine` |
-| `time` | Ziel-Gesamtzeit, z. B. `3:30` |
+| `time` | Ziel-Gesamtzeit, z. B. `3:30` (steuert den Fortschrittsbalken im letzten Schritt) |
 | `description` | Ein Satz zum Rezept |
-| `finish` | Optional. Zusatzzeile am letzten Schritt, Standard `Let drain`. Z. B. `Done` (AeroPress) oder `none` für keine Zeile (Espresso). |
+| `finish` | Optional. Zeile unter dem letzten Schritt, genau so wie sie im Timer stehen soll, z. B. `Let drain (~3:30)` oder `Done (~1:30)`. Weglassen = keine Zeile (z. B. Espresso). |
 
 ## Schritte
-Jede Zeile beginnt mit `- ` und hat bis zu vier Teile, getrennt durch `|`:
+Die Texte stehen genau so in der Datei, wie sie im Timer erscheinen. Jede Zeile beginnt mit `- ` und hat bis zu drei Teile, getrennt durch `|`:
 
 ```
-- Zeit | Zielmenge | Handlung | Hinweis (optional)
-- 0:45 | 120 g     | Pour      | in circles
-- 1:45 | –         | Stir gently once, then swirl
+- Zeit | Anweisung (groß im Timer und in der Liste) | Hinweis (optional, klein unter der Anweisung)
+- 0:45 | Pour to 120 g | in circles
+- 1:45 | Stir gently once, then swirl
 ```
 
 - **Zeit:** wann der Schritt beginnt (`m:ss`).
-- **Zielmenge:** Gesamtgewicht auf der Waage am Ende des Schritts. `–` heißt: kein Aufguss (z. B. nur Swirl).
-- **Handlung:** kurz, ohne Zeitangabe. Mit Zielmenge zeigt die App „Handlung to X g“, z. B. „Pour to 120 g“. Endet die Handlung schon mit „at“ oder „to“ (z. B. „Stop the shot at“), hängt die App nur das Gewicht an. Die Art des Gießens (gently, in circles …) gehört in den Hinweis.
-- Die Gramm beziehen sich auf `water`. Ändert man im Setup Kaffeemenge oder Ratio, skalieren die Schritte automatisch mit.
-- Der letzte Schritt bekommt in der App automatisch „Let drain (~Zeit)“, außer `finish` sagt etwas anderes.
+- **Anweisung:** steht wörtlich im Timer. Ein Gewicht darin (z. B. `120 g`) ist die Zielmenge, also das Gesamtgewicht auf der Waage am Ende des Schritts. Ohne Gewicht ist es ein Schritt ohne Aufguss (z. B. nur Swirl).
+- Das Gewicht bezieht sich auf `water`. Ändert man im Setup Kaffeemenge oder Ratio, rechnet die App nur diese Zahl um; der übrige Text bleibt genau wie in der Datei.
 - Beim Espresso meint `water` das Gewicht des Shots in der Tasse.
 
 Freier Text außerhalb von `## Steps` wird ignoriert und kann für eigene Notizen genutzt werden.

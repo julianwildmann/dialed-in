@@ -8,7 +8,7 @@ water: 200
 temp: 96
 grind: fine filter
 time: 1:30
-finish: Done
+finish: Done (~1:30)
 description: Short steep with two stirs, quick and strong.
 ---
 
@@ -17,6 +17,6 @@ Source: https://aeroprecipe.com/recipes/tim-wendelboe
 Standard position, rinse the paper.
 
 ## Steps
-- 0:00 | 200 g | Pour | all water, stir 3× back to front, then put plunger on
-- 1:10 | –     | Remove plunger, stir 3× | put plunger back on
-- 1:15 | –     | Press | all the way
+- 0:00 | Pour to 200 g | all water, stir 3× back to front, then put plunger on
+- 1:10 | Remove plunger, stir 3× | put plunger back on
+- 1:15 | Press | all the way
