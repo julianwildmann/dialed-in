@@ -17,7 +17,7 @@ Die Schritte liegen untereinander. Vorwärts geht es über den Hauptknopf unten,
    - Bei einer bestehenden Bohne steht unter der Karte „Last brewed on 7 December. Overall rating: X/5“. Ältere Bewertungen auf der 10er-Skala werden dafür halbiert (7/10 → 3.5/5). Jeder geänderte Wert ist markiert, und statt dieser Zeile steht dann jede Änderung in einer eigenen Zeile. Bei mehr als einer Änderung kommt der Hinweis „Change only one variable per brew.“
    - Ebenfalls nur bei einer bestehenden Bohne: „Show brew diary“ klappt das Tagebuch mit allen Brühungen auf (langes Drücken auf einen Eintrag kopiert ihn als Text), und über das Mülleimer-Icon rechts neben dem Bohnennamen löschst du die Bohne (mit Rückfrage).
    - „Let's brew!“ führt zum Timer.
-2. **Timer:** Oben stehen die Zeit und die aktuelle Anweisung („Pour … until X g“) mit Fortschrittsbalken, im unteren Drittel die Liste „Steps“.
+2. **Timer:** Oben stehen die Zeit und die aktuelle Anweisung (z. B. „Pour to 150 g“, darunter die Art des Gießens als Notiz) mit Fortschrittsbalken, im unteren Drittel die Liste „Steps“.
    - Beim Schrittwechsel ertönt ein weicher Gong, das Handy vibriert und die Anweisung pulsiert kurz.
    - Der letzte Schritt zeigt „Let drain (~Zielzeit)“.
    - Wer vor dem Ablaufen stoppt, wird gefragt, ob wirklich gestoppt werden soll.

@@ -14,7 +14,7 @@ description: One sentence about the recipe.
 Free notes for yourself (not shown in the app).
 
 ## Steps
-- 0:00 | 45 g  | Pour gently | bloom, then swirl
-- 0:45 | 150 g | Pour in circles
-- 1:30 | 240 g | Pour in circles
+- 0:00 | 45 g  | Pour | gently, bloom, then swirl
+- 0:45 | 150 g | Pour | in circles
+- 1:30 | 240 g | Pour | in circles
 - 2:00 | –     | Swirl gently

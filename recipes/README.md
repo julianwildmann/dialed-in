@@ -37,12 +37,13 @@ Jede Zeile beginnt mit `- ` und hat bis zu vier Teile, getrennt durch `|`:
 
 ```
 - Zeit | Zielmenge | Handlung | Hinweis (optional)
-- 0:45 | 120 g     | Pour in circles
+- 0:45 | 120 g     | Pour      | in circles
 - 1:45 | –         | Stir gently once, then swirl
 ```
 
 - **Zeit:** wann der Schritt beginnt (`m:ss`).
 - **Zielmenge:** Gesamtgewicht auf der Waage am Ende des Schritts. `–` heißt: kein Aufguss (z. B. nur Swirl).
+- **Handlung:** kurz, ohne Zeitangabe. Mit Zielmenge zeigt die App „Handlung to X g“, z. B. „Pour to 120 g“. Endet die Handlung schon mit „at“ oder „to“ (z. B. „Stop the shot at“), hängt die App nur das Gewicht an. Die Art des Gießens (gently, in circles …) gehört in den Hinweis.
 - Die Gramm beziehen sich auf `water`. Ändert man im Setup Kaffeemenge oder Ratio, skalieren die Schritte automatisch mit.
 - Der letzte Schritt bekommt in der App automatisch „Let drain (~Zeit)“, außer `finish` sagt etwas anderes.
 - Beim Espresso meint `water` das Gewicht des Shots in der Tasse.

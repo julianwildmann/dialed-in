@@ -17,6 +17,6 @@ Source: https://aeroprecipe.com/recipes/james-hoffmann-aeropress-recipe
 Standard position on the server, no need to rinse the paper. For medium roasts 90–95 °C.
 
 ## Steps
-- 0:00 | 200 g | Pour all water | wet all grounds, then put plunger on ~1 cm to seal
+- 0:00 | 200 g | Pour | all water, wet all grounds, then put plunger on ~1 cm to seal
 - 2:00 | –     | Swirl gently | hold brewer and plunger together
 - 2:30 | –     | Press gently | about 30 s
