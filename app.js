@@ -796,7 +796,7 @@ function markChanges() {
   const msg = $('refine-changes');
   // Jede Änderung in einer eigenen Zeile; bei mehr als einer ein Hinweis im Stil der Fehlermeldungen
   msg.innerHTML = n === 0
-    ? `<p class="hint">${escapeHtml(lastBrewLine(refineParent))}</p>`
+    ? `<p class="text-light">${escapeHtml(lastBrewLine(refineParent))}</p>`
     : diff.map((d) => `<p class="chg">${escapeHtml(d)}</p>`).join('') +
       (n > 1 ? '<p class="err">Change only one variable per brew.</p>' : '');
 }
@@ -1016,9 +1016,9 @@ function renderBeanExtras(bean) {
     return `<div class="entry" data-entry="${id}"><p class="e-head">${escapeHtml(fmtDay(b.createdAt))} · ${escapeHtml(brewTitle(b))}</p>` +
       (d.refined.length ? `<p class="e-sub">${lines(d.refined)}</p>` : '') +
       `<p class="e-block">${lines(d.setup)}</p><p class="e-block">${lines(d.result)}</p>` +
-      `<button type="button" class="e-del" data-del="${id}">Delete this brew</button>` +
+      `<button type="button" class="btn-text e-del" data-del="${id}">Delete this brew</button>` +
       `<span data-confirm="${id}" hidden>Delete this brew? This cannot be undone. ` +
-      `<button type="button" class="e-del" data-del-yes="${id}">Yes, delete</button><button type="button" class="e-del" data-del-no="${id}">Cancel</button></span></div>`;
+      `<button type="button" class="btn-text e-del" data-del-yes="${id}">Yes, delete</button><button type="button" class="btn-text e-del" data-del-no="${id}">Cancel</button></span></div>`;
   }).join('');
 }
 

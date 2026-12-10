@@ -38,6 +38,7 @@ Wie man ein Rezept anpasst oder neu anlegt (Vorlage: `recipes/_template.md`), st
 
 ## Technik
 - Reines HTML + JavaScript (`index.html`, `app.js`), kein Build, keine Abhängigkeiten.
+- UI-Elemente sind als feste Klassen in `index.html` definiert (Block „UI-Elemente (Standard)“): `.btn-primary`, `.btn-secondary`, `.btn-text`, `.h1`, `.h2`, `.h3`, `.text`, `.text-light`. Farben und Radien der Buttons stehen als Variablen in `:root`. Neue Elemente nutzen nur diese Klassen.
 - Läuft statisch, z. B. über GitHub Pages.
 - Homescreen-Icon und Favicon: `apple-touch-icon.png`, `favicon.svg`, `favicon-32.png`.
 
