@@ -1,6 +1,6 @@
 ---
 id: aeropress-wendelboe
-name: Tim Wendelboe AeroPress
+name: Tim Wendelboe
 brewers: Aeropress
 dose: 14
 ratio: 14.29

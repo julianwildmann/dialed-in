@@ -1,6 +1,6 @@
 ---
 id: v60-hoffmann
-name: James Hoffmann Ultimate V60
+name: James Hoffmann
 brewers: V60
 dose: 30
 ratio: 16.67
