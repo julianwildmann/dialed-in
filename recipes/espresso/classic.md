@@ -7,7 +7,7 @@ ratio: 2
 water: 36
 temp: 93
 grind: fine
-time: 0:28
+time: 0:30
 finish: none
 description: The common baseline: 18 g in, 36 g out, 25–30 s.
 ---
@@ -17,4 +17,4 @@ Source: https://3fe.com/pages/espresso-brew-guide
 Shot too fast: grind finer. Too slow: grind coarser.
 
 ## Steps
-- 0:00 | 36 g | Start the shot | stop at the target weight, aim for 25–30 s
+- 0:00 | 36 g | Stop the shot at | aim for 25–30 s
