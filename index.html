@@ -111,6 +111,17 @@
     /* Bestehende Bohnen: Korall mit weißer Schrift */
     .tile.bean { background: var(--accent); border-color: var(--accent); color: #fff; }
     .tile.bean:active { background: #d94f40; }
+    /* Bearbeiten wie auf dem iPhone-Homescreen: lange drücken, Kacheln wackeln, X löscht */
+    .tile.bean { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+    .tile-x { display: none; position: absolute; top: 6px; left: 6px; width: 26px; height: 26px; border-radius: 50%; background: rgba(29,29,27,.75); color: #fff; font-size: 18px; font-weight: 400; line-height: 26px; text-align: center; }
+    /* Größere Tippfläche um das X */
+    .tile-x::after { content: ''; position: absolute; inset: -10px; }
+    #view-home.editing .tile-x { display: block; }
+    #view-home.editing .tile.bean { animation: wiggle .3s ease-in-out infinite alternate; }
+    #view-home.editing .tile.bean:nth-child(even) { animation-delay: -.15s; }
+    #view-home.editing .tile.bean:active { background: var(--accent); }
+    @keyframes wiggle { from { transform: rotate(-1.6deg); } to { transform: rotate(1.6deg); } }
+    @media (prefers-reduced-motion: reduce) { #view-home.editing .tile.bean { animation: none; } }
     .small-btn { position: fixed; left: 50%; bottom: calc(12px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: auto; margin: 0; border: 0; font-size: var(--fs-s); text-decoration: underline; color: var(--muted); white-space: nowrap; }
     #import-msg { margin-top: var(--gap); text-align: center; }
 
@@ -375,6 +386,15 @@
     -->
   </section>
 
+  <!-- Bohne löschen (Setup oder Startseite): Rückfrage als Modal -->
+  <div id="bean-delete-confirm" class="overlay" hidden>
+    <div class="overlay-box">
+      <p class="overlay-title">Delete bean?</p>
+      <p id="bean-delete-text"></p>
+      <button id="btn-bean-delete-no" class="primary" type="button">Cancel</button>
+      <button id="btn-bean-delete-yes" type="button">Yes, delete</button>
+    </div>
+  </div>
   <div id="toast" class="toast" role="status" hidden>Copied</div>
 
   <!-- Schritt 1: Setup -->
@@ -488,15 +508,6 @@
       </div>
       <div class="bottom-action"><button type="submit" class="go primary">Let's brew!</button></div>
     </form>
-    <!-- Bohne löschen: Rückfrage als Modal (wie beim vorzeitigen Stoppen des Timers) -->
-    <div id="bean-delete-confirm" class="overlay" hidden>
-      <div class="overlay-box">
-        <p class="overlay-title">Delete bean?</p>
-        <p id="bean-delete-text"></p>
-        <button id="btn-bean-delete-no" class="primary" type="button">Cancel</button>
-        <button id="btn-bean-delete-yes" type="button">Yes, delete</button>
-      </div>
-    </div>
     <!-- Regler für einen Wert der Rezeptkarte -->
     <div id="sheet" hidden>
       <div class="sheet-panel">

@@ -895,6 +895,7 @@ let currentBean = null;
 function renderHome() {
   const grid = $('bean-grid');
   grid.querySelectorAll('[data-bean]').forEach((el) => el.remove());
+  if (!brewsByBean().size) setHomeEditing(false);
   // Bis 3 Kacheln: nur so viele Spalten wie Kacheln (zentriert), sonst volles 3er-Grid
   grid.style.setProperty('--cols', Math.min(3, brewsByBean().size + 1));
   for (const bean of brewsByBean().keys()) {
@@ -902,7 +903,7 @@ function renderHome() {
     b.type = 'button';
     b.className = 'tile bean';
     b.dataset.bean = bean;
-    b.innerHTML = `<span class="tile-name">${escapeHtml(bean)}</span>`;
+    b.innerHTML = `<span class="tile-x" data-x="1" role="button" aria-label="Delete ${escapeHtml(bean)}">×</span><span class="tile-name">${escapeHtml(bean)}</span>`;
     grid.appendChild(b);
   }
   // Import vorerst auskommentiert (Wunsch Jules)
@@ -930,7 +931,62 @@ function fitTiles() {
   }
 }
 
+// Bearbeiten-Modus der Startseite: Bohnen wackeln und zeigen ein X zum Löschen
+function setHomeEditing(on) {
+  $('view-home').classList.toggle('editing', on);
+}
+
+// Rückfrage zum Löschen einer Bohne (Startseite und Setup)
+let pendingDeleteBean = null;
+function askDeleteBean(bean) {
+  pendingDeleteBean = bean;
+  const n = beanBrews(bean).length;
+  $('bean-delete-text').textContent = `"${bean}" and its ${n} ${n === 1 ? 'brew' : 'brews'} will be removed. This cannot be undone.`;
+  $('bean-delete-confirm').hidden = false;
+}
+
+// Lange drücken (ca. 0,5 s) auf eine Bohnen-Kachel startet den Bearbeiten-Modus
+function initHomeEditing() {
+  const grid = $('bean-grid');
+  let press = null, suppressClick = false;
+  const cancel = () => { if (press) clearTimeout(press.timer); press = null; };
+  grid.addEventListener('pointerdown', (e) => {
+    const t = e.target.closest('[data-bean]');
+    if (!t || $('view-home').classList.contains('editing')) return;
+    cancel();
+    press = { x: e.clientX, y: e.clientY };
+    press.timer = setTimeout(() => {
+      press = null;
+      suppressClick = true;
+      setHomeEditing(true);
+      if (navigator.vibrate) navigator.vibrate(30);
+    }, 500);
+  });
+  grid.addEventListener('pointermove', (e) => { if (press && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 10) cancel(); });
+  grid.addEventListener('pointerup', cancel);
+  grid.addEventListener('pointercancel', cancel);
+  grid.addEventListener('contextmenu', (e) => { if (e.target.closest('[data-bean]')) e.preventDefault(); });
+  // Klicks abfangen, bevor sie eine Bohne öffnen
+  grid.addEventListener('click', (e) => {
+    if (suppressClick) { suppressClick = false; e.stopImmediatePropagation(); return; }
+    if (!$('view-home').classList.contains('editing')) return;
+    e.stopImmediatePropagation();
+    const t = e.target.closest('[data-bean]');
+    if (t && e.target.closest('[data-x]')) askDeleteBean(t.dataset.bean);
+    else if (!t) setHomeEditing(false);
+  }, true);
+  // Tippen irgendwo außerhalb der Bohnen-Kacheln beendet den Modus
+  document.addEventListener('click', (e) => {
+    if (!$('view-home').classList.contains('editing') || e.target.closest('[data-bean], .overlay')) return;
+    // Wie auf dem iPhone: der Tipp beendet nur den Modus und löst sonst nichts aus
+    e.stopPropagation();
+    e.preventDefault();
+    setHomeEditing(false);
+  }, true);
+}
+
 function goHome() {
+  setHomeEditing(false);
   // $('import-msg').hidden = true; // Import vorerst auskommentiert
   renderHome();
   showView('home');
@@ -1043,6 +1099,7 @@ function initHome() {
     if (show) $('bean-log').scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
   initLongPressCopy();
+  initHomeEditing();
   /* Import vorerst auskommentiert (Wunsch Jules). importFile() bleibt im Code.
   $('btn-import').addEventListener('click', () => $('import-file').click());
   $('btn-import-empty').addEventListener('click', () => $('import-file').click());
@@ -1073,17 +1130,16 @@ function initHome() {
   $('btn-back-home').addEventListener('click', goHome);
 
   // Bohne löschen: entfernt alle Brühungen dieser Bohne, nach Rückfrage auf der Seite
-  $('btn-bean-delete').addEventListener('click', () => {
-    const n = beanBrews(currentBean).length;
-    $('bean-delete-text').textContent = `"${currentBean}" and its ${n} ${n === 1 ? 'brew' : 'brews'} will be removed. This cannot be undone.`;
-    $('bean-delete-confirm').hidden = false;
-  });
+  $('btn-bean-delete').addEventListener('click', () => askDeleteBean(currentBean));
   $('btn-bean-delete-no').addEventListener('click', () => { $('bean-delete-confirm').hidden = true; });
   $('btn-bean-delete-yes').addEventListener('click', () => {
     const key = (b) => (b.setup.bean || '').trim() || 'Unnamed bean';
-    try { saveBrews(loadBrews().filter((b) => key(b) !== currentBean)); } catch { /* Speicher blockiert */ }
-    currentBean = null;
-    goHome();
+    try { saveBrews(loadBrews().filter((b) => key(b) !== pendingDeleteBean)); } catch { /* Speicher blockiert */ }
+    $('bean-delete-confirm').hidden = true;
+    // Auf der Startseite bleibt der Bearbeiten-Modus an (solange es noch Bohnen gibt)
+    if (currentView === 'home') { renderHome(); }
+    else { currentBean = null; goHome(); }
+    pendingDeleteBean = null;
   });
 }
 
