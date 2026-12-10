@@ -487,7 +487,7 @@ function renderCard() {
     const cls = ['chip', $(c.id).classList.contains('changed') ? 'changed' : ''].join(' ');
     const err = !setupErrors.has(c.id) ? '' : c.id === 'recipe' ? '<p class="caption err">No recipe for this brewer yet.</p>'
       : `<p class="caption err">Please set ${escapeHtml(c.label.toLowerCase())}.</p>`;
-    return `<div class="chip-wrap ${c.cls || ''}"><button type="button" class="${cls}" data-chip="${c.id}"><span class="cl">${escapeHtml(c.id === 'ratio' ? `Ratio · ${waterAmount() ?? '–'} g water` : c.id === 'grind' ? (grindUnit() === 'clicks' ? 'Grind size · Clicks' : 'Grind size') : c.label)}</span><span class="cv">${escapeHtml(v || (c.small ? '+' : c.kind === 'number' ? 'set' : '–'))}</span></button>${err}</div>`;
+    return `<div class="chip-wrap ${c.cls || ''}"><button type="button" class="${cls}" data-chip="${c.id}"><span class="cl">${escapeHtml(c.id === 'ratio' ? `Ratio · ${waterAmount() ?? '–'} g water` : c.label)}</span><span class="cv">${escapeHtml(v || (c.small ? '+' : c.kind === 'number' ? 'set' : '–'))}</span></button>${err}</div>`;
   };
   // Nur neu aufbauen, wenn sich etwas geändert hat: sonst geht ein Tap verloren,
   // wenn das Bohnen-Feld beim Antippen eines Chips den Fokus verliert.
@@ -801,11 +801,11 @@ function markChanges() {
       (n > 1 ? '<p class="caption err">Change only one variable per brew.</p>' : '');
 }
 
-// "Last brew: 7 December. Overall rating 3.75/5". Ältere Bewertungen auf der 10er-Skala
+// "Last brewed on 7 December. Overall rating: 3.75/5". Ältere Bewertungen auf der 10er-Skala
 // werden auf die 5er-Skala umgerechnet (halbiert, auf 0,25 gerundet), z. B. 7/10 → 3.5/5.
 function lastBrewLine(b) {
   const o = lastScaleValue(b.result, 'overall');
-  return `Last brew: ${fmtDay(b.createdAt)}.` + (o != null ? ` Overall rating ${o}/5` : '');
+  return `Last brewed on ${fmtDay(b.createdAt)}.` + (o != null ? ` Overall rating: ${o}/5` : '');
 }
 
 function setPicker(field, value) {
