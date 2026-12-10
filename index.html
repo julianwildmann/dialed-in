@@ -29,8 +29,8 @@
       /* Buttons */
       --primary-bg: #3d3d3a;   /* Primary Button: weiches Anthrazit statt Tiefschwarz */
       --primary-ink: #fff;
-      --radius-btn: 6px;       /* Buttons im Inhalt und in Dialogen */
-      --radius-cta: 10px;      /* Hauptknopf unten */
+      --radius-btn: 10px;      /* alle Buttons */
+      --btn-h: 46px;           /* Höhe Primary/Secondary */
     }
     html { background: var(--bg); }
     body { font-family: system-ui, -apple-system, sans-serif; margin: 0 auto; padding: 12px 16px; max-width: 520px; font-size: var(--fs-m); line-height: 1.35; color: var(--ink); -webkit-font-smoothing: antialiased; }
@@ -48,16 +48,23 @@
        Abstände und Breiten kommen vom jeweiligen Ort.
        Buttons:  .btn-primary   eine Hauptaktion pro Bildschirm
                  .btn-secondary Nebenaktion mit Rahmen
-                 .btn-text      Textlink-Knopf ohne Rahmen
-       Schrift:  .h1  Name der App (Startseite)
+                 .btn-text      Textlink-Knopf ohne Rahmen und Unterstreichung
+       Schrift:  .page-title  Seitentitel (SETUP, TIMER, RESULT)
+                 .h1  Name der App (Startseite)
                  .h2  Titel: Bohnenname, Dialoge
                  .h3  Zwischenüberschrift: Bottom Sheets
                  .text        Fließtext
-                 .text-light  Hinweise, Zweitinfos
+                 .text-light  Hinweise, Zweitinfos (14 px)
+                 .caption     kleinste Stufe (12 px)
+       Ausnahme: die Notiz im Timer bleibt 17 px (aus ~1 m lesbar).
        ================================================================== */
-    .btn-primary, .btn-primary:active { background: var(--primary-bg); border: 1px solid var(--primary-bg); color: var(--primary-ink); font-weight: 600; border-radius: var(--radius-btn); }
-    .btn-secondary { background: transparent; border: 1px solid var(--ink); color: var(--ink); font-weight: 400; border-radius: var(--radius-btn); }
-    .btn-text { background: none; border: 0; color: var(--muted); font-weight: 400; }
+    .btn-primary, .btn-primary:active { background: var(--primary-bg); border: 1px solid var(--primary-bg); color: var(--primary-ink); font-weight: 600; border-radius: var(--radius-btn); min-height: var(--btn-h); }
+    .btn-secondary { background: transparent; border: 1px solid var(--ink); color: var(--ink); font-weight: 400; border-radius: var(--radius-btn); min-height: var(--btn-h); }
+    .btn-text { background: none; border: 0; color: var(--muted); font-weight: 400; text-decoration: none; }
+    /* Seitentitel (SETUP, TIMER, RESULT): eigenes Element, keine H1 */
+    .page-title { margin: 4px 0 0; font-family: var(--mono); font-size: var(--fs-l); font-weight: 500; letter-spacing: .02em; text-transform: uppercase; color: var(--accent); }
+    /* Caption: kleinste Stufe, z. B. Kachel-Labels, Fehler, Mini-Hinweise */
+    .caption { font-size: var(--fs-xs); color: var(--muted); font-weight: 400; }
     .h1 { font-size: 44px; font-weight: 800; letter-spacing: -0.03em; line-height: 1; }
     .h2 { font-size: var(--fs-xl); font-weight: 800; letter-spacing: -0.02em; }
     .h3 { font-size: var(--fs-l); font-weight: 800; }
@@ -74,15 +81,13 @@
     html { touch-action: manipulation; }
     button { touch-action: manipulation; }
     /* Fehlerhinweise dezent: grau, klein, kein Korall (Korall gehört den Seitentiteln) */
-    .err { font-size: var(--fs-xs); color: var(--muted); font-weight: 400; margin-top: 3px; }
+    .err { margin-top: 3px; }
     .row { display: flex; gap: 8px; }
     .row > * { flex: 1; min-width: 0; }
 
     /* Kopfzeile: dezenter Zurück-Link, darunter der Seitentitel "STEP 1 | SETUP" */
     .bar { display: flex; flex-direction: column; align-items: flex-start; margin-bottom: 16px; }
     .bar button { width: auto; margin: 0 0 0 -8px; padding: 0 8px; font-size: var(--fs-s); border: 0; color: var(--muted); }
-    .kicker { margin: 4px 0 0; font-family: var(--mono); font-size: var(--fs-l); font-weight: 500; letter-spacing: .02em; text-transform: uppercase; color: var(--accent); }
-    .kicker span { color: var(--accent); }
     h2 { margin: 0; }
 
     /* Startseite: "New bean" auf halber Höhe (Daumen), Import unten mittig */
@@ -123,7 +128,7 @@
     .tile-name.hyph { hyphens: auto; -webkit-hyphens: auto; overflow-wrap: anywhere; }
     .tile-name.s { font-size: var(--fs-s); }
     .tile-name.xs { font-size: var(--fs-xs); line-height: 1.05; }
-    .tile-label { position: absolute; left: 0; right: 0; bottom: 8px; font-size: var(--fs-xs); font-weight: 400; letter-spacing: .04em; color: var(--muted); }
+    .tile-label { position: absolute; left: 0; right: 0; bottom: 8px; letter-spacing: .04em; }
     .tile-new .tile-label { color: rgba(255,255,255,.75); }
     /* "New Bean": normale App-Schrift, ohne Sperrung (wirkte sonst wie Monospace) */
     #btn-home-new .tile-label { font-family: system-ui, -apple-system, sans-serif; font-size: 13px; font-weight: 500; letter-spacing: -0.01em; }
@@ -145,14 +150,14 @@
     #view-home.editing .tile.bean:active { background: var(--accent); }
     @keyframes wiggle { from { transform: rotate(-1.6deg); } to { transform: rotate(1.6deg); } }
     @media (prefers-reduced-motion: reduce) { #view-home.editing .tile.bean { animation: none; } }
-    .small-btn { position: fixed; left: 50%; bottom: calc(12px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: auto; margin: 0; font-size: var(--fs-s); text-decoration: underline; white-space: nowrap; }
+    .small-btn { position: fixed; left: 50%; bottom: calc(12px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: auto; margin: 0; font-size: var(--fs-s); white-space: nowrap; }
     #import-msg { margin-top: var(--gap); text-align: center; }
 
     /* Bestehende Bohne im Setup: Löschen oben rechts, Tagebuch unter der Karte */
     #view-setup { position: relative; }
     .icon-btn { position: absolute; top: -6px; right: 6px; width: 44px; min-height: 44px; margin: 0; padding: 0; border: 0; color: var(--muted); display: flex; align-items: center; justify-content: center; }
     #bean-log { margin-top: 12px; }
-    .log-hint { font-size: var(--fs-xs); margin-bottom: 4px; }
+    .log-hint { margin-bottom: 4px; }
     /* Protokoll: Einträge klar getrennt; langes Drücken kopiert einen Eintrag */
     .entry { border-top: 1px solid rgba(0,0,0,.18); padding: 16px 0; font-size: var(--fs-s); line-height: 1.45; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; transition: background .15s; }
     .entry:last-child { border-bottom: 1px solid rgba(0,0,0,.18); }
@@ -160,7 +165,7 @@
     .entry .e-head { font-size: var(--fs-m); font-weight: 700; margin-bottom: 4px; }
     .entry .e-sub { font-style: italic; color: var(--muted); margin-bottom: 6px; }
     .entry .e-block + .e-block { margin-top: 8px; }
-    .entry .e-del { width: auto; min-height: 32px; padding: 0; margin: 8px 16px 0 0; font-size: var(--fs-xs); text-decoration: underline; }
+    .entry .e-del { width: auto; min-height: 32px; padding: 0; margin: 8px 16px 0 0; font-size: var(--fs-s); }
     .toast { position: fixed; left: 50%; bottom: calc(110px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--primary-bg); color: var(--primary-ink); font-size: var(--fs-s); padding: 8px 16px; border-radius: 18px; z-index: 20; }
     /* Im Setup sind Fehler und Warnungen Korall */
     #view-setup .err { color: var(--accent); }
@@ -194,7 +199,6 @@
     .card-small .chip { min-height: 56px; padding: 4px 6px; border-radius: 8px; }
     .card-small .chip .cv { font-size: var(--fs-s); font-weight: 400; letter-spacing: 0; }
     .changed { background: var(--mark) !important; }
-    .go { min-height: 60px; font-size: var(--fs-l); margin-top: 18px; }
     #sheet { position: fixed; inset: 0; background: rgba(0,0,0,.35); display: flex; align-items: flex-end; z-index: 10; }
     /* Bottom Sheets: alle gleich, nie höher als 85 % des Bildschirms, Knopf mit Abstand zum Rand */
     .sheet-panel { display: flex; flex-direction: column; max-height: 85dvh; background: var(--bg); width: 100%; max-width: 520px; margin: 0 auto; padding: 16px 16px calc(34px + env(safe-area-inset-bottom)); box-sizing: border-box; border-top: 1px solid var(--ink); border-radius: 14px 14px 0 0; }
@@ -263,16 +267,14 @@
     /* Hauptknopf in Setup, Timer und Result immer auf derselben Höhe am unteren Rand */
     .bottom-action { position: fixed; left: 0; right: 0; bottom: 0; padding: 8px 16px calc(34px + env(safe-area-inset-bottom)); background: var(--bg); max-width: 520px; margin: 0 auto; box-sizing: border-box; z-index: 4; display: flex; justify-content: center; }
     /* Hauptknopf zentriert und schmaler als die volle Breite */
-    .bottom-action button { margin: 0; width: 60%; min-width: 200px; min-height: 46px; font-size: var(--fs-m); border-radius: 10px; }
+    .bottom-action button { margin: 0; width: 60%; min-width: 200px; font-size: var(--fs-m); }
     body.typing .bottom-action { visibility: hidden; }
     #view-setup, #view-timer, #view-result { padding-bottom: 104px; box-sizing: border-box; }
-    #cancel-confirm { margin-bottom: 12px; }
-    #cancel-confirm p { font-weight: 700; margin-bottom: 4px; }
     /* Zentriertes Overlay über den ganzen Bildschirm */
     .overlay { position: fixed; inset: 0; z-index: 20; background: rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; padding: 24px; }
     .overlay-box { background: var(--bg); border-radius: 14px; padding: 24px 20px; width: 100%; max-width: 360px; box-sizing: border-box; text-align: center; }
     .overlay-title { margin-bottom: 6px; }
-    .overlay-box button { min-height: 56px; margin-top: 12px; }
+    .overlay-box button { margin-top: 12px; }
 
     /* Ergebnis: mehr Luft, große Kategorien, schlanke Slider */
     #result-last { margin: -12px 0 16px; }
@@ -283,7 +285,7 @@
     /* Brühzeit ohne Rahmen: nur der Wert, antippen zum Ändern */
     #drawdown { width: 110px; flex: none; text-align: right; font-size: var(--fs-xl); font-weight: 800; min-height: 52px; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; }
     .srow { display: flex; align-items: center; gap: 10px; margin: 22px 0; }
-    .srow > label { width: 116px; flex: none; margin: 0 !important; font-weight: 700; }
+    .srow > label { width: 116px; flex: none; margin: 0 !important; }
     .srow > output { width: 58px; flex: none; text-align: right; font-size: var(--fs-xl); font-weight: 800; font-variant-numeric: tabular-nums; }
     .slider { flex: 1; min-width: 0; height: 48px; margin: 0; padding: 0; -webkit-appearance: none; appearance: none; background: transparent; border: 0; border-radius: 0; }
     .slider::-webkit-slider-runnable-track { height: 1px; background: var(--ink); }
@@ -306,12 +308,10 @@
       .chip { min-height: 58px; padding: 6px 10px; }
       .card-small .chip { min-height: 46px; }
       .card-small { margin: 8px 0; }
-      .go { min-height: 52px; margin-top: 10px; }
       #now-box { margin-top: 10px; }
       .step { padding: 3px 0 3px 20px; font-size: var(--fs-s); }
       .big { margin-top: 16px; }
       .bottom-action { padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
-      .bottom-action button { min-height: 44px; }
       #view-setup, #view-timer, #view-result { padding-bottom: 86px; }
       #view-timer:not([hidden]) { min-height: calc(100dvh - 48px); }
       .drip { width: 12vh; margin-bottom: 32px; }
@@ -399,11 +399,11 @@
             <path d="M25.2 36.6 Q22.9 41 25.1 45.6" stroke-width=".9"/>
           </g>
         </svg>
-        <span class="tile-label">New Bean</span>
+        <span class="caption tile-label">New Bean</span>
       </button>
     </div>
     <!-- Hinweis, falls eine Rezeptdatei nicht gelesen werden konnte -->
-    <p id="load-error" class="err load-error" hidden></p>
+    <p id="load-error" class="caption err load-error" hidden></p>
     <!-- Import vorerst auskommentiert (Wunsch Jules). Zum Reaktivieren die Kommentare entfernen.
     <button id="btn-import-empty" class="btn-text small-btn" type="button" hidden>Import brews from file</button>
     <input id="import-file" type="file" accept=".json,application/json" hidden>
@@ -423,7 +423,7 @@
 
   <!-- Schritt 1: Setup -->
   <section id="view-setup" hidden>
-    <div class="bar"><button id="btn-back-home" type="button">← Home</button><h2 class="kicker">Setup</h2></div>
+    <div class="bar"><button id="btn-back-home" type="button">← Home</button><h2 class="page-title">Setup</h2></div>
     <!-- Nur bei einer bestehenden Bohne: Bohne löschen (mit Rückfrage) -->
     <button id="btn-bean-delete" class="icon-btn" type="button" aria-label="Delete this bean" title="Delete this bean" hidden>
       <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>
@@ -431,7 +431,7 @@
     <p id="refine-info" class="text-light" hidden></p>
     <form id="setup-form" novalidate>
       <input id="bean" class="h2 bean-input" type="text" required placeholder="Bean Name" aria-label="Bean Name">
-      <p id="err-bean" class="err" hidden>Please enter a bean name.</p>
+      <p id="err-bean" class="caption err" hidden>Please enter a bean name.</p>
 
       <!-- Rezeptkarte: jeder Wert ist ein Chip; Antippen öffnet unten einen großen Regler.
            Die eigentlichen Felder bleiben unsichtbar als Datenquelle. -->
@@ -442,7 +442,7 @@
       <div id="bean-diary" hidden>
         <button id="btn-log-toggle" class="btn-text note-btn" type="button">Show brew diary</button>
         <div id="bean-log" hidden>
-          <p class="text-light log-hint">Long press an entry to copy it.</p>
+          <p class="caption log-hint">Long press an entry to copy it.</p>
           <div id="bean-brews"></div>
           <!-- Export/Import vorerst auskommentiert (Wunsch Jules)
           <button id="btn-bean-export" type="button">Export this bean as file</button>
@@ -543,11 +543,15 @@
 
   <!-- Schritt 2: Rezept-Timer -->
   <section id="view-timer" hidden>
-    <div class="bar"><button id="btn-back-setup" type="button">← Setup</button><h2 class="kicker">Timer</h2></div>
-    <!-- Rückfrage, damit ein laufender Timer nicht aus Versehen verloren geht -->
-    <div id="cancel-confirm" hidden>
-      <p>Cancel this brew? The running timer will be lost.</p>
-      <div class="row"><button id="btn-cancel-yes" class="btn-secondary" type="button">Yes, cancel</button><button id="btn-cancel-no" class="btn-secondary" type="button">Keep brewing</button></div>
+    <div class="bar"><button id="btn-back-setup" type="button">← Setup</button><h2 class="page-title">Timer</h2></div>
+    <!-- Rückfrage, damit ein laufender Timer nicht aus Versehen verloren geht (Dialog wie beim Stoppen) -->
+    <div id="cancel-confirm" class="overlay" hidden>
+      <div class="overlay-box">
+        <p class="h2 overlay-title">Cancel this brew?</p>
+        <p>The running timer will be lost.</p>
+        <button id="btn-cancel-no" class="btn-primary" type="button">Keep brewing</button>
+        <button id="btn-cancel-yes" class="btn-secondary" type="button">Yes, cancel</button>
+      </div>
     </div>
     <div class="timer-top">
     <div class="big" id="elapsed">0:00</div>
@@ -578,19 +582,19 @@
 
   <!-- Schritt 3: Ergebnis -->
   <section id="view-result" hidden>
-    <div class="bar"><h2 class="kicker">Result</h2></div>
+    <div class="bar"><h2 class="page-title">Result</h2></div>
     <p id="result-last" class="text-light" hidden>Ratings start at your last brew. Changed ratings are highlighted.</p>
     <form id="result-form" novalidate>
-      <div class="time-row"><label for="drawdown">Total brew time</label>
+      <div class="time-row"><label for="drawdown" class="h3">Total brew time</label>
       <!-- Eingabe als 3:30, 3.30, 3,30 oder 330; wird beim Verlassen zu m:ss -->
       <input id="drawdown" type="text" inputmode="decimal" placeholder="3:30" autocomplete="off"></div>
-      <p id="err-drawdown" class="err" hidden>Please enter a time like 3:30.</p>
+      <p id="err-drawdown" class="caption err" hidden>Please enter a time like 3:30.</p>
 
-      <div class="srow"><label for="r-overall">Overall</label><input class="slider" id="r-overall" type="range" min="1" max="5" step="0.25"><output id="o-overall"></output></div>
-      <div class="srow"><label for="r-acidity">Acidity</label><input class="slider" id="r-acidity" type="range" min="1" max="5" step="1"><output id="o-acidity"></output></div>
-      <div class="srow"><label for="r-sweetness">Sweetness</label><input class="slider" id="r-sweetness" type="range" min="1" max="5" step="1"><output id="o-sweetness"></output></div>
-      <div class="srow"><label for="r-bitterness">Bitterness</label><input class="slider" id="r-bitterness" type="range" min="1" max="5" step="1"><output id="o-bitterness"></output></div>
-      <div class="srow"><label for="r-body">Body</label><input class="slider" id="r-body" type="range" min="1" max="5" step="1"><output id="o-body"></output></div>
+      <div class="srow"><label for="r-overall" class="h3">Overall</label><input class="slider" id="r-overall" type="range" min="1" max="5" step="0.25"><output id="o-overall"></output></div>
+      <div class="srow"><label for="r-acidity" class="h3">Acidity</label><input class="slider" id="r-acidity" type="range" min="1" max="5" step="1"><output id="o-acidity"></output></div>
+      <div class="srow"><label for="r-sweetness" class="h3">Sweetness</label><input class="slider" id="r-sweetness" type="range" min="1" max="5" step="1"><output id="o-sweetness"></output></div>
+      <div class="srow"><label for="r-bitterness" class="h3">Bitterness</label><input class="slider" id="r-bitterness" type="range" min="1" max="5" step="1"><output id="o-bitterness"></output></div>
+      <div class="srow"><label for="r-body" class="h3">Body</label><input class="slider" id="r-body" type="range" min="1" max="5" step="1"><output id="o-body"></output></div>
 
       <!-- Notiz erst auf Wunsch: kleiner Knopf, öffnet das Textfeld -->
       <button id="btn-add-note" class="btn-text note-btn" type="button">Add notes</button>

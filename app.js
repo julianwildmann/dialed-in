@@ -485,8 +485,8 @@ function renderCard() {
   const chip = (c) => {
     const v = chipValue(c);
     const cls = ['chip', $(c.id).classList.contains('changed') ? 'changed' : ''].join(' ');
-    const err = !setupErrors.has(c.id) ? '' : c.id === 'recipe' ? '<p class="err">No recipe for this brewer yet.</p>'
-      : `<p class="err">Please set ${escapeHtml(c.label.toLowerCase())}.</p>`;
+    const err = !setupErrors.has(c.id) ? '' : c.id === 'recipe' ? '<p class="caption err">No recipe for this brewer yet.</p>'
+      : `<p class="caption err">Please set ${escapeHtml(c.label.toLowerCase())}.</p>`;
     return `<div class="chip-wrap ${c.cls || ''}"><button type="button" class="${cls}" data-chip="${c.id}"><span class="cl">${escapeHtml(c.id === 'ratio' ? `Ratio · ${waterAmount() ?? '–'} g water` : c.id === 'grind' ? (grindUnit() === 'clicks' ? 'Grind size · Clicks' : 'Grind size') : c.label)}</span><span class="cv">${escapeHtml(v || (c.small ? '+' : c.kind === 'number' ? 'set' : '–'))}</span></button>${err}</div>`;
   };
   // Nur neu aufbauen, wenn sich etwas geändert hat: sonst geht ein Tap verloren,
@@ -798,7 +798,7 @@ function markChanges() {
   msg.innerHTML = n === 0
     ? `<p class="text-light">${escapeHtml(lastBrewLine(refineParent))}</p>`
     : diff.map((d) => `<p class="chg">${escapeHtml(d)}</p>`).join('') +
-      (n > 1 ? '<p class="err">Change only one variable per brew.</p>' : '');
+      (n > 1 ? '<p class="caption err">Change only one variable per brew.</p>' : '');
 }
 
 // "Last brew: 7 December. Overall rating 3.75/5". Ältere Bewertungen auf der 10er-Skala
