@@ -8,7 +8,6 @@ water: 300
 temp: 93
 grind: medium
 time: 3:15
-finish: Let drain (~3:15)
 description: Two short blooms, then one steady main pour.
 ---
 
@@ -17,3 +16,4 @@ description: Two short blooms, then one steady main pour.
 - 0:40 | Pour to 80 g | gently, second bloom, then swirl
 - 1:20 | Pour to 300 g | in one steady stream
 - 2:00 | Swirl gently
+- Let drain (~3:15)

@@ -49,6 +49,13 @@ function parseRecipe(text, file) {
     // Zeit | Text, wie er im Timer steht | Hinweis (optional). Ein Gewicht im Text ("Pour to 120 g")
     // ist die Zielmenge; nur diese Zahl rechnet die App um, wenn Dose oder Ratio anders sind.
     const [t, act, note] = m[1].split('|').map((x) => x.trim());
+    // Zeile ohne Zeit (z. B. "- Let drain (~3:30)"): zusätzliche Zeile unter dem Schritt darüber
+    if (!/^\d+:\d{1,2}$/.test(t) && act === undefined) {
+      if (!steps.length) throw new Error(`${file}: "${t}" needs a step with a time above it`);
+      const prev = steps[steps.length - 1];
+      prev.extra = prev.extra ? `${prev.extra} ${t}` : t;
+      continue;
+    }
     const at = toSec(t);
     if (isNaN(at) || !act) throw new Error(`${file}: step "${line.trim()}" could not be read`);
     const gm = act.match(GRAMS_RE);
@@ -66,8 +73,6 @@ function parseRecipe(text, file) {
     dose, ratio, temp,
     grindHint: meta.grind ? `Recipe suggests: ${meta.grind}` : '',
     targetTime: toSec(meta.time) || steps[steps.length - 1].at + 60,
-    // Zusatzzeile unter dem letzten Schritt, genau wie in der Datei (z. B. "Let drain (~3:30)"); leer = keine
-    finish: meta.finish && meta.finish.toLowerCase() !== 'none' ? meta.finish : '',
     steps,
   };
 }
@@ -118,7 +123,8 @@ function stepMain(st) {
 function stepView(st, i, n, targetTime, finish = 'Let drain') {
   const last = i === n - 1;
   // Neue Brühungen: Text und Abschlusszeile stehen wörtlich so in der Rezeptdatei
-  if (st.literal) return { main: st.text, note: st.note || '', drain: last ? finish || '' : '' };
+  // Zusatzzeile (z. B. "Let drain (~3:30)") steht als eigene Zeile ohne Zeit in den Schritten
+  if (st.literal) return { main: st.text, note: st.note || '', drain: st.extra || (last ? finish || '' : '') };
   return {
     main: stepMain(st) + (last ? '.' : ''),
     note: st.note || '',
@@ -414,9 +420,9 @@ function initSetup() {
         grindUnit: grindUnit(),
         temp: parseFloat($('temp').value),
       },
-      steps: r.steps.map((s) => ({ at: s.at, target: s.share == null ? null : Math.round(water * s.share), text: scaledText(s, water), note: s.note || '', literal: true })),
+      steps: r.steps.map((s) => ({ at: s.at, target: s.share == null ? null : Math.round(water * s.share), text: scaledText(s, water), note: s.note || '', ...(s.extra ? { extra: s.extra } : {}), literal: true })),
       targetTime: r.targetTime,
-      finish: r.finish,
+      finish: '',
       result: null,
     };
     if (refineParent) {
