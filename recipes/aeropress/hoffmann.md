@@ -8,7 +8,6 @@ water: 200
 temp: 99
 grind: medium-fine
 time: 3:20
-finish: Done (~3:20)
 description: Standard position, long steep, gentle press.
 ---
 
@@ -20,3 +19,4 @@ Standard position on the server, no need to rinse the paper. For medium roasts 9
 - 0:00 | Pour to 200 g | all water, wet all grounds, then put plunger on ~1 cm to seal
 - 2:00 | Swirl gently | hold brewer and plunger together
 - 2:30 | Press gently | about 30 s
+- Done (~3:20)

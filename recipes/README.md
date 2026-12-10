@@ -30,7 +30,6 @@ Die App lädt beim Start alle Dateien, die in `index.md` stehen. Ein Brewer ohne
 | `grind` | Mahlgrad-Empfehlung als Text, z. B. `medium-fine` |
 | `time` | Ziel-Gesamtzeit, z. B. `3:30` (steuert den Fortschrittsbalken im letzten Schritt) |
 | `description` | Ein Satz zum Rezept |
-| `finish` | Optional. Zeile unter dem letzten Schritt, genau so wie sie im Timer stehen soll, z. B. `Let drain (~3:30)` oder `Done (~1:30)`. Weglassen = keine Zeile (z. B. Espresso). |
 
 ## Schritte
 Die Texte stehen genau so in der Datei, wie sie im Timer erscheinen. Jede Zeile beginnt mit `- ` und hat bis zu drei Teile, getrennt durch `|`:
@@ -39,11 +38,13 @@ Die Texte stehen genau so in der Datei, wie sie im Timer erscheinen. Jede Zeile 
 - Zeit | Anweisung (groß im Timer und in der Liste) | Hinweis (optional, klein unter der Anweisung)
 - 0:45 | Pour to 120 g | in circles
 - 1:45 | Stir gently once, then swirl
+- Let drain (~3:30)
 ```
 
 - **Zeit:** wann der Schritt beginnt (`m:ss`).
 - **Anweisung:** steht wörtlich im Timer. Ein Gewicht darin (z. B. `120 g`) ist die Zielmenge, also das Gesamtgewicht auf der Waage am Ende des Schritts. Ohne Gewicht ist es ein Schritt ohne Aufguss (z. B. nur Swirl).
 - Das Gewicht bezieht sich auf `water`. Ändert man im Setup Kaffeemenge oder Ratio, rechnet die App nur diese Zahl um; der übrige Text bleibt genau wie in der Datei.
+- **Zeile ohne Zeit** (z. B. `- Let drain (~3:30)`): erscheint als zusätzliche Zeile unter dem Schritt darüber, im Timer klein unter der großen Anweisung. So steht auch die Abschlusszeile direkt in den Schritten. Weglassen = keine Zeile.
 - Beim Espresso meint `water` das Gewicht des Shots in der Tasse.
 
 Freier Text außerhalb von `## Steps` wird ignoriert und kann für eigene Notizen genutzt werden.

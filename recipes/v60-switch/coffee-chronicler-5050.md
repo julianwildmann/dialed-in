@@ -8,7 +8,6 @@ water: 320
 temp: 92
 grind: medium-fine
 time: 3:15
-finish: Let drain (~3:15)
 description: Half percolation with the switch open, half immersion with it closed.
 ---
 
@@ -20,3 +19,4 @@ Before brewing: rinse the filter, discard the water, open the switch.
 - 0:00 | Pour to 160 g | in circles, switch open
 - 0:45 | Close switch, then pour to 320 g | let it steep
 - 2:00 | Open switch
+- Let drain (~3:15)
