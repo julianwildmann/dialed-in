@@ -896,8 +896,9 @@ function renderHome() {
   const grid = $('bean-grid');
   grid.querySelectorAll('[data-bean]').forEach((el) => el.remove());
   if (!brewsByBean().size) setHomeEditing(false);
-  // Bis 3 Kacheln: nur so viele Spalten wie Kacheln (zentriert), sonst volles 3er-Grid
-  grid.style.setProperty('--cols', Math.min(3, brewsByBean().size + 1));
+  // Bis 3 Bohnen: nur so viele Spalten wie Bohnen (zentriert), sonst volles 3er-Grid von links
+  grid.style.setProperty('--cols', Math.min(3, brewsByBean().size));
+  grid.hidden = !brewsByBean().size;
   for (const bean of brewsByBean().keys()) {
     const b = document.createElement('button');
     b.type = 'button';

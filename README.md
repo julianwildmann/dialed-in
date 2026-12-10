@@ -7,7 +7,7 @@ Die Oberfläche ist auf Englisch.
 ## Ablauf
 Die Schritte liegen untereinander. Vorwärts geht es über den Hauptknopf unten, zurück per Wischen nach unten am oberen Rand oder über den Pfeil oben.
 
-0. **Start („Dialed in“):** Oben läuft eine kleine Animation, ein handgezeichneter V60, aus dem Kaffee tropft. Darunter liegen die Kacheln: „New Bean“ für eine neue Bohne, daneben die bisherigen Bohnen in Korall mit weißer Schrift, zuletzt genutzte zuerst. Alle Kacheln erscheinen gleichzeitig und ohne Verzögerung, weil sie direkt aus dem lokalen Speicher kommen; die Rezepte laden parallel im Hintergrund. Bis zu 3 Kacheln stehen zentriert, ab 4 bilden sie ein 3er-Grid. Protokolle gehören immer zu einer Bohne.
+0. **Start („Dialed in“):** Oben läuft eine kleine Animation, ein handgezeichneter V60, aus dem Kaffee tropft. Darunter liegen die Kacheln: „New Bean“ für eine neue Bohne und die bisherigen Bohnen in Korall mit weißer Schrift, zuletzt genutzte zuerst. Alle Kacheln erscheinen gleichzeitig und ohne Verzögerung, weil sie direkt aus dem lokalen Speicher kommen; die Rezepte laden parallel im Hintergrund. „New Bean“ steht allein zentriert in der ersten Reihe. Die Bohnen folgen darunter: bis zu 3 zentriert, ab der vierten wird ein 3er-Grid von links aufgefüllt. Protokolle gehören immer zu einer Bohne.
    - Langes Drücken auf eine Bohnen-Kachel startet den Bearbeiten-Modus wie auf dem iPhone-Homescreen: Die Bohnen wackeln und zeigen oben links ein X. Das X löscht die Bohne samt ihren Brühungen (mit Rückfrage). Ein Tipp außerhalb der Bohnen-Kacheln beendet den Modus.
 1. **Setup:** Ein Tippen auf eine bestehende Bohne öffnet direkt das Setup, vorbefüllt mit der letzten Brühung dieser Bohne. Unter dem Bohnennamen stehen die Werte als Karte, ein Antippen öffnet ein Bottom Sheet.
    - Brewer wählst du über 4 Kacheln in einer Reihe, jede mit einer handgezeichneten Illustration (V60, V60 auf dem Switch, AeroPress, Siebträgermaschine) und dem Namen klein am unteren Rand. Rezept und Paper wählst du ebenfalls über Kacheln. Paper merkt sich früher genutzte Werte.
@@ -15,7 +15,7 @@ Die Schritte liegen untereinander. Vorwärts geht es über den Hauptknopf unten,
    - Grind size wahlweise in **Clicks** (1–100) oder als **Number** (0–30 in 0,1er-Schritten). Die Einheit wird mit jeder Brühung gespeichert.
    - Das Rezept füllt die Werte vor und zeigt eine Mahlgrad-Empfehlung.
    - Bei einer bestehenden Bohne steht unter der Karte „Last brewed on 7 December. Overall rating: X/5“. Ältere Bewertungen auf der 10er-Skala werden dafür halbiert (7/10 → 3.5/5). Jeder geänderte Wert ist markiert, und statt dieser Zeile steht dann jede Änderung in einer eigenen Zeile. Bei mehr als einer Änderung kommt der Hinweis „Change only one variable per brew.“
-   - Ebenfalls nur bei einer bestehenden Bohne: „Show brew diary“ klappt das Tagebuch mit allen Brühungen auf (langes Drücken auf einen Eintrag kopiert ihn als Text), und über das Mülleimer-Icon oben rechts löschst du die Bohne (mit Rückfrage).
+   - Ebenfalls nur bei einer bestehenden Bohne: „Show brew diary“ klappt das Tagebuch mit allen Brühungen auf (langes Drücken auf einen Eintrag kopiert ihn als Text), und über das Mülleimer-Icon rechts neben dem Bohnennamen löschst du die Bohne (mit Rückfrage).
    - „Let's brew!“ führt zum Timer.
 2. **Timer:** Oben stehen die Zeit und die aktuelle Anweisung („Pour … until X g“) mit Fortschrittsbalken, im unteren Drittel die Liste „Steps“.
    - Beim Schrittwechsel ertönt ein weicher Gong, das Handy vibriert und die Anweisung pulsiert kurz.
