@@ -17,6 +17,6 @@ Source: https://aeroprecipe.com/recipes/tim-wendelboe
 Standard position, rinse the paper.
 
 ## Steps
-- 0:00 | 200 g | Pour all water | stir 3× back to front, then put plunger on
+- 0:00 | 200 g | Pour | all water, stir 3× back to front, then put plunger on
 - 1:10 | –     | Remove plunger, stir 3× | put plunger back on
 - 1:15 | –     | Press | all the way

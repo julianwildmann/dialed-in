@@ -91,9 +91,12 @@ function stepTitle(st) {
   return st.text.replace(/\s+\d+$/, '');
 }
 
-// Handlung mit Zielmenge, z. B. "Pour in circles until 120 g"
+// Handlung mit Zielgewicht, z. B. "Pour to 120 g" (die Zeit steht im Timer separat)
 function stepMain(st) {
-  return stepTitle(st) + (st.target != null ? ` until ${st.target}\u00a0g` : '');
+  if (st.target == null) return stepTitle(st);
+  // Endet die Handlung schon mit "at"/"to" (z. B. "Stop the shot at"), nur das Gewicht anhängen
+  const t = stepTitle(st);
+  return `${t}${/\s(at|to)$/i.test(t) ? '' : ' to'} ${st.target}\u00a0g`;
 }
 
 // Text eines Schritts für Großanzeige und Liste, aus EINER Quelle, damit oben und

@@ -16,6 +16,6 @@ Source: https://www.timer.coffee/recipes/hario-switch/the-coffee-chronicler-hari
 Before brewing: rinse the filter, discard the water, open the switch.
 
 ## Steps
-- 0:00 | 160 g | Pour in circles | switch open
+- 0:00 | 160 g | Pour | in circles, switch open
 - 0:45 | 320 g | Close switch, then pour | let it steep
 - 2:00 | –     | Open switch
