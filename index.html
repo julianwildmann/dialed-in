@@ -200,13 +200,15 @@
     .card-small .chip .cv { font-size: var(--fs-s); font-weight: 400; letter-spacing: 0; }
     .changed { background: var(--mark) !important; }
     #sheet { position: fixed; inset: 0; background: rgba(0,0,0,.35); display: flex; align-items: flex-end; z-index: 10; }
-    /* Bottom Sheets: alle gleich, nie höher als 85 % des Bildschirms, Knopf mit Abstand zum Rand */
-    .sheet-panel { display: flex; flex-direction: column; max-height: 85dvh; background: var(--bg); width: 100%; max-width: 520px; margin: 0 auto; padding: 16px 16px calc(34px + env(safe-area-inset-bottom)); box-sizing: border-box; border-top: 1px solid var(--ink); border-radius: 14px 14px 0 0; }
+    /* Bottom Sheets: alle nach denselben Regeln: gleicher Abstand oben (Griff, Titel) und unten,
+       nie höher als 85 % des Bildschirms. Kontur rundum (ohne unten), damit sie in den runden
+       Ecken nicht ausläuft. */
+    .sheet-panel { display: flex; flex-direction: column; max-height: 85dvh; background: var(--bg); width: 100%; max-width: 520px; margin: 0 auto; padding: 24px 16px calc(56px + env(safe-area-inset-bottom)); box-sizing: border-box; border: 1px solid var(--ink); border-bottom: 0; border-radius: 14px 14px 0 0; }
     /* Griff oben am Sheet: zeigt, dass es sich durch Tippen daneben schließen lässt */
     /* Griff + Kopfzeile sind die Zugfläche zum Herunterziehen */
     #sheet-label { touch-action: none; }
-    .sheet-panel::before { content: ''; align-self: center; width: 36px; height: 4px; border-radius: 2px; background: rgba(0,0,0,.18); margin: -6px 0 14px; flex: none; }
-    #sheet-label { margin: 0 0 12px; }
+    .sheet-panel::before { content: ''; align-self: center; width: 36px; height: 4px; border-radius: 2px; background: rgba(0,0,0,.18); margin: -12px 0 20px; flex: none; }
+    #sheet-label { margin: 0 0 20px; }
     .sheet-num { display: flex; gap: 8px; align-items: center; }
     /* Runde, kleinere Stepper */
     .sheet-num button { width: 56px; height: 56px; min-height: 56px; flex: none; margin: 0; padding: 0; font-size: var(--fs-xl); font-weight: 300; line-height: 1; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
